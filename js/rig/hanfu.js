@@ -4,7 +4,7 @@
 // with a jade pendant; a monk's kasaya (袈裟); bracers (護腕). Each is measured from the body's bind pose, so it fits
 // any build; all are props (cleared and remade when the look changes).
 import * as THREE from 'three';
-import { GRAD } from './rig.js?v=32';
+import { GRAD } from './rig.js?v=34';
 
 const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -89,4 +89,29 @@ export function kasaya(ch, color = 0xc8741c) {
   const k = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 4, 28), toon(color)); k.scale.set(1.05 * b, 1.25, 0.72 * b); k.rotation.z = -0.62; k.castShadow = true; g.add(k);
   const e = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.066, 4, 28), toon(0x7a2a10, { side: THREE.BackSide })); e.scale.copy(k.scale); e.rotation.copy(k.rotation); g.add(e);
   ch.attach('spine_02', g, { u: 0.06, f: 0.0 });
+}
+
+// ---------------------------------------------------------------- armour
+// a lamellar or scale vest: rows of plates round the torso from the waist to the chest, maybe a round chest mirror (護心鏡)
+export function vest(ch, { color = 0x6a4a2c, edge = 0x2a1c10, rows = 6, mirror = false, rim = 0xc8a050 } = {}) {
+  const b = Math.sqrt(ch.shape.build || 1), g = new THREE.Group(), c0 = new THREE.Color(color), c1 = c0.clone().multiplyScalar(0.8);
+  for (let r = 0; r < rows; r++) { const t = r / (rows - 1), rx = (0.165 + 0.02 * Math.sin(t * Math.PI)) * b, rz = (0.125 + 0.03 * t) * b;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 1, 0.075, 22, 1, true), toon(r % 2 ? c1 : c0, { side: THREE.DoubleSide })); band.scale.set(rx, 1, rz); band.position.y = -0.16 + t * 0.34; band.castShadow = true; g.add(band);
+    const e = new THREE.Mesh(new THREE.TorusGeometry(1, 0.006, 3, 22), toon(edge)); e.rotation.x = Math.PI / 2; e.scale.set(rx + 0.004, rz + 0.004, 1); e.position.y = band.position.y - 0.037; g.add(e); }
+  if (mirror) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.012, 20), toon(0xc8ccd4, { emissive: 0x30343a })); m.rotation.x = Math.PI / 2; m.position.set(0, 0.08, 0.16 * b + 0.01); g.add(m);
+    const rr = new THREE.Mesh(new THREE.TorusGeometry(0.077, 0.01, 5, 20), toon(rim)); rr.position.copy(m.position); g.add(rr); }
+  ch.attach('spine_02', g, { u: 0.02, f: 0.0 }); return g;
+}
+// shoulder plates (披膊): three overlapping curved plates hanging over each upper arm
+export function pibo(ch, { color = 0x5a5e66, edge = 0xc8a050 } = {}) {
+  const out = [];
+  for (const s of ['l', 'r']) { const g = new THREE.Group();
+    for (let i = 0; i < 3; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.075 + i * 0.008, 0.08 + i * 0.008, 0.07, 14, 1, true, -Math.PI * 0.7, Math.PI * 1.4), toon(i === 2 ? edge : color, { side: THREE.DoubleSide })); p.position.y = 0.02 + i * 0.055; p.castShadow = true; g.add(p); }
+    alongBone(ch, 'upperarm_' + s, g, 0.02); out.push(g); }
+  return out;
+}
+// make a piece's trim (its parts in that colour) shine: for the unique, set and runeword pieces
+export function shine(objs, trim, k = 0.5) {
+  const want = new THREE.Color(trim).getHex();
+  for (const o of objs) o.traverse((m) => { if (m.isMesh && m.material && m.material.color && m.material.color.getHex() === want && 'emissive' in m.material) { m.material.emissive = new THREE.Color(trim).multiplyScalar(k); } });
 }

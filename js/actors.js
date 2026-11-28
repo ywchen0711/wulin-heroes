@@ -1,15 +1,16 @@
 // The living things: the player, the enemies (with their AI), the player's summoned allies and the townsfolk, each a
 // rig Character with a body and a mind. Also the skills (what each type of skill does when cast) and taking damage.
 import * as THREE from 'three';
-import { Character } from './rig/rig.js?v=32';
-import { weaponDef, WEAPONS } from './rig/weapons.js?v=33';
-import { becomeMonster, MONSTERS } from './rig/monsters.js?v=33';
-import { makeBeast } from './rig/beasts.js?v=11';
-import { dressAny, applyLook } from './rig/looks.js?v=34';
-import { CLASSES, xpFor, skillDef, passiveMods } from './data/classes.js?v=31';
-import { ENEMIES, AFFIXES } from './data/enemies.js?v=32';
-import { profKind, profBonus } from './data/jianghu.js?v=32';
-import { totals, rollDrops } from './items.js?v=32';
+import { Character } from './rig/rig.js?v=34';
+import { weaponDef, WEAPONS } from './rig/weapons.js?v=35';
+import { becomeMonster, MONSTERS } from './rig/monsters.js?v=35';
+import { makeBeast } from './rig/beasts.js?v=13';
+import { dressAny, applyLook } from './rig/looks.js?v=36';
+import { dressGear, gearCovers, VIS } from './rig/gearlook.js?v=3';
+import { CLASSES, xpFor, skillDef, passiveMods } from './data/classes.js?v=33';
+import { ENEMIES, AFFIXES } from './data/enemies.js?v=34';
+import { profKind, profBonus } from './data/jianghu.js?v=34';
+import { totals, rollDrops } from './items.js?v=34';
 
 export const RANGED = new Set(['anqi', 'shan']);
 const dur = (g, clip) => (g.lib.clips[clip] || g.lib.clips.Idle_Loop).duration;
@@ -77,9 +78,11 @@ export class Player extends Actor {
       await ch.wear(slot, file ? [pre + fix(file)] : []);
       ch.dyes[slot].value.set(...((it && it.dye) || (L.dye && L.dye[slot]) || [0, 0, 1]));
     }
-    await ch.setHair(this.equip.head || L.head ? null : this.hair); ch.hairDye.value.set(...(this.hairDye || [2, 0, 1]));
+    const hd = this.equip.head, hidden = hd ? !!(hd.look || (VIS[hd.base] && VIS[hd.base].hides)) : !!L.head;   // (a hood or a helmet hides the hair; a band, a cap or a crown doesn't)
+    await ch.setHair(hidden ? null : this.hair); ch.hairDye.value.set(...(this.hairDye || [2, 0, 1]));
     ch.setSkin(this.skin || null);
-    await applyLook(ch, this.look, { hooded: !!(this.equip.head || L.head) });   // (the 紙娃娃: build, face, beard, things worn)
+    // the 紙娃娃 (build, face, beard, things worn), then what the equipment shows over it
+    await applyLook(ch, this.look, { hooded: !!(hd || L.head), covers: gearCovers(this.equip) }); dressGear(ch, this.equip);
     ch.setWeapon(weaponDef(this.kind === 'none' ? 'none' : this.kind));
     this.stance = (WEAPONS[this.kind] || WEAPONS.none).stance; this.animName = null;
   }

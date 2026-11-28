@@ -192,3 +192,10 @@ Made on the body (js/rig/hanfu.js): a robe skirt of four panels skinned to the h
 its front swings with a kick) in three lengths, wide bell sleeves, a crossed collar (right over left), a broad waist band
 with a jade pendant, a monk's kasaya, bracers and the official's 幞頭 cap. People wear them by kind (heroes in long robes,
 scholars in floor-length ones with wide sleeves, bandits in short ones), and the 紙娃娃 panel offers them all.
+
+## What you wear is what you see
+Each armour base shows on the body (js/rig/gearlook.js): cloth robes and collars, leather, steel or black-lacquer
+lamellar with a chest mirror, war skirts, helmets with a red plume, iron bamboo hats, official caps and gold crowns,
+shoulder plates, bracers, wide sleeves, capes, jade pendants. Each piece has its own colours (a unique's or a set's
+from its dye), and its trim shows its rarity: plain, blue, gold, and shining for uniques, sets and runewords. New bases:
+長衫, 道袍, 錦袍, 頭巾, 幞頭, 鐵盔, 束髮金冠, 披風, 廣袖. Enemies show the armour they carry.

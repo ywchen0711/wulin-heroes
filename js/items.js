@@ -1,9 +1,9 @@
 // Items: making them (rarity, affixes, names, dye, sockets), runes and socketing them (and the runewords that makes),
 // set pieces, what everything worn adds up to (sets counted), what things are worth, and how they read in a tooltip.
-import { BASES, AFFIX, STATS, RARE_A, RARE_B, UNIQUES, POTIONS, SLOTS } from './data/items.js?v=32';
-import { RUNES, RUNEWORDS, SETS, MAX_SOCKETS, SOCKET_KIND, RARITY_NAME } from './data/loot.js?v=30';
-import { EXPLAIN, EFFECTS } from './data/effects.js?v=30';   // (the weapon properties: affixes, stats, help)
-import './data/treasures.js?v=30';   // (a hundred uniques, fifty sets, a hundred runewords)
+import { BASES, AFFIX, STATS, RARE_A, RARE_B, UNIQUES, POTIONS, SLOTS } from './data/items.js?v=34';
+import { RUNES, RUNEWORDS, SETS, MAX_SOCKETS, SOCKET_KIND, RARITY_NAME } from './data/loot.js?v=32';
+import { EXPLAIN, EFFECTS } from './data/effects.js?v=32';   // (the weapon properties: affixes, stats, help)
+import './data/treasures.js?v=32';   // (a hundred uniques, fifty sets, a hundred runewords)
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));

@@ -4,16 +4,17 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { noise2, rng } from './world.js?v=39';
+import { noise2, rng } from './world.js?v=41';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIOMES } from './data/gen.js?v=31';
-import { skillDef } from './data/classes.js?v=31';
-import { ENEMIES } from './data/enemies.js?v=32';
-import { POTIONS, BASES } from './data/items.js?v=32';
-import { makeItem, totals } from './items.js?v=32';
-import { makeEnemy, makeAlly } from './actors.js?v=40';
-import { WEAPONS } from './rig/weapons.js?v=33';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=35';
+import { BIOMES } from './data/gen.js?v=33';
+import { skillDef } from './data/classes.js?v=33';
+import { ENEMIES } from './data/enemies.js?v=34';
+import { POTIONS, BASES } from './data/items.js?v=34';
+import { makeItem, totals } from './items.js?v=34';
+import { makeEnemy, makeAlly } from './actors.js?v=42';
+import { dressGear } from './rig/gearlook.js?v=3';
+import { WEAPONS } from './rig/weapons.js?v=35';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=37';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -232,6 +233,7 @@ export class Battle {
       const rarity = rare ? (r < 0.4 ? 3 : r < 0.6 ? 4 : 2) : f.boss ? (r < 0.25 ? 3 : 2) : f.champion ? (r < 0.5 ? 2 : 1) : r < 0.12 ? 2 : r < 0.55 ? 1 : 0;
       u.gear.push(makeItem(lv, { rarity, base: bases[Math.floor(Math.random() * bases.length)] }));
     }
+    if (D.human && !u.ch.isBeast) { const eq = {}; for (const it of u.gear) if (!eq[it.slot]) eq[it.slot] = it; dressGear(u.ch, eq, { enemy: true }); }   // (the armour it carries, on it: worth stealing?)
     u.base0 = { maxHp: u.maxHp, dmg: [...u.dmg], armor: u.armor || 0, crit: u.crit, dodge: u.dodge, fire: u.fire || 0, spd: u.spd }; this.wear(u);
   }
   // what it wears added up: more life, harder blows, armour, and the gear's own properties (stat())
