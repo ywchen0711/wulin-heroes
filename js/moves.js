@@ -69,6 +69,9 @@ export const MOVES = {
   // real martial arts, from motion capture (CMU's database; karate kicks and punches, a tornado kick, a tai chi form)
   mcFrontKick: [S('MC_FrontKick', { hit: 0.35, speed: 1.15 })], mcRoundhouse: [S('MC_Roundhouse', { hit: 0.43, speed: 1.15 })], mcSideKick: [S('MC_SideKick', { hit: 0.41, speed: 1.15 })],
   mcLungePunch: [S('MC_LungePunch', { hit: 0.47, speed: 1.15, dust: true })], mcKnifeBlock: [S('MC_KnifeBlock', { hit: 0.54 })], mcTornado: [S('MC_Tornado', { hit: 0.35, dust: true })],
+  mcJumpStrike: [S('MC_JumpStrike', { hit: 0.41, speed: 1.1 })], mcDeepPunch: [S('MC_DeepPunch', { hit: 0.5, speed: 1.15, dust: true })], mcElbow: [S('MC_Elbow', { hit: 0.5, speed: 1.15 })],
+  mcStepPunch: [S('MC_StepPunch', { hit: 0.49, speed: 1.15 })], mcLungeBlock: [S('MC_LungeBlock', { hit: 0.49, speed: 1.1 })], mcLeapKnee: [S('MC_LeapKnee', { hit: [0.52, 0.8], dust: true })],
+  mcCombo: [S('MC_Combo', { hit: [0.12, 0.38, 0.63, 0.9], speed: 1.25 })],
   tcOpen: [S('TC_Open', { time: 2, hit: 0.6 })], tcPush: [S('TC_A', { time: 1.7, hit: 0.72, dust: true })], tcWhip: [S('TC_B', { time: 1.6, hit: 0.6 })], tcCloud: [S('TC_C', { time: 1.6, hit: 0.6 })],
   skyRain: [S('Spell_Simple_Enter', { pose: 'skyCall', time: 0.35 }), S('Spell_Simple_Idle_Loop', { pose: 'skyCall', time: 0.65, hit: [0.25, 0.55, 0.85] }), S('Spell_Simple_Exit', { time: 0.3 })],
   leapRain: [S('NinjaJump_Start', { up: 2.4, time: 0.5 }), S('NinjaJump_Idle_Loop', { up: 2.4, hold: true, time: 0.6, hit: [0.2, 0.5, 0.8] }), S('NinjaJump_Land', { time: 0.45 })],
@@ -87,7 +90,7 @@ export const MOVES = {
 export const BASIC = {
   jian: ['slashA', 'slashB', 'slashC', 'stab', 'swordAttack', 'mcFrontKick'], dao: ['slashB', 'chop', 'heavyChop', 'hookSlash', 'mcSideKick'], daopai: ['shieldBash', 'slashA', 'slashC'],
   qiang: ['spearThrust', 'spearDash', 'spearSweep'], anqi: ['throw', 'flick', 'tossBoth'], shan: ['fanSlash', 'fanSweep'], gong: ['flick'],
-  none: ['jab', 'cross', 'mcFrontKick', 'mcRoundhouse', 'mcSideKick', 'mcLungePunch', 'palm'], fist: ['jab', 'cross', 'mcFrontKick', 'mcRoundhouse', 'mcSideKick', 'mcLungePunch', 'palm'],
+  none: ['mcCombo', 'mcStepPunch', 'mcElbow', 'mcFrontKick', 'mcRoundhouse', 'mcSideKick', 'mcLungePunch', 'mcLungeBlock', 'palm'], fist: ['mcCombo', 'mcStepPunch', 'mcElbow', 'mcFrontKick', 'mcRoundhouse', 'mcSideKick', 'mcLungePunch', 'mcLungeBlock', 'palm'],
 };
 // a skill's move, by what it does and what it is done with; 絕招 for the greatest
 export function skillMove(a, kind) {
@@ -97,7 +100,7 @@ export function skillMove(a, kind) {
     qiang: { single: 'spearThrust', line: 'spearDash', self: 'spearSweep', area: 'spearDash', buff: 'guardStance' },
     anqi: { single: 'throw', line: 'flick', self: 'spinThrow', area: 'dartFan', buff: 'evade' },
     shan: { single: 'fanSlash', line: 'fanSlash', self: 'whirlwind', area: 'fanSweep', buff: 'guardStance' },
-    fist: { single: ['palm', 'mcLungePunch', 'mcSideKick', 'kickHighShot'][Math.floor(Math.random() * 4)], line: 'tcPush', self: a.radius >= 2 ? 'mcTornado' : 'mcRoundhouse', area: 'mcTornado', buff: Math.random() < 0.5 ? 'tcWhip' : 'tcCloud' } }[W] || {};
+    fist: { single: ['palm', 'mcLungePunch', 'mcSideKick', 'mcDeepPunch', 'mcJumpStrike', 'mcElbow'][Math.floor(Math.random() * 6)], line: Math.random() < 0.5 ? 'tcPush' : 'mcLeapKnee', self: a.radius >= 2 ? 'mcTornado' : 'mcRoundhouse', area: Math.random() < 0.5 ? 'mcTornado' : 'mcLeapKnee', buff: Math.random() < 0.5 ? 'tcWhip' : 'tcCloud' } }[W] || {};
   const m = a.kind === 'buff' ? T.buff : a.kind === 'heal' ? 'tcOpen' : a.kind === 'summon' ? 'beastCall' : a.kind === 'area' ? (a.self ? T.self : T.area) : a.kind === 'line' ? T.line : T.single;
   if (m === 'kickHighShot') return [S('Idle_Loop', { pose: 'kickChamber', time: 0.22 }), S('Idle_Loop', { pose: 'kickHigh', time: 0.45, hit: 0.4, fwd: 0.3 })];
   return MOVES[m] || MOVES.slashA;

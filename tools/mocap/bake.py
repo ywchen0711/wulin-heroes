@@ -73,6 +73,9 @@ def bake(spec):
     floor = min(min(p[2]['lfoot'][1], p[2]['rfoot'][1], p[2]['ltoes'][1], p[2]['rtoes'][1]) for p in poses) - 0.02
     # facing: the pelvis' forward at the hit (or the frame given), turned to +z, plus any extra degrees
     ref = poses[min(len(poses) - 1, max(0, (spec.get('face_at', spec.get('hit', a)) - a) // step))][0]['root'] @ np.array([0, 0, 1.0])
+    if spec.get('face') == 'strike':   # (the blow itself points at the target: pelvis to the fastest hand or foot at the hit)
+        h = spec['hit']; P1, E1 = pose(B, F[h])[1:], None; _, Pa, Ea = pose(B, F[h]); _, Pb, Eb = pose(B, F[max(0, h - 4)])
+        eff = max(['lhand', 'rhand', 'lfoot', 'rfoot'], key=lambda k: np.linalg.norm(Ea[k] - Eb[k])); ref = Ea[eff] - Pa['root']
     Q = roty(-np.arctan2(ref[0], ref[2]) + np.deg2rad(spec.get('turn', 0)))
     pel = idx['pelvis']; rootW = W[par[pel]]; rootP = WP[par[pel]]; wp0 = WP[pel]; k = wp0[1] / legH
     start = poses[0][1]['root']; n = len(poses); ret = spec.get('return', 0.3)

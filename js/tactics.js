@@ -4,16 +4,16 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { noise2, rng } from './world.js?v=25';
+import { noise2, rng } from './world.js?v=29';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIOMES } from './data/gen.js?v=17';
-import { skillDef } from './data/classes.js?v=17';
-import { ENEMIES } from './data/enemies.js?v=18';
-import { POTIONS, BASES } from './data/items.js?v=18';
-import { makeItem, totals } from './items.js?v=18';
-import { makeEnemy, makeAlly } from './actors.js?v=26';
-import { WEAPONS } from './rig/weapons.js?v=19';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=21';
+import { BIOMES } from './data/gen.js?v=21';
+import { skillDef } from './data/classes.js?v=21';
+import { ENEMIES } from './data/enemies.js?v=22';
+import { POTIONS, BASES } from './data/items.js?v=22';
+import { makeItem, totals } from './items.js?v=22';
+import { makeEnemy, makeAlly } from './actors.js?v=30';
+import { WEAPONS } from './rig/weapons.js?v=23';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=25';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -325,7 +325,8 @@ export class Battle {
     if (MOVES[a.id]) return { steps: MOVES[a.id] };   // (a beast's big moves: stomp, charge, roar...)
     if (a.id === 'nova') return { steps: u.D && u.D.human ? (u.D.ai === 'ranged' ? MOVES.spinThrow : MOVES.whirlwind) : MOVES.roar }; if (a.kind === 'summon') return { steps: u.D && u.D.human ? MOVES.beastCall : MOVES.summonCall };
     const BY = { Sword_Regular_A: 'slashA', Sword_Regular_B: 'slashB', Sword_Regular_C: 'slashC', Sword_Heavy_Combo: 'heavyChop', Sword_Dash: 'spearDash', Zombie_Scratch: 'zombie', Punch_Jab: 'jab', Punch_Cross: 'cross', Melee_Hook: 'hook', OverhandThrow: 'throw', Spell_Simple_Shoot: 'spellShot' };
-    const clips = (u.D && u.D.attack) || ['Punch_Jab'], m = BY[pick(clips)]; return { steps: m ? MOVES[m] : [{ clip: pick(clips), speed: 1, hit: 0.5 }] };
+    const clips = (u.D && u.D.attack) || ['Punch_Jab'], m0 = BY[pick(clips)], m = m0 === 'jab' || m0 === 'cross' ? pick(['jab', 'cross', 'mcStepPunch', 'mcFrontKick', 'mcLungePunch', 'mcCombo', 'mcSideKick']) : m0;   // (bandits fight with real punches and kicks too)
+    return { steps: m ? MOVES[m] : [{ clip: pick(clips), speed: 1, hit: 0.5 }] };
   }
   async act(u, a, at) {
     const from = this.tile(u.x, u.y); this.faceTo(u, at); u.mp -= a.mp || 0; if (a.cd) u.cds[a.id] = a.cd;
@@ -382,7 +383,8 @@ export class Battle {
   strike(u, o, a, c = null, frac = 1, final = true, first = true) {
     c = c || this.calc(u, o, a); if (c.missed == null) c.missed = Math.random() * 100 > c.hit;
     const sfx = this.g.sfx, wk = u.hero ? u.hero.kind : 'beast';
-    if (c.missed) { if (first) { sfx && sfx.miss(); this.num(o, '閃', 'miss'); if (o.alive) o.ch.play('Roll', { once: true, speed: 1.6 }).then(() => o.alive && o.ch.play(o.stance)); } return; }
+    if (c.missed) { if (first) { sfx && sfx.miss(); this.num(o, '閃', 'miss'); if (o.alive) { const k = o.hero ? o.hero.kind : o.D && o.D.human ? 'human' : 'beast', light = ['anqi', 'jian', 'shan', 'none', 'fist', 'human'].includes(k), r = Math.random();   // (a light body flips clear: a backflip, an aerial, a cartwheel; others roll)
+        const clip = light && r < 0.6 ? ['MC_BackFlip', 'MC_SideFlip', 'MC_Cartwheel'][Math.floor(r / 0.2)] : 'Roll'; o.ch.play(clip, { once: true, speed: clip === 'Roll' ? 1.6 : 1.35 }).then(() => o.alive && o.ch.play(o.stance)); } } return; }
     sfx && sfx.hit(wk, c.crit && final); this.hurt(o, Math.max(1, Math.round(c.d * frac)), u, { crit: c.crit && final, side: first ? c.side : null });
     if (!o.alive || !final) return;
     const el_ = a.elem || (u.slowOnHit ? 'frost' : null);
