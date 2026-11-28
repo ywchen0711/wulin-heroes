@@ -66,6 +66,10 @@ export const MOVES = {
   swordFlurry: [S('Sword_Regular_Combo', { speed: 1.5, hit: [0.25, 0.5, 0.78], fwd: 0.5, trail: 'arc', dust: true })],   // (劍氣縱橫: three cuts, the qi flying from each)
   guardStance: [S('Sword_Block', { time: 0.8, hit: 0.55 })], horseStance: [S('Idle_Loop', { pose: 'horse', time: 0.85, hit: 0.6, dust: true })],
   evade: [S('Roll', { time: 0.75, hit: 0.6 })], meditate: [S('Crouch_Idle_Loop', { pose: 'pray', time: 0.9, hit: 0.6 })], beastCall: [S('Sword_Regular_B', { speed: 1.3, trail: 'arc' }), S('Idle_FoldArms_Loop', { time: 0.6, hit: 0.3 })],
+  // real martial arts, from motion capture (CMU's database; karate kicks and punches, a tornado kick, a tai chi form)
+  mcFrontKick: [S('MC_FrontKick', { hit: 0.35, speed: 1.15 })], mcRoundhouse: [S('MC_Roundhouse', { hit: 0.43, speed: 1.15 })], mcSideKick: [S('MC_SideKick', { hit: 0.41, speed: 1.15 })],
+  mcLungePunch: [S('MC_LungePunch', { hit: 0.47, speed: 1.15, dust: true })], mcKnifeBlock: [S('MC_KnifeBlock', { hit: 0.54 })], mcTornado: [S('MC_Tornado', { hit: 0.35, dust: true })],
+  tcOpen: [S('TC_Open', { time: 2, hit: 0.6 })], tcPush: [S('TC_A', { time: 1.7, hit: 0.72, dust: true })], tcWhip: [S('TC_B', { time: 1.6, hit: 0.6 })], tcCloud: [S('TC_C', { time: 1.6, hit: 0.6 })],
   skyRain: [S('Spell_Simple_Enter', { pose: 'skyCall', time: 0.35 }), S('Spell_Simple_Idle_Loop', { pose: 'skyCall', time: 0.65, hit: [0.25, 0.55, 0.85] }), S('Spell_Simple_Exit', { time: 0.3 })],
   leapRain: [S('NinjaJump_Start', { up: 2.4, time: 0.5 }), S('NinjaJump_Idle_Loop', { up: 2.4, hold: true, time: 0.6, hit: [0.2, 0.5, 0.8] }), S('NinjaJump_Land', { time: 0.45 })],
   swordQi: [S('Sword_Regular_B', { hit: 0.55, fwd: 0.4, trail: 'arc' }), S('Sword_Regular_B_Rec', { speed: 1.6 })],
@@ -81,9 +85,9 @@ export const MOVES = {
 };
 // plain attacks by weapon (a different one each time)
 export const BASIC = {
-  jian: ['slashA', 'slashB', 'slashC', 'stab', 'swordAttack'], dao: ['slashB', 'chop', 'heavyChop', 'hookSlash'], daopai: ['shieldBash', 'slashA', 'slashC'],
+  jian: ['slashA', 'slashB', 'slashC', 'stab', 'swordAttack', 'mcFrontKick'], dao: ['slashB', 'chop', 'heavyChop', 'hookSlash', 'mcSideKick'], daopai: ['shieldBash', 'slashA', 'slashC'],
   qiang: ['spearThrust', 'spearDash', 'spearSweep'], anqi: ['throw', 'flick', 'tossBoth'], shan: ['fanSlash', 'fanSweep'], gong: ['flick'],
-  none: ['jab', 'cross', 'hook', 'frontKick', 'roundKick', 'palm'], fist: ['jab', 'cross', 'hook', 'frontKick', 'roundKick', 'palm'],
+  none: ['jab', 'cross', 'mcFrontKick', 'mcRoundhouse', 'mcSideKick', 'mcLungePunch', 'palm'], fist: ['jab', 'cross', 'mcFrontKick', 'mcRoundhouse', 'mcSideKick', 'mcLungePunch', 'palm'],
 };
 // a skill's move, by what it does and what it is done with; 絕招 for the greatest
 export function skillMove(a, kind) {
@@ -93,8 +97,8 @@ export function skillMove(a, kind) {
     qiang: { single: 'spearThrust', line: 'spearDash', self: 'spearSweep', area: 'spearDash', buff: 'guardStance' },
     anqi: { single: 'throw', line: 'flick', self: 'spinThrow', area: 'dartFan', buff: 'evade' },
     shan: { single: 'fanSlash', line: 'fanSlash', self: 'whirlwind', area: 'fanSweep', buff: 'guardStance' },
-    fist: { single: Math.random() < 0.5 ? 'palm' : 'kickHighShot', line: 'palmBlast', self: a.radius >= 2 ? 'slam' : 'legSweep', area: 'slam', buff: 'horseStance' } }[W] || {};
-  const m = a.kind === 'buff' ? T.buff : a.kind === 'heal' ? 'meditate' : a.kind === 'summon' ? 'beastCall' : a.kind === 'area' ? (a.self ? T.self : T.area) : a.kind === 'line' ? T.line : T.single;
+    fist: { single: ['palm', 'mcLungePunch', 'mcSideKick', 'kickHighShot'][Math.floor(Math.random() * 4)], line: 'tcPush', self: a.radius >= 2 ? 'mcTornado' : 'mcRoundhouse', area: 'mcTornado', buff: Math.random() < 0.5 ? 'tcWhip' : 'tcCloud' } }[W] || {};
+  const m = a.kind === 'buff' ? T.buff : a.kind === 'heal' ? 'tcOpen' : a.kind === 'summon' ? 'beastCall' : a.kind === 'area' ? (a.self ? T.self : T.area) : a.kind === 'line' ? T.line : T.single;
   if (m === 'kickHighShot') return [S('Idle_Loop', { pose: 'kickChamber', time: 0.22 }), S('Idle_Loop', { pose: 'kickHigh', time: 0.45, hit: 0.4, fwd: 0.3 })];
   return MOVES[m] || MOVES.slashA;
 }
@@ -120,9 +124,11 @@ export async function perform(B, u, steps, onHit, { slow = 1 } = {}) {
   if (!hits.length) hits.push([steps.length - 1, 0.5]);
   let done = 0, carried = 0, height = 0, spun = 0; const n = hits.length;
   // a blade's trail where the blow falls: an arc for a cut, a streak for a thrust, a ring for a sweep all round
-  const steel = 0xeef4ff, trail = (s) => { const p = root.position, f = root.rotation.y, fx = B.g.fx; if (!s.trail) return;
-    if (s.trail === 'arc') fx.arc(p.x + Math.sin(face) * 0.6, p.z + Math.cos(face) * 0.6, face, 1.35, Math.PI * 0.8, steel, 0.28);
-    else if (s.trail === 'thrust') fx.thrust(p.x, p.z, face, 2.4, steel); else if (s.trail === 'ring') fx.ring(p.x, p.z, 1.8, steel, 0.3, 1.0); };
+  // (in ink: a brushstroke where the blade passes, tilted as a slanting cut would be)
+  const kind = u.hero ? u.hero.kind : 'beast', trail = (s) => { const p = root.position, fx = B.g.fx; B.g.sfx && B.g.sfx.swish(kind); if (!s.trail) return; const big = !!s.big || slow < 1;
+    if (s.trail === 'arc') fx.ink(p.x, p.z, face, { r: 1.25, w: 0.55, tilt: (Math.random() - 0.5) * 1.1, big });
+    else if (s.trail === 'thrust') fx.ink(p.x, p.z, face, { r: 0.5, w: 0.35, angle: 0, len: 2.3, y: 1.15, life: 0.4, big });
+    else if (s.trail === 'ring') fx.ink(p.x, p.z, face, { r: 1.6, w: 0.6, angle: Math.PI * 1.9, y: 0.75, life: 0.6, big }); };
   u.spinning = true;
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i], clip = B.g.lib.clips[s.clip], loop = /_Loop$/.test(s.clip), T = s.time || (clip ? clip.duration / (s.speed || 1) : 0.6);
@@ -140,7 +146,7 @@ export async function perform(B, u, steps, onHit, { slow = 1 } = {}) {
       else if (h0 > 0) height = h0 * (1 - k);
       if (s.spin) { spun = sp0 + s.spin * Math.PI * 2 * ease(k); root.rotation.y = face + spun; }
       else { // the clips turn the hips a long way (they expect a way back): a little twist is the blow, more is turned back
-        const yr = hipYaw(); yAcc += wrap(yr - yPrev); yPrev = yr; const ex = yAcc - Math.max(-TWIST, Math.min(TWIST, yAcc)); corr += (ex - corr) * 0.3; root.rotation.y = face + spun - corr; }
+        const yr = hipYaw(); yAcc += wrap(yr - yPrev); yPrev = yr; const ex = s.clip.startsWith('MC_') ? 0 : yAcc - Math.max(-TWIST, Math.min(TWIST, yAcc)); corr += (ex - corr) * 0.3; root.rotation.y = face + spun - corr; }   // (mocap is already turned to face its target: its hips turn as a real body's do)
       root.position.copy(home).addScaledVector(fwd, carried); root.position.y = home.y + height;
       while (fired < mine.length && k >= mine[fired]) { fired++; done++; trail(s); onHit && onHit(done - 1, n, s.big); }
     });

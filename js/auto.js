@@ -2,12 +2,12 @@
 // takes the party's side too), comes out, and goes in again; after a set number of wins it walks on to a new place next to
 // those been to, not too far above its level. When the pack is full or the red potions are gone it walks to the nearest
 // town, sells, stores, restocks, and walks back.
-import { POTIONS } from './data/items.js?v=11';
-import { NODES, route } from './data/atlas.js?v=10';
-import { potion } from './items.js?v=11';
+import { POTIONS } from './data/items.js?v=18';
+import { NODES, route } from './data/atlas.js?v=17';
+import { potion } from './items.js?v=18';
 
 export const AUTO_DEFAULT = { ver: 2, range: 80, travel: true, gap: 2, repeat: 3, hp: 45, mp: 25, skills: [true, true, true, true], avoidBoss: true, advance: true, stash: true,
-  loot: { gold: true, potion: true, r0: true, r1: true, r2: true, r3: true }, sellFull: true, refill: true, sell: { r0: true, r1: true } };
+  loot: { gold: true, potion: true, r0: true, r1: true, r2: true, r3: true }, sellFull: true, refill: true, equip: true, sell: { r0: true, r1: true } };
 
 export class Auto {
   constructor(g) { this.g = g; this.on = false; this.clears = {}; this.wait = 0; this.set = structuredClone(AUTO_DEFAULT); this.think = 0; this.drinkT = 0; this.state = 'field'; this.stuck = { t: 0, x: 0, z: 0 }; this.skip = new Map(); this.chase = null; }
@@ -20,7 +20,7 @@ export class Auto {
   }
   // ---------------------------------------------------------------- on the world map
   worldArrive() { this.wait = 0.8; }
-  won(id) { this.clears[id] = (this.clears[id] || 0) + 1; this.home = id; this.skipRed = false; }
+  won(id) { this.clears[id] = (this.clears[id] || 0) + 1; this.home = id; this.skipRed = false; if (this.set.equip) this.g.autoEquip(); }   // (better things picked up are worn at once)
   worldUpdate(dt) {
     const g = this.g, P = g.leader, S = this.set; if (!this.on || g.trip || !P) return;
     if ((this.wait -= dt) > 0) return; this.wait = 0.5;
@@ -47,6 +47,7 @@ export class Auto {
   // in a town: sell what the settings say, store the good things, buy potions and charms
   services() {
     const g = this.g, P = g.leader, S = this.set;
+    if (S.equip) g.autoEquip();   // (wear the best before selling the rest)
     let sold = 0; P.inv.forEach((it, i) => { if (it && !it.potion && !it.rune && !it.sockets && it.rarity <= 1 && S.sell['r' + it.rarity]) { g.sell(i); sold++; } });
     const stored = S.stash ? g.stashRare() : 0;
     // room on the belt for red: blue beyond one slot is sold off, red in the pack goes onto the belt first

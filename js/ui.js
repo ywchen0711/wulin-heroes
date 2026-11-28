@@ -2,17 +2,17 @@
 // skills sheet, the shop and the smith, a person's words; tooltips, item labels on the ground, damage numbers, the
 // automap; and the screen where a new hero is made.
 import * as THREE from 'three';
-import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=10';
-import { SLOTS, POTIONS } from './data/items.js?v=11';
-import { describe, value, makeItem, potion } from './items.js?v=11';
-import { EFFECTS, EXPLAIN } from './data/effects.js?v=9';
-import { THEME_NAME } from './data/treasures.js?v=9';
-import { UNIQUES, BASES, STATS } from './data/items.js?v=11';
-import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=11';
-import { NODES, KIND_NAME, route } from './data/atlas.js?v=10';
-import { LEGENDS, legendsAt } from './data/legends.js?v=10';
-import { RUNEWORDS, SETS } from './data/loot.js?v=9';
-import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=13';
+import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=17';
+import { SLOTS, POTIONS } from './data/items.js?v=18';
+import { describe, value, makeItem, potion } from './items.js?v=18';
+import { EFFECTS, EXPLAIN } from './data/effects.js?v=16';
+import { THEME_NAME } from './data/treasures.js?v=16';
+import { UNIQUES, BASES, STATS } from './data/items.js?v=18';
+import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=18';
+import { NODES, KIND_NAME, route } from './data/atlas.js?v=17';
+import { LEGENDS, legendsAt } from './data/legends.js?v=17';
+import { RUNEWORDS, SETS } from './data/loot.js?v=16';
+import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=20';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -70,7 +70,7 @@ export class UI {
         if (it.rune && this.open.R !== 'shopPane' && this.open.R !== 'stashPane' && !e.shiftKey) { this.socketing = i; this.render(); this.g.say('再點一件有孔的裝備（行囊或身上），把符文鑲進去'); return; } if (this.open.R === 'shopPane') this.g.sell(i); else if (this.open.R === 'stashPane') this.g.toStash(i); else if (e.shiftKey) this.g.dropFromInv(i); else if (it.potion) this.g.beltPotion(i); else this.g.equip(i); };
       c.oncontextmenu = (e) => { e.preventDefault(); if (it && this.open.R === 'shopPane') this.g.sell(i); };
       this.hoverItem(c, it, () => (this.open.R === 'shopPane' ? `點一下賣出：${value(it)} 兩` : this.open.R === 'stashPane' ? '點一下存進倉庫' : it && it.potion ? '點一下放進腰帶' : '點一下裝備．Shift＋點一下丟棄'), true); grid.append(c); }
-    box.append(grid); const foot = el('div', 'gold', `行囊 ${P.inv.filter(Boolean).length} / ${P.inv.length}　銀兩 ${P.gold}　`); const so = el('button', 'tg', '整理'); so.onclick = () => this.g.sortInv('inv'); foot.append(so); box.append(foot);
+    box.append(grid); const foot = el('div', 'gold', `行囊 ${P.inv.filter(Boolean).length} / ${P.inv.length}　銀兩 ${P.gold}　`); const so = el('button', 'tg', '整理'); so.onclick = () => this.g.sortInv('inv'); foot.append(so); const ae = el('button', 'tg', '一鍵換裝'); ae.title = '全隊從行囊裡換上更強的裝備'; ae.onclick = () => { const n = this.g.autoEquip(); this.g.say(n ? `換上 ${n} 件` : '身上已經是最好的了'); this.render(); }; foot.append(ae); box.append(foot);
     // the filtered ones all at once: into the storehouse, or sold (never the gold, set or runeword ones)
     const picked = shown.filter((i) => P.inv[i]), act = el('div', 'toggles');
     if (this.open.R === 'stashPane' && picked.length) { const b = el('button', 'tg', `存入篩選出的 ${picked.length} 件`); b.onclick = () => this.g.stashMany(picked); act.append(b); }
@@ -227,6 +227,8 @@ export class UI {
       <br><br><b>符文</b><br>點行囊裡的符文，再點有空孔的裝備就鑲進去。同一顆符文鑲在兵器與護具上效果不同。等級不夠不能鑲。
       <br><br><b>符文之語</b><br>只能用白色（普通）裝備，孔數要剛好等於符文數，依順序鑲入。所有配方都在寶物譜（G）裡。
       <br><br><b>寶物譜</b><br>G：所有傳說、套裝、符文之語的清單，可以搜尋；拿到過的會標出來。`);
+    if (tab === 'battle') P(`<b>招式與音效</b><br>拳腳與太極的動作取自真人動作捕捉。施展武學時招式名會以書法寫出，絕招鏡頭會拉近並慢動作。按 <b>M</b> 開關音效。`);
+    if (tab === 'more') P(`<b>自動換裝</b><br>自動練功時，撿到更強的裝備會替全隊自動換上（可在自動設定裡關掉）。行囊下方的「一鍵換裝」也能隨時使用。`);
     if (tab === 'more') P(`<b>名聲與江湖榜</b><br>擊敗首領、高手、傳說魔物、到新地點都會增加名聲。江湖榜上有一百零八位高手和你競爭；打敗的高手有時會加入你的隊伍。
       <br><br><b>傳說魔物</b><br>一百零八種，各有巢穴（地圖紅點）、屬性與大招，打倒後五分鐘再現，必定掉好東西，第一次打倒必掉它的專屬傳說。
       <br><br><b>盤古巨魔</b><br>血量極多而且不會恢復，造成的傷害會保留到下一次；打輸也不扣銀兩。磨死它有大量寶物，之後更強的會在別處出現。
@@ -364,6 +366,7 @@ export class UI {
     row('內力低於多少喝回氣丹', [[0, '不喝'], [25, '25%'], [40, '40%'], [60, '60%']], S.mp, (v) => (S.mp = v));
     flags('使用技能欄上的武學', P.bar.map((id, i) => [() => S.skills[i] !== false, (v) => (S.skills[i] = v), `${'QWER'[i]}　${id ? skillDef(P.cls, id).name : '（空）'}`]));
     flags('撿哪些東西', [['gold', '銀兩'], ['potion', '藥品'], ['r0', '白色'], ['r1', '藍色'], ['r2', '黃色'], ['r3', '金色']].map(([k, t]) => [() => S.loot[k], (v) => (S.loot[k] = v), t]));
+    flags('裝備', [[() => S.equip, (v) => (S.equip = v), '撿到更好的就自動換上（全隊）']]);
     flags('回城補給', [[() => S.stash, (v) => (S.stash = v), '黃金裝備存倉庫'], [() => S.sellFull, (v) => (S.sellFull = v), '背包滿了就回城'], [() => S.refill, (v) => (S.refill = v), '紅藥用完就回城'], [() => S.sell.r0, (v) => (S.sell.r0 = v), '賣白色'], [() => S.sell.r1, (v) => (S.sell.r1 = v), '賣藍色'], [() => S.avoidBoss, (v) => (S.avoidBoss = v), '避開首領與高手'], [() => S.advance, (v) => (S.advance = v), '清完往前推進']]);
     box.append(el('p', 'row2', '<span>在大地圖上選一個地點按 Z：自動進去練功，清完就出來再進去；背包滿了或紅藥用完，會自己走到最近的城鎮賣裝、存寶、補藥，再走回來。倒下了也會自己回城再戰。稀有以上、符文和有孔的裝備不會賣。手動點地面就會停止自動。</span>'));
   }

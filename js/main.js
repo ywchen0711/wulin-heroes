@@ -4,25 +4,26 @@
 // against what lives there, js/tactics.js). You lead a party of up to eight: beaten heroes may join, hirelings come
 // from taverns. This file is the game: scene, input, the party, both modes, the shop, saving.
 import * as THREE from 'three';
-import { Library } from './rig/rig.js?v=11';
-import { FX } from './fx.js?v=13';
-import { UI } from './ui.js?v=24';
-import { Player } from './actors.js?v=19';
-import { Character } from './rig/rig.js?v=11';
-import { CLASSES, skillDef, prereq } from './data/classes.js?v=10';
-import { AFFIXES, ENEMIES } from './data/enemies.js?v=11';
-import { POTIONS, BASES, UNIQUES } from './data/items.js?v=11';
-import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=11';
-import { Auto } from './auto.js?v=22';
-import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=11';
-import { NODES, START, route } from './data/atlas.js?v=10';
-import { LEGENDS, legendsAt } from './data/legends.js?v=10';
-import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=10';
-import { sectFoes } from './data/fieldgen.js?v=10';
-import { randomLook } from './rig/looks.js?v=13';
-import { WorldMap } from './worldmap.js?v=11';
-import { Battle } from './tactics.js?v=13';
-import { newGiant, PANGU_BACK } from './data/pangu.js?v=9';
+import { Library } from './rig/rig.js?v=18';
+import { FX } from './fx.js?v=20';
+import { Sfx } from './sfx.js?v=4';
+import { UI } from './ui.js?v=31';
+import { Player } from './actors.js?v=26';
+import { Character } from './rig/rig.js?v=18';
+import { CLASSES, skillDef, prereq } from './data/classes.js?v=17';
+import { AFFIXES, ENEMIES } from './data/enemies.js?v=18';
+import { POTIONS, BASES, UNIQUES } from './data/items.js?v=18';
+import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=18';
+import { Auto } from './auto.js?v=29';
+import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=18';
+import { NODES, START, route } from './data/atlas.js?v=17';
+import { LEGENDS, legendsAt } from './data/legends.js?v=17';
+import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=17';
+import { sectFoes } from './data/fieldgen.js?v=17';
+import { randomLook } from './rig/looks.js?v=20';
+import { WorldMap } from './worldmap.js?v=18';
+import { Battle } from './tactics.js?v=20';
+import { newGiant, PANGU_BACK } from './data/pangu.js?v=16';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wlhero_save', SLOTS = 6, slotKey = (i) => 'wlhero_slot_' + i;   // (several heroes, each in a slot; SAVE: the old single save)
@@ -42,7 +43,7 @@ class Game {
     this.hemi = new THREE.HemisphereLight(0xffe8c8, 0x6a4a2a, 1.3); this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xffd8a0, 2.2); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0006; this.scene.add(this.sun, this.sun.target);
     this.torch = new THREE.PointLight(0xffc080, 0, 18, 1.2); this.scene.add(this.torch);
-    this.fx = new FX(this.scene); this.ui = new UI(this); this.auto = new Auto(this); this.map = new WorldMap(this);
+    this.fx = new FX(this.scene); this.sfx = new Sfx(); this.ui = new UI(this); this.auto = new Auto(this); this.map = new WorldMap(this);
     this.timers = []; this.time = 0; this.mode = 'title'; this.party = [];
     addEventListener('resize', () => this.resize()); this.resize();
   }
@@ -266,6 +267,7 @@ class Game {
     else if (k === 'Enter') this.enterNode();
     else if (k === 'L') this.ui.toggle('saves', 'R');
     else if (k === 'H' || k === '?') this.ui.toggle('help', 'R');
+    else if (k === 'M') this.say(this.sfx.toggle() ? '音效：開' : '音效：關');
     else if (k === 'G') this.ui.toggle('codex', 'R');
     else if (k === 'Escape' || k === ' ') this.ui.close();
   }
@@ -300,6 +302,23 @@ class Game {
     if (B.lvl > P.level + 1) { this.say(`需要等級 ${B.lvl}`); return; }
     P.inv[i] = P.equip[it.slot] || null; P.equip[it.slot] = it; this.redress();
   }
+  // 自動換裝: for each member, every piece in the pack is tried in its slot (the school's own weapon only); a swap that makes
+  // the member stronger by enough is kept, until none does. Strength: damage per turn times how much it takes to fell them
+  power(P) { const t = P.t, [a, b] = P.wdmg, stat = P[P.C.basic.stat] || 0, fx = ['bleed', 'paralyze', 'poisonHit', 'burnHit', 'freezeHit', 'crush', 'double', 'cleave', 'execute', 'pierce', 'curse', 'weaken', 'silence'].reduce((s, k) => s + (t[k] || 0), 0);
+    const off = ((a + b) / 2 * (1 + stat * 0.012 + (t.dmgPct || 0) / 100) * (1 + P.crit / 100 * 0.8) + (t.fire || 0) * 0.6 + (t.frostDmg || 0) * 0.6 + (t.trueDmg || 0)) * P.aspd * (1 + fx / 300) * (1 + (t.leech || 0) / 200);
+    const def = P.maxLife * (1 + P.def / (P.def + 60)) / (1 - P.dr / 100) * (1 + P.dodge / 100 + P.block / 200) * (1 + (t.spdT || 0) * 0.05) + P.maxMana * 0.15;
+    return off * def; }
+  autoEquip(quiet = false) { const L = this.leader, inv = L.inv, who = new Set(); let n = 0;
+    for (const P of this.party || [L]) for (let pass = 0; pass < 12; pass++) {
+      const life = P.life, mana = P.mana, base = this.power(P); let best = null, bv = base * 1.015;
+      inv.forEach((it, i) => { if (!it || it.potion || it.rune || !it.slot || !BASES[it.base] || BASES[it.base].lvl > P.level + 1) return;
+        if (it.slot === 'weapon' && (P.C.fists || it.kind !== P.C.weapon)) return;
+        const old = P.equip[it.slot]; P.equip[it.slot] = it; P.recalc(); const v = this.power(P); P.equip[it.slot] = old; if (v > bv) { bv = v; best = i; } });
+      P.recalc(); P.life = life; P.mana = mana; if (best == null) break;
+      const it = inv[best]; inv[best] = P.equip[it.slot] || null; P.equip[it.slot] = it; P.recalc(); P.life = Math.min(life, P.maxLife); P.mana = Math.min(mana, P.maxMana); n++; who.add(P);
+      if (!quiet) this.news(`${P.name} 換上了「${it.name}」`);
+    }
+    for (const P of who) P.dress && P.dress(); if (n) { this.ui.render(); this.save(); } return n; }
   unequip(s) { const P = this.player, i = P.inv.indexOf(null); if (i < 0) { this.say('行囊滿了'); return; } P.inv[i] = P.equip[s]; P.equip[s] = null; this.redress(); }
   async redress() { this.player.recalc(); this.ui.render(); await this.player.dress(); this.save(); }   // (after the gear changes)
   socket(runeIdx, target) {

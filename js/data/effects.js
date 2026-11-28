@@ -2,7 +2,7 @@
 // crushing blows, theft, true damage...) or when one is taken (counters, thorns). Each is an affix that can roll on
 // magic and rare items, a stat items add up (items.js totals), and a line of help. The battle (tactics.js) makes
 // them happen.
-import { AFFIX, STATS } from './items.js?v=11';
+import { AFFIX, STATS } from './items.js?v=18';
 
 // [stat, affix name, prefix?, slots, roll range, label, what it does]
 export const EFFECTS = [

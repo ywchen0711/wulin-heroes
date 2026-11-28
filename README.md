@@ -170,3 +170,13 @@ Anywhere: P party, I pack and gear, C stats, K skills, V paper doll, J 江湖, B
   Survival kits) and Quaternius (CC0); "Japanese Stone Lamp" by Flopsi (https://poly.pizza/m/5gZfOZIW92k), licensed
   under CC BY 3.0.
 - **Everything else** is original. The code is MIT licensed. Details are in `assets/LICENSES.md`.
+
+## Moves and effects
+- Fist schools fight with real martial arts from motion capture (CMU database): karate kicks and punches, a tornado kick,
+  and tai chi for gathering qi and healing. Weapon schools keep their sword clips, and add a kick here and there.
+- Ranged skills show what they are: a flying sword (seven gathered in the air for a 絕招), spinning darts, a palm of qi
+  rippling the air, crescents of blade-qi, rains of swords or a giant falling palm.
+- Blows leave ink brushstrokes. A skill's name is written in brush calligraphy. A 絕招 gets a war drum, a low side
+  camera and slow motion.
+- Sounds are synthesised in the browser (no audio files); M mutes them.
+- Auto-play equips anything better that it picks up, for the whole party; 一鍵換裝 in the pack does the same.

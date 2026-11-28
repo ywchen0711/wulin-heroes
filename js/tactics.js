@@ -4,16 +4,16 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { noise2, rng } from './world.js?v=18';
+import { noise2, rng } from './world.js?v=25';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIOMES } from './data/gen.js?v=10';
-import { skillDef } from './data/classes.js?v=10';
-import { ENEMIES } from './data/enemies.js?v=11';
-import { POTIONS, BASES } from './data/items.js?v=11';
-import { makeItem, totals } from './items.js?v=11';
-import { makeEnemy, makeAlly } from './actors.js?v=19';
-import { WEAPONS } from './rig/weapons.js?v=12';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=14';
+import { BIOMES } from './data/gen.js?v=17';
+import { skillDef } from './data/classes.js?v=17';
+import { ENEMIES } from './data/enemies.js?v=18';
+import { POTIONS, BASES } from './data/items.js?v=18';
+import { makeItem, totals } from './items.js?v=18';
+import { makeEnemy, makeAlly } from './actors.js?v=26';
+import { WEAPONS } from './rig/weapons.js?v=19';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=21';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -330,17 +330,21 @@ export class Battle {
   async act(u, a, at) {
     const from = this.tile(u.x, u.y); this.faceTo(u, at); u.mp -= a.mp || 0; if (a.cd) u.cds[a.id] = a.cd;
     const { steps, big } = this.moveFor(u, a);
-    if (a.id !== 'basic') this.say(`${u.name}：${a.name}${big ? '！' : ''}`);
-    // a 絕招: the camera closes in, time slows, a flash on the last blow
-    const zoom0 = this.zoom; if (big) { this.zoom = Math.min(this.zoom, 0.62); this.focus(u); this.flash(0.25, 0xfff0c0); }
-    const slow = big ? 0.8 : 1;
+    if (a.id !== 'basic') { this.say(`${u.name}：${a.name}${big ? '！' : ''}`); this.title(a.name, big, u.team); }
+    // a 絕招: a war drum, the camera swings low to the side between the two and closes in, time slows, a flash on the last
+    // blow; any other skill, a little closer
+    const zoom0 = this.zoom, yaw0 = this.yaw, sfx = this.g.sfx;
+    if (big) { this.zoom = Math.min(this.zoom, 0.5); this.yaw = u.face + (Math.random() < 0.5 ? 1 : -1) * Math.PI * 0.4; this.camLow = 1; const p = this.pos(at), q = this.pos(this.tile(u.x, u.y)); this.camGoal = q.lerp(p, 0.35); this.flash(0.25, 0xfff0c0); sfx && sfx.drum(); }
+    else if (a.id !== 'basic') { this.zoom = this.zoom * 0.88; this.focus(u); }
+    if (a.kind === 'heal' || a.kind === 'buff') sfx && sfx.chime(a.kind === 'buff');
+    const slow = big ? 0.62 : 1, back = () => { this.zoom = zoom0; if (big) { this.yaw = yaw0; this.camLow = 0; } };
     if (a.kind === 'buff') { await perform(this, u, steps, () => this.fx('ring', from, a.color || 0xffe080), { slow }); const mods = {}; for (const [k, v] of Object.entries(a.S.mods)) mods[k] = Array.isArray(v) ? v[0] + v[1] * (a.lvl - 1) : v; (u.buffs = u.buffs || []).push({ name: a.name, mods, turns: a.turns });
       if (mods.shield) u.hp = Math.min(u.maxHp * 1.5, u.hp + mods.shield); this.zoom = zoom0; u.ch.play(u.stance); return; }
-    if (a.kind === 'heal') { const o = this.unitAt(at) || u; await perform(this, u, steps, () => { const n = Math.round(o.maxHp * a.heal); o.hp = Math.min(o.maxHp, o.hp + n); this.num(o, '+' + n, 'heal'); this.fx('ring', at, 0x80ff90); }, { slow }); this.zoom = zoom0; u.ch.play(u.stance); return; }
+    if (a.kind === 'heal') { const o = this.unitAt(at) || u; await perform(this, u, steps, () => { const n = Math.round(o.maxHp * a.heal); o.hp = Math.min(o.maxHp, o.hp + n); this.num(o, '+' + n, 'heal'); this.fx('ring', at, 0x80ff90); }, { slow }); back(); u.ch.play(u.stance); return; }
     if (a.kind === 'steal') { const o = this.unitAt(at); await perform(this, u, MOVES.flick, () => { if (!o || o.team === u.team) return; const ch = Math.max(10, Math.min(90, 35 + (u.dex - o.level * 2) * 0.8 + stat(u, 'stealHit')));
         if (Math.random() * 100 < ch) this.pilfer(u, o, true); else { this.num(o, '失手', 'miss'); this.say(`${u.name} 失手了`); } }); u.ch.play(u.stance); return; }
     if (a.kind === 'blink') { this.fx('smoke', from); u.x = at.x; u.y = at.y; u.ch.root.position.copy(this.pos(at)); this.fx('smoke', at); await sleep(300 / this.speed); return; }
-    if (a.kind === 'summon') { await perform(this, u, steps, () => {}, { slow }); await this.summon(u, a, at); this.zoom = zoom0; u.ch.play(u.stance); return; }
+    if (a.kind === 'summon') { await perform(this, u, steps, () => {}, { slow }); await this.summon(u, a, at); back(); u.ch.play(u.stance); return; }
     if (a.kind === 'dash') { const path = [from, ...this.area(u, a, from, at)]; u.ch.play(u.hero && (u.hero.kind === 'none' || u.hero.kind === 'fist') ? 'Slide_Start' : u.hero && u.hero.kind === 'daopai' ? 'Shield_Dash' : 'Sword_Dash', { once: true }); u.spinning = true;
       for (let i = 1; i < path.length; i++) { const p0 = this.pos(path[i - 1]), p1 = this.pos(path[i]); await this.tween(0.08, (k) => u.ch.root.position.lerpVectors(p0, p1, k)); }
       u.x = at.x; u.y = at.y; u.spinning = false; const hit = DIRS.map(([dx, dy]) => this.tile(at.x + dx, at.y + dy)).filter(Boolean);
@@ -351,12 +355,14 @@ export class Battle {
     const tiles = this.area(u, a, from, at), ranged = a.range && a.range[1] > 1 && !(a.kind === 'area' && a.self), color = (a.proj && a.proj.color) || a.color || 0xd0d8e0;
     const foes = tiles.map((t) => this.unitAt(t)).filter((o) => o && o.alive && o.team !== u.team), rolls = new Map(foes.map((o) => [o, this.calc(u, o, a)]));
     await perform(this, u, steps, (i, n, last) => {
-      if (ranged && a.kind === 'single') this.shot(from, at, color);
+      if (ranged && a.kind === 'single') this.missile(u, from, at, color, big, a.id === 'basic' ? 1 : 3);
+      else if (a.kind === 'line' && i === 0) this.wave(u, from, tiles.length ? tiles[tiles.length - 1] : at, color, big);
+      else if (a.kind === 'area' && !a.self && a.range && a.range[1] > 1) this.rain(u, tiles, color, big, n);
       if ((a.kind === 'area' || a.kind === 'line') && i === n - 1) this.fx('ring', a.self ? from : at, a.color || 0xffb060, a.radius || 1);
       for (const o of foes) if (o.alive) this.strike(u, o, a, rolls.get(o), 1 / n, i === n - 1, i === 0);
       if (foes.length && i === n - 1) { this.freeze = big ? 0.16 : 0.05; this.shake(big ? 0.45 : 0.12); if (big) this.flash(0.35, 0xffffff); }   // (only the last blow stops time and shakes the view)
     }, { slow });
-    this.zoom = zoom0; if (u.alive) u.ch.play(u.stance);
+    back(); if (u.alive) u.ch.play(u.stance);
   }
   // damage: the weapon's (or the beast's) roll times the skill, more from above and from behind, less for defence
   calc(u, o, a) {
@@ -375,8 +381,9 @@ export class Battle {
   }
   strike(u, o, a, c = null, frac = 1, final = true, first = true) {
     c = c || this.calc(u, o, a); if (c.missed == null) c.missed = Math.random() * 100 > c.hit;
-    if (c.missed) { if (first) { this.num(o, '閃', 'miss'); if (o.alive) o.ch.play('Roll', { once: true, speed: 1.6 }).then(() => o.alive && o.ch.play(o.stance)); } return; }
-    this.hurt(o, Math.max(1, Math.round(c.d * frac)), u, { crit: c.crit && final, side: first ? c.side : null });
+    const sfx = this.g.sfx, wk = u.hero ? u.hero.kind : 'beast';
+    if (c.missed) { if (first) { sfx && sfx.miss(); this.num(o, '閃', 'miss'); if (o.alive) o.ch.play('Roll', { once: true, speed: 1.6 }).then(() => o.alive && o.ch.play(o.stance)); } return; }
+    sfx && sfx.hit(wk, c.crit && final); this.hurt(o, Math.max(1, Math.round(c.d * frac)), u, { crit: c.crit && final, side: first ? c.side : null });
     if (!o.alive || !final) return;
     const el_ = a.elem || (u.slowOnHit ? 'frost' : null);
     if (el_ === 'frost') o.status.slow = 2; if (el_ === 'freeze' || el_ === 'stun' || (a.S && a.S.stun)) { if (Math.random() < 0.5) o.status.stun = 1; }
@@ -423,7 +430,7 @@ export class Battle {
     if (o.hp <= 0) this.kill(o, src); else if (!opts.dot && n > o.maxHp * 0.1) o.ch.play('Hit_Chest', { once: true, speed: 1.4 }).then(() => o.alive && o.ch.play(o.stance));
   }
   kill(o, src, quiet = false) {
-    o.hp = 0; o.alive = false; o.ch.play('Death01', { once: true }); o.tag.remove(); if (quiet) { this.group.remove(o.ch.root); return; }
+    o.hp = 0; o.alive = false; o.ch.play('Death01', { once: true }); if (!quiet && this.g.sfx) this.g.sfx.fall(); o.tag.remove(); if (quiet) { this.group.remove(o.ch.root); return; }
     if (o.team === 'enemy') { // experience: most to the one who struck, some to the rest
       const allies = this.units.filter((x) => x.alive && x.hero); for (const x of allies) { const share = x === src ? 1 : 0.35; x.hero.gainXp(Math.round(o.xp * share * (1 + (x.hero.t.xpPct || 0) / 100) * Math.max(0.2, 1 - Math.max(0, x.hero.level - o.level - 3) * 0.15))); }
       for (const it of o.gear || []) if (Math.random() < 0.3) this.loot.push({ item: it });
@@ -492,10 +499,48 @@ export class Battle {
   tween(sec, fn) { return new Promise((res) => this.tweens.push({ t: 0, d: sec / this.speed, fn, res })); }
   shot(from, to, color) { const g = this.g, o = g.fx.bolt('dart', color), a = this.pos(from), b = this.pos(to); a.y += 1.2; b.y += 1.1; this.group.add(o); o.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
     return this.tween(Math.max(0.12, a.distanceTo(b) / 22), (k) => o.position.lerpVectors(a, b, k)).then(() => this.group.remove(o)); }
+  // what flies, by school: the sword's own blade (seven of them, gathered in the air, for a 絕招 - 萬劍歸宗), darts spinning
+  // three at a time, a palm of qi from the fist schools, blade-qi from the sabre, a gust from the fan; a beast's bolt
+  school(u) { if (u.hero) return u.hero.kind; return u.D && u.D.human ? (u.D.ai === 'ranged' ? 'anqi' : 'dao') : 'beast'; }
+  flyKind(k) { return { jian: 'sword', anqi: 'dart', none: 'qi', fist: 'qi', dao: 'crescent', daopai: 'crescent', qiang: 'crescent', shan: 'wind', gong: 'dart' }[k] || 'orb'; }
+  missile(u, from, to, color, big, count = 1) {
+    const g = this.g, k = this.school(u), kind = this.flyKind(k), a = this.pos(from), b = this.pos(to); a.y += 1.25; b.y += 1.1;
+    if (kind === 'qi' && color === 0xd0d8e0) color = 0x9fe0ff;
+    const n = kind === 'sword' && big ? 7 : kind === 'dart' ? (big ? 5 : count) : 1, side = new THREE.Vector3(b.z - a.z, 0, a.x - b.x).normalize();
+    for (let j = 0; j < n; j++) {
+      const o = g.fx.missile(kind, color, big), s = a.clone(), wait = kind === 'sword' && big ? 0.3 + j * 0.07 : j * 0.06;
+      if (n > 1) s.addScaledVector(side, (j - (n - 1) / 2) * (kind === 'sword' ? 0.7 : 0.25)).add(new THREE.Vector3(0, kind === 'sword' ? 1.4 + Math.sin(j / (n - 1) * Math.PI) * 0.8 : 0, 0));
+      o.position.copy(s); o.lookAt(b); this.group.add(o); if (kind === 'sword' && big) o.scale.setScalar(0.01);
+      const d = s.distanceTo(b), T_ = Math.max(0.14, d / (kind === 'qi' ? 14 : 24));
+      this.tween(wait, (q) => { if (kind === 'sword' && big) o.scale.setScalar(Math.max(0.01, q)); })
+        .then(() => { g.sfx && g.sfx.swish(k === 'anqi' ? 'anqi' : k); return this.tween(T_, (q) => { o.position.lerpVectors(s, b, q); g.fx.fly(o, q); }); })
+        .then(() => { this.group.remove(o); g.fx.impact(b.x, b.y, b.z, kind, color, big); });
+    }
+  }
+  // along a line: blade-qi skimming the ground, a rolling wave of qi, a volley of darts
+  wave(u, from, to, color, big) {
+    const k = this.school(u), kind = this.flyKind(k);
+    if (kind === 'dart' || kind === 'sword') return this.missile(u, from, to, color, big, 4);
+    const g = this.g, a = this.pos(from), b = this.pos(to); a.y += 0.8; b.y += 0.8;
+    const o = g.fx.missile(kind === 'qi' ? 'qi' : 'crescent', kind === 'qi' ? 0x9fe0ff : color, true); o.position.copy(a); o.lookAt(b); o.scale.setScalar(1.4); this.group.add(o); g.sfx && g.sfx.swish(k);
+    this.tween(Math.max(0.25, a.distanceTo(b) / 16), (q) => { o.position.lerpVectors(a, b, q); g.fx.fly(o, q); if (Math.random() < 0.4) g.fx.dust(o.position.x, o.position.z, 0xd8c8a0, 1, 0.5); })
+      .then(() => { this.group.remove(o); g.fx.impact(b.x, b.y, b.z, 'qi', color, big); });
+  }
+  // over an area: a rain of swords, sabres or darts, the giant palm of the fist schools (如來神掌), a beast's fire
+  rain(u, tiles, color, big, n) {
+    const k = this.school(u), kind = { jian: 'sword', dao: 'saber', daopai: 'saber', qiang: 'sword', anqi: 'needle', gong: 'needle', none: 'palm', fist: 'palm', shan: 'cloud' }[k] || 'orb';
+    const pick = kind === 'palm' ? [tiles[Math.floor(tiles.length / 2)]] : [...tiles].sort(() => Math.random() - 0.5).slice(0, Math.max(2, Math.ceil(tiles.length / n) + (big ? 2 : 0)));
+    pick.forEach((t, j) => { if (!t) return; const p = this.pos(t); setTimeout(() => this.g.fx.fall(p.x + (Math.random() - 0.5) * 0.6, p.z + (Math.random() - 0.5) * 0.6, kind, kind === 'palm' ? 0xffd890 : color === 0xd0d8e0 ? 0xeef4ff : color, kind === 'palm' ? (big ? 2 : 1.4) : 1), j * 70); });
+  }
   fx(kind, t, color = 0xffe080, r = 1) { const p = this.pos(t); if (kind === 'ring') this.g.fx.ring(p.x, p.z, Math.max(1, r) * T * 0.8, color, 0.5); else this.g.fx.smoke(p.x, p.z, 0.8); }
   num(o, text, cls) { const p = o.ch.root.position.clone(); p.y += 2.2; const s = p.project(this.g.camera); this.g.ui.num((s.x + 1) / 2 * innerWidth + (Math.random() - 0.5) * 16, (1 - s.y) / 2 * innerHeight, text, cls); }
   say(t) { this.g.say(t); }
   focus(u) { this.camGoal = this.pos(this.tile(u.x, u.y)); }
+  // a skill's name, written large with a brush as it is done (a 絕招's down the side, with a red seal)
+  title(name, big, team) {
+    const t = el('div', 'mvTitle' + (big ? ' big' : '') + (team === 'enemy' ? ' foe' : ''), big ? `<span class="tx">${name}</span><span class="seal">絕招</span>` : `<span class="tx">${name}</span>`);
+    $('bui').append(t); setTimeout(() => t.classList.add('out'), big ? 1700 : 1000); setTimeout(() => t.remove(), big ? 2400 : 1600);
+  }
   clearMarks() { for (const m of Object.values(this.marks)) m.count = 0; }
   showMarks(k, tiles) { const m = this.marks[k], m4 = new THREE.Matrix4(); tiles.forEach((t, i) => { const p = this.pos(t); p.y += 0.02; m4.makeTranslation(p.x, p.y, p.z); m.setMatrixAt(i, m4); }); m.count = tiles.length; m.instanceMatrix.needsUpdate = true; }
   update(dt) {
@@ -506,7 +551,8 @@ export class Battle {
     g.fx.update(sdt);
     // the camera: round the board, easing to the one acting
     if (this.camGoal) this.camT.lerp(this.camGoal, 1 - Math.pow(0.02, dt)); this.yawNow = this.yawNow == null ? this.yaw : this.yawNow + (this.yaw - this.yawNow) * Math.min(1, dt * 6);
-    const k = 15 * this.zoom; g.camera.position.set(this.camT.x + Math.sin(this.yawNow) * k, 12 * this.zoom + 2, this.camT.z + Math.cos(this.yawNow) * k); if (this.shakeT > 0) g.camera.position.add(new THREE.Vector3((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(this.shakeT * 0.8)); g.camera.lookAt(this.camT.x, 0.8, this.camT.z); g.camera.updateMatrixWorld();
+    this.lowNow = (this.lowNow || 0) + ((this.camLow || 0) - (this.lowNow || 0)) * Math.min(1, dt * 4);   // (a 絕招's camera, down low)
+    const k = 15 * this.zoom; g.camera.position.set(this.camT.x + Math.sin(this.yawNow) * k, (12 * this.zoom + 2) * (1 - 0.5 * this.lowNow), this.camT.z + Math.cos(this.yawNow) * k); if (this.shakeT > 0) g.camera.position.add(new THREE.Vector3((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(this.shakeT * 0.8)); g.camera.lookAt(this.camT.x, 0.8, this.camT.z); g.camera.updateMatrixWorld();
     if (this.inside && this.active) { const p = this.active.ch.root.position; g.torch.position.set(p.x, 4, p.z); }
     // the ring under the one acting; tags over everyone; the cursor
     if (this.active && this.active.alive) { this.ring.visible = true; this.ring.position.copy(this.active.ch.root.position); this.ring.position.y += 0.03; } else this.ring.visible = false;

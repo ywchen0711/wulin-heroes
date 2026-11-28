@@ -97,3 +97,7 @@ The files are unmodified. They are only renamed (each original name is in the ma
 Attribution text required (CC BY 3.0):
 
 > "Japanese Stone Lamp" by Flopsi (https://poly.pizza/m/5gZfOZIW92k), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+
+## Motion capture (assets/mocap.json)
+Martial arts motions from the CMU Graphics Lab Motion Capture Database, http://mocap.cs.cmu.edu (created with funding
+from NSF EIA-0196217), retargeted to the Quaternius rig with tools/mocap. The raw data is not redistributed.

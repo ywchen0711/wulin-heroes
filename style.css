@@ -195,3 +195,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 .chip.on { background: #5a3010; color: #ffe8b0; border-color: var(--gold); }
 .fsearch { font: inherit; font-size: 13px; padding: 4px 8px; background: #120c06; color: #f0e0c0; border: 1px solid #4a3a28; }
 .fcount { font-size: 12px; color: var(--gold); }
+
+/* a skill's name in brush calligraphy: brushed in from the top, held, faded; a 絕招's large down the side with a red seal */
+.mvTitle { position: absolute; left: 50%; top: 13%; transform: translateX(-50%); pointer-events: none; z-index: 30; font-family: 'LXGW WenKai TC', 'DFKai-SB', 'BiauKai', 'KaiTi', serif; font-weight: 700;
+  font-size: 46px; color: #f6efe0; letter-spacing: 0.12em; white-space: nowrap; text-shadow: 0 0 2px #000, 2px 3px 0 rgba(0,0,0,0.75), 0 0 18px rgba(0,0,0,0.6); animation: brushIn 0.38s ease-out both; transition: opacity 0.6s, filter 0.6s; }
+.mvTitle.foe { color: #ffd8c8; }
+.mvTitle.big { left: auto; right: 9%; top: 12%; transform: none; writing-mode: vertical-rl; font-size: 92px; letter-spacing: 0.08em; color: #fffaf0; display: flex; align-items: center; gap: 18px;
+  text-shadow: 0 0 3px #000, 4px 5px 0 rgba(0,0,0,0.8), 0 0 30px rgba(0,0,0,0.7); animation-duration: 0.6s; }
+.mvTitle .seal { writing-mode: vertical-rl; font-size: 24px; color: #fff4e8; background: #b3221a; border: 3px double #f6d8c0; padding: 6px 4px; letter-spacing: 0.15em; text-shadow: none; transform: rotate(-4deg); box-shadow: 0 0 0 2px #b3221a; }
+.mvTitle.out { opacity: 0; filter: blur(3px); }
+@keyframes brushIn { from { clip-path: inset(0 0 100% 0); opacity: 0.4; filter: blur(2px); } to { clip-path: inset(0 0 0 0); opacity: 1; filter: blur(0); } }
+@media (max-width: 700px) { .mvTitle { font-size: 30px; } .mvTitle.big { font-size: 54px; right: 4%; } }

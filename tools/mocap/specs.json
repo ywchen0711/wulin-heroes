@@ -1,0 +1,12 @@
+[
+ {"name": "MC_FrontKick", "trial": "135_04", "from": 330, "to": 440, "hit": 369, "hands": "fist"},
+ {"name": "MC_Roundhouse", "trial": "135_07", "from": 50, "to": 190, "hit": 110, "hands": "fist", "face_at": 50},
+ {"name": "MC_SideKick", "trial": "135_11", "from": 270, "to": 410, "hit": 328, "hands": "fist", "face_at": 270},
+ {"name": "MC_LungePunch", "trial": "135_09", "from": 230, "to": 370, "hit": 296, "hands": "fist"},
+ {"name": "MC_KnifeBlock", "trial": "135_10", "from": 190, "to": 330, "hit": 265, "hands": "open"},
+ {"name": "MC_Tornado", "trial": "88_06", "from": 16, "to": 160, "hit": 66, "hands": "fist", "face_at": 16, "move": 0.3},
+ {"name": "TC_Open", "trial": "12_04", "from": 1050, "to": 2600, "face_at": 1050, "hands": "open", "move": 0.4},
+ {"name": "TC_A", "trial": "12_04", "from": 3300, "to": 4300, "face_at": 4000, "hands": "open", "move": 0.4},
+ {"name": "TC_B", "trial": "12_04", "from": 5250, "to": 5900, "face_at": 5600, "hands": "open", "move": 0.4},
+ {"name": "TC_C", "trial": "12_04", "from": 7300, "to": 7800, "face_at": 7550, "hands": "open", "move": 0.4}
+]
