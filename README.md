@@ -201,8 +201,9 @@ from its dye), and its trim shows its rarity: plain, blue, gold, and shining for
 長衫, 道袍, 錦袍, 頭巾, 幞頭, 鐵盔, 束髮金冠, 披風, 廣袖. Enemies show the armour they carry.
 
 ## Sound and music
-Battle sounds are recordings (Kenney's CC0 packs: blades, steel, blows, cloth, falls) plus whooshes, a war drum, a gong
-and a guzheng chime rendered for the game; several takes of each, pitched a little differently every time. The music
-was composed for the game and rendered offline with modelled Chinese instruments (tools/audio/music.py): 江湖行 on the
-map, 市井 in towns, 刀光劍影 in battle, 決戰 against bosses and legends, and stings for a win or a loss. M toggles all
-sound, N the music.
+Nothing synthesised: battle sounds are recordings (CC0 sword swings and clashes from StarNinjas and artisticdude on
+OpenGameArt, Kenney's punches and falls) and a war drum, cymbal and koto chime played from a sound font's recorded
+instruments, several takes of each, pitched a little differently every time. The music was composed for the game and
+played by sampled koto, shamisen, shakuhachi, flute, fiddle, harp, strings, choir, taiko and timpani (GeneralUser GS,
+rendered by tools/audio/music3.py with a small SoundFont player, sf2.py): 江湖行 on the map, 市井 in towns, 刀光劍影 in
+battle, 決戰 against the great ones, and stings for a win or a loss. M toggles all sound, N the music.

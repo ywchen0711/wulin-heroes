@@ -4,26 +4,26 @@
 // against what lives there, js/tactics.js). You lead a party of up to eight: beaten heroes may join, hirelings come
 // from taverns. This file is the game: scene, input, the party, both modes, the shop, saving.
 import * as THREE from 'three';
-import { Library } from './rig/rig.js?v=38';
-import { FX } from './fx.js?v=40';
-import { Sfx } from './sfx.js?v=24';
-import { UI } from './ui.js?v=51';
-import { Player } from './actors.js?v=46';
-import { Character } from './rig/rig.js?v=38';
-import { CLASSES, skillDef, prereq } from './data/classes.js?v=37';
-import { AFFIXES, ENEMIES } from './data/enemies.js?v=38';
-import { POTIONS, BASES, UNIQUES } from './data/items.js?v=38';
-import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=38';
-import { Auto } from './auto.js?v=49';
-import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=38';
-import { NODES, START, route } from './data/atlas.js?v=37';
-import { LEGENDS, legendsAt } from './data/legends.js?v=37';
-import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=37';
-import { sectFoes } from './data/fieldgen.js?v=37';
-import { randomLook } from './rig/looks.js?v=40';
-import { WorldMap } from './worldmap.js?v=38';
-import { Battle } from './tactics.js?v=40';
-import { newGiant, PANGU_BACK } from './data/pangu.js?v=36';
+import { Library } from './rig/rig.js?v=39';
+import { FX } from './fx.js?v=41';
+import { Sfx } from './sfx.js?v=25';
+import { UI } from './ui.js?v=52';
+import { Player } from './actors.js?v=47';
+import { Character } from './rig/rig.js?v=39';
+import { CLASSES, skillDef, prereq } from './data/classes.js?v=38';
+import { AFFIXES, ENEMIES } from './data/enemies.js?v=39';
+import { POTIONS, BASES, UNIQUES } from './data/items.js?v=39';
+import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=39';
+import { Auto } from './auto.js?v=50';
+import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=39';
+import { NODES, START, route } from './data/atlas.js?v=38';
+import { LEGENDS, legendsAt } from './data/legends.js?v=38';
+import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=38';
+import { sectFoes } from './data/fieldgen.js?v=38';
+import { randomLook } from './rig/looks.js?v=41';
+import { WorldMap } from './worldmap.js?v=39';
+import { Battle } from './tactics.js?v=41';
+import { newGiant, PANGU_BACK } from './data/pangu.js?v=37';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wlhero_save', SLOTS = 6, slotKey = (i) => 'wlhero_slot_' + i;   // (several heroes, each in a slot; SAVE: the old single save)
@@ -161,7 +161,7 @@ class Game {
     const foes = this.foes(id, opts); for (const f of foes) if (f.legend) this.lg.seen[ENEMIES[f.id].legend] = 1;
     this.sfx.music(foes.some((f) => f.legend || f.giant || f.boss || f.hero != null || (ENEMIES[f.id] && ENEMIES[f.id].boss)) ? 'boss' : 'battle');   // (決戰 for the great ones)
     const B = (this.battle = new Battle(this, { giant: !!opts.giant, node: id, kind: N.kind, biome: N.biome, style: N.kind === 'cave' || N.kind === 'tomb' ? N.kind : null, level: N.level, seed: (Math.random() * 1e9) | 0, party: this.party, foes, auto: this.battleAuto || this.auto.on, speed: this.auto.on ? Math.max(2, this.battleSpeed) : this.battleSpeed })); await B.build();
-    await B.setup(); $('loading').hidden = true; $('hud').hidden = true;
+    await B.setup(); $('loading').hidden = true; $('hud').hidden = true; this.sfx.draw();
     this.ui.area(N.name, `${N.level} 級・${foes.length} 名敵人`); if (foes.some((f) => f.legend)) this.say('傳說魔物出現了！');
     await B.run();
     this.battleAuto = B.auto; this.battleSpeed = this.auto.on ? this.battleSpeed : B.speed;
@@ -173,7 +173,7 @@ class Game {
     if (o.giant) this.giantDown(o); else if (o.legend != null) this.legendDown(o); else if (o.heroIdx != null) this.heroDown(o); else if (o.boss) this.renown(Math.round(o.level * 6), o.name); else if (o.champion) this.renown(Math.max(1, Math.round(o.level / 3)), null);
   }
   async battleDone(B) {
-    const won = B.won, loot = B.loot, P = this.leader; let gold = 0; const got = [], sold = []; this.sfx.sting(won);
+    const won = B.won, loot = B.loot, P = this.leader; let gold = 0; const got = [], sold = []; this.sfx.sting(won); if (won && loot.some((d) => d.gold)) setTimeout(() => this.sfx.coins(), 1400);
     const luck = 1 + Math.max(0, ...this.party.map((m) => m.t.goldPct || 0)) / 100;
     // (what was stolen is kept, win or lose)
     for (const d of loot) { if (!won && !d.stolen) continue; if (d.gold) { gold += Math.round(d.gold * luck); continue; } const it = d.item;

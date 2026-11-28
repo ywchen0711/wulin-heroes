@@ -112,10 +112,15 @@ From **Quaternius**' Modular Character Outfits – Fantasy (Standard), https://q
 Converted from PNG to JPG at 1024×1024.
 
 ## Sound effects (assets/sfx/)
-From **Kenney**'s RPG Audio and Impact Sounds packs (https://kenney.nl), **CC0 1.0**, converted to mono MP3: cut1-2
-(knifeSlice), clash1-3 (impactMetal), punch1-4 (impactPunch), fall1-2 (impactSoft), cloth1-2, coins, draw, wood, bell.
-The whooshes (swish*), the war drum, the gong, the chime and the shimmer are rendered by tools/audio/sfxsyn.py (original).
+Recordings, trimmed and converted to mono MP3:
+- blade1-7 (sword swings) and clash1-6 (sword clashes): **StarNinjas**, "20 Sword Sound Effects (Attacks and Clashes)",
+  https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes, **CC0 1.0** (credit asked: StarNinjas).
+- air1-3 (swings), draw1-3 (sword unsheathe), cloth1-2, mail1 (chainmail), coins: **artisticdude**, "RPG Sound Pack",
+  https://opengameart.org/content/rpg-sound-pack, **CC0 1.0** (credit asked: artisticdude).
+- punch1-4, punchBig, fall1-2: **Kenney**, Impact Sounds, https://kenney.nl, **CC0 1.0**.
+- wardrum, gong, chime, shimmer: played from the recorded taiko, timpani, cymbal, koto and harp of GeneralUser GS (below).
 
 ## Music (assets/music/)
-Composed for this game and rendered by tools/audio/music.py (original, no samples): 江湖行 (jianghu), 刀光劍影 (battle),
-決戰 (boss), 市井 (town), and the win and lose stings.
+Composed for this game (tools/audio/music3.py) and played by the recorded instrument samples of **GeneralUser GS 1.471**
+by S. Christian Collins (http://www.schristiancollins.com), whose licence allows "use without restriction for your own
+music creation, private or commercial". The sound font itself is not included.

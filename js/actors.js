@@ -1,16 +1,16 @@
 // The living things: the player, the enemies (with their AI), the player's summoned allies and the townsfolk, each a
 // rig Character with a body and a mind. Also the skills (what each type of skill does when cast) and taking damage.
 import * as THREE from 'three';
-import { Character } from './rig/rig.js?v=38';
-import { weaponDef, weaponStyle, WEAPONS } from './rig/weapons.js?v=39';
-import { becomeMonster, MONSTERS } from './rig/monsters.js?v=39';
-import { makeBeast } from './rig/beasts.js?v=17';
-import { dressAny, applyLook } from './rig/looks.js?v=40';
-import { dressGear, gearCovers, VIS } from './rig/gearlook.js?v=7';
-import { CLASSES, xpFor, skillDef, passiveMods } from './data/classes.js?v=37';
-import { ENEMIES, AFFIXES } from './data/enemies.js?v=38';
-import { profKind, profBonus } from './data/jianghu.js?v=38';
-import { totals, rollDrops } from './items.js?v=38';
+import { Character } from './rig/rig.js?v=39';
+import { weaponDef, weaponStyle, WEAPONS } from './rig/weapons.js?v=40';
+import { becomeMonster, MONSTERS } from './rig/monsters.js?v=40';
+import { makeBeast } from './rig/beasts.js?v=18';
+import { dressAny, applyLook } from './rig/looks.js?v=41';
+import { dressGear, gearCovers, VIS } from './rig/gearlook.js?v=8';
+import { CLASSES, xpFor, skillDef, passiveMods } from './data/classes.js?v=38';
+import { ENEMIES, AFFIXES } from './data/enemies.js?v=39';
+import { profKind, profBonus } from './data/jianghu.js?v=39';
+import { totals, rollDrops } from './items.js?v=39';
 
 export const RANGED = new Set(['anqi', 'shan']);
 const dur = (g, clip) => (g.lib.clips[clip] || g.lib.clips.Idle_Loop).duration;

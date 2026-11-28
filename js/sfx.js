@@ -1,12 +1,13 @@
-// 音效與配樂. Sounds are recordings (Kenney's CC0 packs: blades cutting, steel ringing, blows landing, cloth, bodies
-// falling, a bell, coins) and a few rendered with the music's own instruments (blade whooshes, the war drum, the gong,
-// a guzheng chime) - several takes of each, played a little higher or lower each time so no two blows sound the same.
-// The music: wuxia pieces composed for the game (tools/audio/music.py) - 江湖行 on the map, 市井 in towns, 刀光劍影 in
-// battle, 決戰 against bosses, legends and the giant - crossfading from one to the next, and short stings for a win or
+// 音效與配樂: nothing synthesised. Sounds are recordings - swords swung and clashing (StarNinjas' and artisticdude's
+// CC0 packs), air whooshes, cloth, chainmail, coins, blades drawn, punches and falls (Kenney's CC0 packs) - and the war
+// drum, the cymbal and the koto chime played from a sound font's recorded instruments; several takes of each, a little
+// higher or lower each time, so no two blows sound alike. The music: wuxia pieces composed for the game and played by
+// sampled koto, shamisen, shakuhachi, flute, fiddle, harp, strings, choir, taiko and timpani (tools/audio/music3.py):
+// 江湖行 on the map, 市井 in towns, 刀光劍影 in battle, 決戰 against the great ones, crossfading, with stings for a win or
 // a loss. M turns all sound off and on, N the music alone (both remembered).
-const SOUNDS = { swish: ['swish1', 'swish2', 'swish3'], swishHeavy: ['swishHeavy'], swishFist: ['swishFist'], cut: ['cut1', 'cut2'], clash: ['clash1', 'clash2'], clashBig: ['clash3'],
-  punch: ['punch1', 'punch2', 'punch3'], punchBig: ['punch4'], fall: ['fall1', 'fall2'], miss: ['cloth1', 'cloth2'], wardrum: ['wardrum'], gong: ['gong'], chime: ['chime'], shimmer: ['shimmer'],
-  coins: ['coins'], draw: ['draw'], wood: ['wood'], bell: ['bell'], win: ['../music/win'], lose: ['../music/lose'] };
+const SOUNDS = { blade: ['blade1', 'blade2', 'blade3', 'blade4', 'blade5', 'blade6', 'blade7'], air: ['air1', 'air2', 'air3'], clash: ['clash1', 'clash2', 'clash3', 'clash4', 'clash5', 'clash6'],
+  punch: ['punch1', 'punch2', 'punch3', 'punch4'], punchBig: ['punchBig'], fall: ['fall1', 'fall2'], miss: ['cloth1', 'cloth2'], mail: ['mail1'], draw: ['draw1', 'draw2', 'draw3'],
+  wardrum: ['wardrum'], gong: ['gong'], chime: ['chime'], shimmer: ['shimmer'], coins: ['coins'], win: ['../music/win'], lose: ['../music/lose'] };
 const TRACKS = { jianghu: 'jianghu', town: 'town', battle: 'battle', boss: 'boss' };
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
 
@@ -36,20 +37,22 @@ export class Sfx {
   // a blow cutting the air: a blade's whoosh, a heavier one for sabres and spears, a short one for fists; darts whistle
   swish(kind = 'none') {
     if (!this.ok('swish', 0.06)) return;
-    if (kind === 'anqi') return this.play('swish', { vol: 0.35, rate: 1.7 });
+    if (kind === 'anqi') return this.play('air', { vol: 0.35, rate: 1.5 });
     const heavy = kind === 'dao' || kind === 'qiang' || kind === 'daopai', fist = kind === 'none' || kind === 'fist' || kind === 'beast';
-    this.play(fist ? 'swishFist' : heavy ? 'swishHeavy' : 'swish', { vol: fist ? 0.5 : 0.6 });
+    if (fist) this.play('air', { vol: 0.5, rate: kind === 'beast' ? 0.8 : 1 }); else this.play('blade', { vol: 0.55, rate: heavy ? 0.85 : 1 });
   }
   // a blow landing: a blade cuts, a fist or a claw thuds; a crit rings steel or lands heavy
   hit(kind = 'none', crit = false) {
     if (!this.ok('hit')) return;
     const blade = ['jian', 'dao', 'daopai', 'qiang', 'shan', 'anqi'].includes(kind);
-    if (blade) { this.play('cut', { vol: 0.7 }); this.play('punch', { vol: 0.35, rate: 0.8 }); if (crit) this.play('clashBig', { vol: 0.6 }); }
-    else { this.play(crit ? 'punchBig' : 'punch', { vol: crit ? 0.95 : 0.75, rate: kind === 'beast' ? 0.8 : 1 }); }
+    // (one sound a blow: a blade lands as a dull strike, a crit rings out as steel on steel; a fist or a claw thuds)
+    if (blade) this.play(crit ? 'clash' : 'punch', { vol: crit ? 0.55 : 0.5, rate: crit ? 1 : 1.15 });
+    else this.play(crit ? 'punchBig' : 'punch', { vol: crit ? 0.8 : 0.6, rate: kind === 'beast' ? 0.8 : 1 });
   }
   clang() { if (this.ok('clang', 0.05)) this.play('clash', { vol: 0.55 }); }
-  miss() { if (this.ok('miss', 0.08)) this.play('miss', { vol: 0.6, rate: 1.3 }); }
-  drum() { if (this.ok('drum', 0.4)) { this.play('wardrum', { vol: 0.9, vary: 0.02 }); this.play('gong', { vol: 0.35, at: 0.25, vary: 0 }); } }
+  miss() { if (this.ok('miss', 0.08)) this.play('miss', { vol: 0.5, rate: 1.2 }); }
+  draw() { if (this.ok('draw', 0.5)) this.play('draw', { vol: 0.45 }); }
+  drum() { if (this.ok('drum', 0.4)) { this.play('wardrum', { vol: 0.85, vary: 0.02 }); this.play('gong', { vol: 0.3, at: 0.3, vary: 0 }); } }
   chime(low = false) { if (this.ok('chime', 0.3)) this.play(low ? 'shimmer' : 'chime', { vol: 0.5, rate: low ? 0.8 : 1, vary: 0.02 }); }
   fall() { if (this.ok('fall', 0.1)) this.play('fall', { vol: 0.8 }); }
   coins() { if (this.ok('coins', 0.2)) this.play('coins', { vol: 0.5 }); }
