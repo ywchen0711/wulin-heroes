@@ -21,7 +21,7 @@ import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=2';
 import { sectFoes } from './data/fieldgen.js?v=2';
 import { randomLook } from './rig/looks.js?v=5';
 import { WorldMap } from './worldmap.js?v=3';
-import { Battle } from './tactics.js?v=4';
+import { Battle } from './tactics.js?v=5';
 import { newGiant, PANGU_BACK } from './data/pangu.js?v=1';
 
 const $ = (id) => document.getElementById(id);

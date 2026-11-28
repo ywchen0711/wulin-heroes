@@ -12,7 +12,7 @@ import { ENEMIES } from './data/enemies.js?v=3';
 import { POTIONS } from './data/items.js?v=3';
 import { makeEnemy, makeAlly } from './actors.js?v=11';
 import { WEAPONS } from './rig/weapons.js?v=4';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=1';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=2';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
