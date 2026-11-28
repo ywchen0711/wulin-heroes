@@ -4,17 +4,17 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { noise2, rng } from './world.js?v=42';
+import { noise2, rng } from './world.js?v=44';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIOMES } from './data/gen.js?v=34';
-import { skillDef } from './data/classes.js?v=34';
-import { ENEMIES } from './data/enemies.js?v=35';
-import { POTIONS, BASES } from './data/items.js?v=35';
-import { makeItem, totals } from './items.js?v=35';
-import { makeEnemy, makeAlly } from './actors.js?v=43';
-import { dressGear } from './rig/gearlook.js?v=4';
-import { WEAPONS } from './rig/weapons.js?v=36';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=38';
+import { BIOMES } from './data/gen.js?v=36';
+import { skillDef } from './data/classes.js?v=36';
+import { ENEMIES } from './data/enemies.js?v=37';
+import { POTIONS, BASES } from './data/items.js?v=37';
+import { makeItem, totals } from './items.js?v=37';
+import { makeEnemy, makeAlly } from './actors.js?v=45';
+import { dressGear } from './rig/gearlook.js?v=6';
+import { WEAPONS, weaponDef, weaponStyle } from './rig/weapons.js?v=38';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=40';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -233,7 +233,7 @@ export class Battle {
       const rarity = rare ? (r < 0.4 ? 3 : r < 0.6 ? 4 : 2) : f.boss ? (r < 0.25 ? 3 : 2) : f.champion ? (r < 0.5 ? 2 : 1) : r < 0.12 ? 2 : r < 0.55 ? 1 : 0;
       u.gear.push(makeItem(lv, { rarity, base: bases[Math.floor(Math.random() * bases.length)] }));
     }
-    if (D.human && !u.ch.isBeast) { const eq = {}; for (const it of u.gear) if (!eq[it.slot]) eq[it.slot] = it; dressGear(u.ch, eq, { enemy: true }); }   // (the armour it carries, on it: worth stealing?)
+    if (D.human && !u.ch.isBeast) { const eq = {}; for (const it of u.gear) if (!eq[it.slot]) eq[it.slot] = it; dressGear(u.ch, eq, { enemy: true }); if (eq.weapon && D.weapon && D.weapon !== 'none') u.ch.setWeapon(weaponDef(D.weapon, weaponStyle(eq.weapon))); }   // (the armour and the weapon it carries, on it: worth stealing?)
     u.base0 = { maxHp: u.maxHp, dmg: [...u.dmg], armor: u.armor || 0, crit: u.crit, dodge: u.dodge, fire: u.fire || 0, spd: u.spd }; this.wear(u);
   }
   // what it wears added up: more life, harder blows, armour, and the gear's own properties (stat())

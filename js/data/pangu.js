@@ -1,8 +1,8 @@
 // 盤古巨魔: a giant of stone and fury that wanders onto the world map at random. Its life is vast and never comes back:
 // every fight against it wears it down a little, and the next fight starts where the last one left off, until it falls.
 // Then, after a while, a stronger one rises somewhere else.
-import { ENEMIES } from './enemies.js?v=35';
-import { NODES, START } from './atlas.js?v=34';
+import { ENEMIES } from './enemies.js?v=37';
+import { NODES, START } from './atlas.js?v=36';
 
 export const PANGU_BACK = 20 * 60000;   // after one falls, the next rises this long after
 // the giant of a generation: its level, its life, where it stands

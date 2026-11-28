@@ -1,16 +1,16 @@
 // The living things: the player, the enemies (with their AI), the player's summoned allies and the townsfolk, each a
 // rig Character with a body and a mind. Also the skills (what each type of skill does when cast) and taking damage.
 import * as THREE from 'three';
-import { Character } from './rig/rig.js?v=35';
-import { weaponDef, WEAPONS } from './rig/weapons.js?v=36';
-import { becomeMonster, MONSTERS } from './rig/monsters.js?v=36';
-import { makeBeast } from './rig/beasts.js?v=14';
-import { dressAny, applyLook } from './rig/looks.js?v=37';
-import { dressGear, gearCovers, VIS } from './rig/gearlook.js?v=4';
-import { CLASSES, xpFor, skillDef, passiveMods } from './data/classes.js?v=34';
-import { ENEMIES, AFFIXES } from './data/enemies.js?v=35';
-import { profKind, profBonus } from './data/jianghu.js?v=35';
-import { totals, rollDrops } from './items.js?v=35';
+import { Character } from './rig/rig.js?v=37';
+import { weaponDef, weaponStyle, WEAPONS } from './rig/weapons.js?v=38';
+import { becomeMonster, MONSTERS } from './rig/monsters.js?v=38';
+import { makeBeast } from './rig/beasts.js?v=16';
+import { dressAny, applyLook } from './rig/looks.js?v=39';
+import { dressGear, gearCovers, VIS } from './rig/gearlook.js?v=6';
+import { CLASSES, xpFor, skillDef, passiveMods } from './data/classes.js?v=36';
+import { ENEMIES, AFFIXES } from './data/enemies.js?v=37';
+import { profKind, profBonus } from './data/jianghu.js?v=37';
+import { totals, rollDrops } from './items.js?v=37';
 
 export const RANGED = new Set(['anqi', 'shan']);
 const dur = (g, clip) => (g.lib.clips[clip] || g.lib.clips.Idle_Loop).duration;
@@ -83,7 +83,7 @@ export class Player extends Actor {
     ch.setSkin(this.skin || null);
     // the 紙娃娃 (build, face, beard, things worn), then what the equipment shows over it
     await applyLook(ch, this.look, { hooded: !!(hd || L.head), covers: gearCovers(this.equip) }); dressGear(ch, this.equip);
-    ch.setWeapon(weaponDef(this.kind === 'none' ? 'none' : this.kind));
+    ch.setWeapon(weaponDef(this.kind === 'none' ? 'none' : this.kind, weaponStyle(this.equip.weapon)));   // (this very weapon's look)
     this.stance = (WEAPONS[this.kind] || WEAPONS.none).stance; this.animName = null;
   }
   get ranged() { return RANGED.has(this.kind); }
