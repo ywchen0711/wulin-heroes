@@ -2,17 +2,17 @@
 // skills sheet, the shop and the smith, a person's words; tooltips, item labels on the ground, damage numbers, the
 // automap; and the screen where a new hero is made.
 import * as THREE from 'three';
-import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=33';
-import { SLOTS, POTIONS } from './data/items.js?v=34';
-import { describe, value, makeItem, potion } from './items.js?v=34';
-import { EFFECTS, EXPLAIN } from './data/effects.js?v=32';
-import { THEME_NAME } from './data/treasures.js?v=32';
-import { UNIQUES, BASES, STATS } from './data/items.js?v=34';
-import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=34';
-import { NODES, KIND_NAME, route } from './data/atlas.js?v=33';
-import { LEGENDS, legendsAt } from './data/legends.js?v=33';
-import { RUNEWORDS, SETS } from './data/loot.js?v=32';
-import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=36';
+import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=34';
+import { SLOTS, POTIONS } from './data/items.js?v=35';
+import { describe, value, makeItem, potion } from './items.js?v=35';
+import { EFFECTS, EXPLAIN } from './data/effects.js?v=33';
+import { THEME_NAME } from './data/treasures.js?v=33';
+import { UNIQUES, BASES, STATS } from './data/items.js?v=35';
+import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=35';
+import { NODES, KIND_NAME, route } from './data/atlas.js?v=34';
+import { LEGENDS, legendsAt } from './data/legends.js?v=34';
+import { RUNEWORDS, SETS } from './data/loot.js?v=33';
+import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=37';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };

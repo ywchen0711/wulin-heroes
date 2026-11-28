@@ -1,11 +1,15 @@
-// What you wear is what you see: each piece of armour puts its own things on the body - a cloth robe and collar, a
-// leather or steel lamellar vest, a war skirt, a helmet with a red plume, shoulder plates, bracers, wide sleeves, a
-// cape, a jade pendant - in colours of its own (from the item, so the same piece always looks the same; a unique's or
-// a set's from its dye), with a trim that tells how rare it is: plain, blue, gold, and for uniques, sets and runewords
-// a trim that shines. Enemies show the armour they carry (what a thief could take).
+// What you wear is what you see, and no two pieces alike: each piece of armour puts its own things on the body (a cloth
+// robe and collar, a lamellar vest, a war skirt, a helmet, shoulder plates, bracers, wide sleeves, a cape, a jade
+// pendant), and each item - from its own number, so the same piece always looks the same - has a style of its own: its
+// colours, a pattern woven in (stripes, auspicious clouds, a meander border, flowers, dots, scales, tiger stripes), how
+// long and full the robe, how many rows of plates and whether a chest mirror and studs, which crest on the helmet and
+// what colour its plume, how many shoulder plates, how many bands on the bracers. Its name colours it too (赤焰 burns
+// red, 寒冰 is ice-blue, 玄 and 幽 are dark, 龍 and 金 gilded with scales, 虎 striped, 鶴 and 雲 white among clouds).
+// A set's pieces share one style; the trim tells the rarity (plain, blue, gold, and shining for uniques, sets and
+// runewords). Enemies show the armour they carry (what a thief could take).
 import * as THREE from 'three';
-import { robe, sleeves, bracers, collar, waistband, vest, pibo, shine } from './hanfu.js?v=8';
-import { wear } from './looks.js?v=36';
+import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine } from './hanfu.js?v=9';
+import { wear } from './looks.js?v=37';
 
 // by base: what it puts on, and what it is made of (cloth, silk, leather, steel, iron, black lacquer)
 export const VIS = {
@@ -18,34 +22,72 @@ export const VIS = {
   legs3: { mat: 'steel', robe: 0.55 }, amulet: { pendant: true },
 };
 const TRIM = [null, 0x3a5aa0, 0xc8a050, 0xe8c060, 0x60c080, 0xc84030];
-const hsl = (h, s, l) => new THREE.Color().setHSL(h, s, l).getHex();
+const hsl = (h, s, l) => new THREE.Color().setHSL(((h % 1) + 1) % 1, Math.min(1, s), Math.min(0.92, l)).getHex();
 const rnd = (seed) => { let s = (seed * 2654435761) >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
-// an item's own colour: from its dye if it has one, else from its id within its material's range
-function colour(it, mat) {
-  const d = it.dye; if (d && (it.rarity >= 3 || mat === 'cloth' || mat === 'silk')) return d[0] === 2 ? 0x1c1a20 : d[0] === 3 ? 0xb8b4ac : hsl(d[1], Math.min(0.7, d[2] * 0.6), mat === 'steel' || mat === 'iron' ? 0.4 : 0.34);
-  const R = rnd(it.id || 7);
-  if (mat === 'cloth') return R() < 0.15 ? 0x22202a : hsl([0.62, 0.08, 0.33, 0.98, 0.55, 0.1, 0.75][Math.floor(R() * 7)], 0.3 + R() * 0.2, 0.27 + R() * 0.12);
-  if (mat === 'silk') return hsl([0.0, 0.62, 0.12, 0.78, 0.45][Math.floor(R() * 5)], 0.55, 0.36);
-  if (mat === 'leather') return hsl(0.06 + R() * 0.03, 0.45, 0.2 + R() * 0.1);
-  if (mat === 'steel') return R() < 0.5 ? 0x8a8e96 : 0x6e727a;
-  if (mat === 'iron') return 0x4a4c52; if (mat === 'gold') return 0xd0a840; return 0x1e1c22;
+const hashStr = (t) => [...String(t)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 17);
+// what a name says about a thing's look
+const NAMED = [[/赤|焰|火|焚|烈|陽/, { h: 0.03, s: 0.75, l: 0.38, metal: 'bronze' }], [/寒|冰|霜|雪/, { h: 0.56, s: 0.35, l: 0.62, pat: 'clouds', metal: 'steel' }],
+  [/毒|碧|青|蛇/, { h: 0.36, s: 0.55, l: 0.3 }], [/雷|紫|電|霆/, { h: 0.78, s: 0.5, l: 0.36 }], [/血|嗜|殘/, { h: 0.99, s: 0.7, l: 0.28 }],
+  [/玄|幽|鬼|冥|影|夜|暗/, { h: 0.72, s: 0.22, l: 0.16, metal: 'black' }], [/金|龍|天|皇|帝/, { h: 0.12, s: 0.7, l: 0.45, pat: 'scales', metal: 'gilded' }],
+  [/虎/, { h: 0.08, s: 0.75, l: 0.45, pat: 'tiger' }], [/鶴|仙|雲|白/, { h: 0.58, s: 0.08, l: 0.82, pat: 'clouds' }], [/風|疾/, { h: 0.45, s: 0.4, l: 0.45, pat: 'stripes' }]];
+const PATS = ['plain', 'plain', 'stripes', 'clouds', 'meander', 'flowers', 'dots', 'scales'];
+const METALS = { steel: 0x8a8e96, bronze: 0xa07840, iron: 0x4a4c52, black: 0x1e1c22, gilded: 0xc8a040 };
+const PLUMES = [0xb02020, 0x1a1a1a, 0xe8e4d8, 0xd8a030, 0x3050a0];
+
+// a piece's own style, the same every time it is put on
+export function style(it, mat) {
+  const R = rnd(it.set ? hashStr(it.set) : (it.id || 7) * 7 + hashStr(it.base)), N = (NAMED.find(([re]) => re.test(it.name || '')) || [])[1];
+  const d = !it.set && it.dye && it.rarity >= 3 ? it.dye : null, metalMat = mat === 'steel' || mat === 'iron' || mat === 'black';
+  let h = R(), s = 0.3 + R() * 0.25, l = 0.26 + R() * 0.14;
+  if (mat === 'leather') { h = 0.05 + R() * 0.05; s = 0.45; l = 0.2 + R() * 0.1; }
+  if (mat === 'silk') { s += 0.2; l += 0.04; }
+  if (d) { h = d[1]; s = Math.min(0.7, d[2] * 0.6); l = 0.34; }
+  if (N) { h = N.h; s = N.s; l = N.l; }
+  const metalKey = (N && N.metal) || (mat === 'black' ? 'black' : mat === 'iron' ? (R() < 0.6 ? 'iron' : 'black') : ['steel', 'steel', 'bronze', 'iron', it.rarity >= 2 ? 'gilded' : 'steel'][Math.floor(R() * 5)]);
+  const main = metalMat ? METALS[metalKey] : mat === 'gold' ? (it.rarity >= 3 ? 0xe0b848 : R() < 0.5 ? 0xc8a040 : 0x6ac8a0) : R() < 0.1 && !N && !d ? 0x22202a : hsl(h, s, l);
+  const second = hsl(h + (R() < 0.5 ? 0.5 : 0.08), s * 0.9, l < 0.3 ? l + 0.25 : l - 0.14);
+  const trim = TRIM[it.rarity] || (metalMat ? 0x2a2c30 : hsl(h, s * 0.8, l * 0.45));
+  return { main, second, trim, metal: metalKey, pat: (N && N.pat) || (it.set ? 'clouds' : PATS[Math.floor(R() * PATS.length)]),
+    len: (R() - 0.5) * 0.14, flare: 1.15 + R() * 0.35, rows: 4 + Math.floor(R() * 5), mirror: R() < 0.35, studs: it.rarity >= 2 || R() < 0.3, alt: R() < 0.45,
+    crest: ['spike', 'wings', 'horns', 'plume'][Math.floor(R() * 4)], plume: PLUMES[Math.floor(R() * PLUMES.length)], layers: 2 + Math.floor(R() * 3),
+    rings: 1 + Math.floor(R() * 3), wide: 0.13 + R() * 0.08, jade: [0x6ac8a0, 0xe8e4d8, 0xc84030, 0x50a060][Math.floor(R() * 4)] };
+}
+// a woven pattern for cloth, its hem band on top (a robe's v runs waist 0 to hem 1); made once per look
+const PAT_CACHE = {};
+export function pattern(st) {
+  const key = [st.pat, st.main, st.second, st.trim].join('|'); if (PAT_CACHE[key]) return PAT_CACHE[key];
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'), hex = (n) => '#' + n.toString(16).padStart(6, '0');
+  x.fillStyle = hex(st.main); x.fillRect(0, 0, 256, 128);
+  x.strokeStyle = x.fillStyle = hex(st.second); x.lineWidth = 3;
+  if (st.pat === 'stripes') for (let i = 0; i < 256; i += 32) x.fillRect(i + 10, 0, 9, 128);
+  else if (st.pat === 'clouds') for (let i = 0; i < 9; i++) { const cx = (i * 61) % 256 + 14, cy = 30 + ((i * 37) % 80); for (let r = 4; r < 15; r += 5) { x.beginPath(); x.arc(cx, cy, r, Math.PI * 0.2, Math.PI * 1.7); x.stroke(); } x.beginPath(); x.moveTo(cx + 14, cy); x.quadraticCurveTo(cx + 30, cy - 8, cx + 40, cy + 4); x.stroke(); }
+  else if (st.pat === 'meander') { for (let i = 0; i < 256; i += 24) { const y = 24; x.beginPath(); x.moveTo(i, y + 18); x.lineTo(i, y); x.lineTo(i + 18, y); x.lineTo(i + 18, y + 12); x.lineTo(i + 6, y + 12); x.lineTo(i + 6, y + 6); x.lineTo(i + 12, y + 6); x.stroke(); } x.fillRect(0, 48, 256, 3); }
+  else if (st.pat === 'flowers') for (let i = 0; i < 26; i++) { const cx = (i * 47) % 256, cy = 22 + ((i * 29) % 100); for (let k = 0; k < 5; k++) { const a = k * 1.2566; x.beginPath(); x.arc(cx + Math.cos(a) * 4, cy + Math.sin(a) * 4, 3, 0, Math.PI * 2); x.fill(); } x.fillStyle = hex(st.trim); x.beginPath(); x.arc(cx, cy, 2, 0, 7); x.fill(); x.fillStyle = hex(st.second); }
+  else if (st.pat === 'dots') for (let yy = 22; yy < 128; yy += 14) for (let xx = (yy / 14) % 2 * 7; xx < 256; xx += 14) { x.beginPath(); x.arc(xx, yy, 2, 0, 7); x.fill(); }
+  else if (st.pat === 'scales') for (let yy = 20; yy < 140; yy += 10) for (let xx = (yy / 10) % 2 * 8; xx < 264; xx += 16) { x.beginPath(); x.arc(xx, yy, 8, 0, Math.PI); x.stroke(); }
+  else if (st.pat === 'tiger') { x.strokeStyle = '#1a1210'; x.lineWidth = 6; for (let i = 0; i < 256; i += 22) { x.beginPath(); x.moveTo(i, 20); x.bezierCurveTo(i + 14, 50, i - 10, 80, i + 6, 128); x.stroke(); } }
+  else { x.globalAlpha = 0.12; for (let yy = 0; yy < 128; yy += 3) x.fillRect(0, yy, 256, 1); x.globalAlpha = 1; }
+  x.fillStyle = hex(st.trim); x.fillRect(0, 0, 256, 14); x.fillStyle = hex(st.second); x.fillRect(0, 15, 256, 2);   // (the hem band)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return (PAT_CACHE[key] = t);
 }
 // put on what the equipment shows; returns what it covers (so the 紙娃娃's own choices give way)
 export function dressGear(ch, equip, { enemy = false } = {}) {
   const covers = new Set(); let skirt = false;
-  const order = ['body', 'legs', 'head', 'acc', 'arms', 'amulet'];
-  for (const slot of order) {
+  for (const slot of ['body', 'legs', 'head', 'acc', 'arms', 'amulet']) {
     const it = equip[slot], V = it && VIS[it.base]; if (!V) continue;
-    const main = colour(it, V.mat), trim = TRIM[it.rarity] || (V.mat === 'steel' || V.mat === 'iron' ? 0x2a2c30 : new THREE.Color(main).multiplyScalar(0.45).getHex()), n0 = ch.props.length;
-    if (V.vest) { vest(ch, { color: main, edge: trim, rows: V.vest.rows, mirror: V.vest.mirror, rim: trim }); covers.add('collar'); }
-    if (V.robe && !skirt && !(enemy && !V.vest && slot === 'body')) { robe(ch, { len: V.robe, color: V.vest || V.mat === 'steel' ? new THREE.Color(main).multiplyScalar(V.vest ? 0.85 : 1).getHex() : main, trim }); skirt = true; covers.add('robe'); }
-    if (!enemy) { if (V.collar) { collar(ch, trim); covers.add('collar'); } if (V.sleeves) { sleeves(ch, { color: main, trim }); covers.add('sleeve'); } if (V.belt) { waistband(ch, { color: trim, jade: V.belt === 'jade' }); covers.add('belt'); } }
-    if (V.hat && !enemy) { wear(ch, V.hat, V.hat === 'headband' ? main : V.hat === 'futou' ? 0x14141a : main); covers.add('hat'); }
-    if (V.pibo) pibo(ch, { color: main, edge: trim });
-    if (V.cape && !enemy) { wear(ch, 'cape', main); covers.add('back'); }
-    if (V.bracer) { bracers(ch, main); covers.add('wrist'); }
-    if (V.pendant && !enemy) wear(ch, 'pendant', it.rarity >= 3 ? 0xe8c060 : 0x6ac8a0);
-    if (it.rarity >= 3) shine(ch.props.slice(n0), trim, 0.55);
+    const st = style(it, V.mat), cloth = V.mat === 'cloth' || V.mat === 'silk', n0 = ch.props.length;
+    if (V.vest) { vest(ch, { color: st.main, edge: st.trim, rows: Math.max(V.vest.rows - 2, Math.min(V.vest.rows + 1, st.rows)), mirror: V.vest.mirror || st.mirror, rim: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim,
+      alt: st.alt ? (V.mat === 'leather' ? st.second : METALS[st.metal === 'bronze' ? 'steel' : 'bronze']) : null, studs: st.studs }); covers.add('collar'); }
+    if (V.robe && !skirt && !(enemy && !V.vest && slot === 'body')) {
+      robe(ch, { len: V.robe + st.len, flare: st.flare, color: V.vest || !cloth ? new THREE.Color(V.vest && V.mat === 'leather' ? st.main : st.main).multiplyScalar(V.vest ? 0.85 : 1).getHex() : st.main, trim: st.trim, map: cloth ? pattern(st) : null }); skirt = true; covers.add('robe'); }
+    if (!enemy) { if (V.collar) { collar(ch, st.trim); covers.add('collar'); } if (V.sleeves) { sleeves(ch, { color: st.main, trim: st.trim, wide: st.wide, map: pattern(st) }); covers.add('sleeve'); } if (V.belt) { waistband(ch, { color: st.trim, jade: V.belt === 'jade' }); covers.add('belt'); } }
+    if (V.hat === 'helmet') { helmet(ch, { color: st.main, trim: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, crest: st.crest, plume: st.plume }); covers.add('hat'); }
+    else if (V.hat && !enemy) { wear(ch, V.hat, V.hat === 'headband' ? st.second : V.hat === 'futou' ? 0x14141a : st.main); covers.add('hat'); }
+    if (V.pibo) pibo(ch, { color: st.main, edge: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, layers: st.layers });
+    if (V.cape && !enemy) { wear(ch, 'cape', st.main); covers.add('back'); }
+    if (V.bracer) { bracers(ch, st.main, { rings: st.rings, ring: st.trim === 0x2a2c30 ? 0x8a7040 : st.trim }); covers.add('wrist'); }
+    if (V.pendant && !enemy) wear(ch, 'pendant', it.rarity >= 3 ? 0xe8c060 : st.jade);
+    if (it.rarity >= 3) shine(ch.props.slice(n0), st.trim, 0.55);
   }
   return covers;
 }

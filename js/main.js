@@ -4,26 +4,26 @@
 // against what lives there, js/tactics.js). You lead a party of up to eight: beaten heroes may join, hirelings come
 // from taverns. This file is the game: scene, input, the party, both modes, the shop, saving.
 import * as THREE from 'three';
-import { Library } from './rig/rig.js?v=34';
-import { FX } from './fx.js?v=36';
-import { Sfx } from './sfx.js?v=20';
-import { UI } from './ui.js?v=47';
-import { Player } from './actors.js?v=42';
-import { Character } from './rig/rig.js?v=34';
-import { CLASSES, skillDef, prereq } from './data/classes.js?v=33';
-import { AFFIXES, ENEMIES } from './data/enemies.js?v=34';
-import { POTIONS, BASES, UNIQUES } from './data/items.js?v=34';
-import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=34';
-import { Auto } from './auto.js?v=45';
-import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=34';
-import { NODES, START, route } from './data/atlas.js?v=33';
-import { LEGENDS, legendsAt } from './data/legends.js?v=33';
-import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=33';
-import { sectFoes } from './data/fieldgen.js?v=33';
-import { randomLook } from './rig/looks.js?v=36';
-import { WorldMap } from './worldmap.js?v=34';
-import { Battle } from './tactics.js?v=36';
-import { newGiant, PANGU_BACK } from './data/pangu.js?v=32';
+import { Library } from './rig/rig.js?v=35';
+import { FX } from './fx.js?v=37';
+import { Sfx } from './sfx.js?v=21';
+import { UI } from './ui.js?v=48';
+import { Player } from './actors.js?v=43';
+import { Character } from './rig/rig.js?v=35';
+import { CLASSES, skillDef, prereq } from './data/classes.js?v=34';
+import { AFFIXES, ENEMIES } from './data/enemies.js?v=35';
+import { POTIONS, BASES, UNIQUES } from './data/items.js?v=35';
+import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=35';
+import { Auto } from './auto.js?v=46';
+import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=35';
+import { NODES, START, route } from './data/atlas.js?v=34';
+import { LEGENDS, legendsAt } from './data/legends.js?v=34';
+import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=34';
+import { sectFoes } from './data/fieldgen.js?v=34';
+import { randomLook } from './rig/looks.js?v=37';
+import { WorldMap } from './worldmap.js?v=35';
+import { Battle } from './tactics.js?v=37';
+import { newGiant, PANGU_BACK } from './data/pangu.js?v=33';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wlhero_save', SLOTS = 6, slotKey = (i) => 'wlhero_slot_' + i;   // (several heroes, each in a slot; SAVE: the old single save)
