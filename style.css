@@ -168,3 +168,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #bflash { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen; }
 
 .gbar { height: 10px; border: 1px solid #000; background: #300; margin: 4px 0 8px; } .gbar s { display: block; height: 100%; background: linear-gradient(90deg, #c03010, #ffb040); }
+
+.cr { color: #ff9a80; }
+.num.proc { color: #ffb060; font-size: 15px; } .num.miss { color: #c0c0c0; } .num.dot { color: #d080ff; font-size: 14px; } .num.gold { color: #ffd060; font-size: 15px; }
+
+/* help, codex, belt menu, compare, properties */
+#tip .ex { font-size: 11px; color: #9a8a70; margin: -1px 0 3px 10px; line-height: 1.35; }
+.cmp2 { display: flex; gap: 12px; } .cmp2 > div { min-width: 200px; } .cmp2 .worn { border-left: 1px solid #4a3a28; padding-left: 10px; opacity: .85; }
+#tip { max-width: 560px; }
+#beltmenu { position: fixed; z-index: 30; background: rgba(12,8,4,.97); border: 1px solid var(--line); padding: 6px; display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+#beltmenu .ty { color: var(--gold); font-size: 13px; margin-bottom: 2px; }
+.helptext { font-size: 14px; line-height: 1.75; color: #d8ccb4; } .helptext b { color: var(--gold); }
+.helplist .row2 { font-size: 13px; border-bottom: 1px solid rgba(255,255,255,.05); gap: 10px; } .helplist .row2 span:first-child { white-space: nowrap; }
+.props { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; } .prop { font-size: 12px; padding: 2px 6px; border: 1px solid #5a4630; color: #ffc890; background: rgba(0,0,0,.3); cursor: help; }
+.search { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 6px 8px; margin: 2px 0 8px; background: #120c06; color: #f0e0c0; border: 1px solid #5a4630; }
+.codex { max-height: 58vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.cx { border: 1px solid #2e2418; padding: 6px 8px; font-size: 12.5px; line-height: 1.55; color: #9a8a70; display: flex; flex-direction: column; background: rgba(0,0,0,.2); }
+.cx.got { border-color: #6a5030; color: #d8ccb4; background: rgba(200,150,58,.06); } .cx b { font-size: 14px; } .cx i { font-style: normal; color: #8a7a62; } .cx em { font-style: normal; } .cx .bonus { color: #8ad08a; margin-top: 3px; }

@@ -1,7 +1,9 @@
 // Items: making them (rarity, affixes, names, dye, sockets), runes and socketing them (and the runewords that makes),
 // set pieces, what everything worn adds up to (sets counted), what things are worth, and how they read in a tooltip.
-import { BASES, AFFIX, STATS, RARE_A, RARE_B, UNIQUES, POTIONS, SLOTS } from './data/items.js?v=3';
-import { RUNES, RUNEWORDS, SETS, MAX_SOCKETS, SOCKET_KIND, RARITY_NAME } from './data/loot.js?v=1';
+import { BASES, AFFIX, STATS, RARE_A, RARE_B, UNIQUES, POTIONS, SLOTS } from './data/items.js?v=4';
+import { RUNES, RUNEWORDS, SETS, MAX_SOCKETS, SOCKET_KIND, RARITY_NAME } from './data/loot.js?v=2';
+import { EXPLAIN, EFFECTS } from './data/effects.js?v=2';   // (the weapon properties: affixes, stats, help)
+import './data/treasures.js?v=2';   // (a hundred uniques, fifty sets, a hundred runewords)
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -73,7 +75,8 @@ export function totals(equip) {
   for (const it of Object.values(equip)) if (it && it.def) t.def += it.def * (1 + (t.defPct || 0) / 100);
   t.def = Math.round(t.def); t.sets = sets; return t;
 }
-const mods = (m) => Object.entries(m).map(([k, v]) => `<div class="af">${(STATS[k] || k).replace('{v}', v)}</div>`).join('');
+const SPECIAL = new Set(EFFECTS.map((e) => e[0]));
+const mods = (m, explain = true) => Object.entries(m).map(([k, v]) => `<div class="af">${(STATS[k] || k).replace('{v}', v)}</div>${explain && SPECIAL.has(k) ? `<div class="ex">${EXPLAIN[k]}</div>` : ''}`).join('');
 // the tooltip: name in its colour, kind, damage or defence, affixes, sockets and runes, the set and its bonuses, value
 export function describe(it, { price = null, compare = null, equip = null } = {}) {
   if (it.potion) return `<div class="nm c0">${it.name}</div><div class="ty">${it.potion === 'tp' ? '按 T 使用：回到大地圖' : '放進腰帶，按 1–4 使用'}</div>${price != null ? `<div class="cg">${price} 兩</div>` : ''}`;

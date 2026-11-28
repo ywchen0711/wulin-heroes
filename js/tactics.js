@@ -4,15 +4,16 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { noise2, rng } from './world.js?v=10';
+import { noise2, rng } from './world.js?v=11';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIOMES } from './data/gen.js?v=2';
-import { skillDef } from './data/classes.js?v=2';
-import { ENEMIES } from './data/enemies.js?v=3';
-import { POTIONS } from './data/items.js?v=3';
-import { makeEnemy, makeAlly } from './actors.js?v=11';
-import { WEAPONS } from './rig/weapons.js?v=4';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=2';
+import { BIOMES } from './data/gen.js?v=3';
+import { skillDef } from './data/classes.js?v=3';
+import { ENEMIES } from './data/enemies.js?v=4';
+import { POTIONS, BASES } from './data/items.js?v=4';
+import { makeItem, totals } from './items.js?v=4';
+import { makeEnemy, makeAlly } from './actors.js?v=12';
+import { WEAPONS } from './rig/weapons.js?v=5';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=3';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -68,6 +69,12 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const man = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+// a unit's item stat (a hero's from its gear, skills and buffs; an enemy's from what it wears)
+const stat = (u, k) => (u.hero ? u.hero.t[k] : u.t && u.t[k]) || 0;
+// 妙手空空: who can pick pockets
+const STEALERS = new Set(['anqi', 'yao']);
+const STEAL = { id: 'steal', name: '妙手空空', icon: '盜', kind: 'steal', range: [1, 1], melee: true, mp: 4, cd: 1 };
+const STATUS_NAME = { slow: '遲緩', stun: '定身', burn: '灼燒', poison: '中毒', bleed: '流血', weaken: '虛弱', curse: '詛咒', silence: '封穴' };
 // an ink outline: the body again, a little larger, inside out, in dark ink (skinned, so it moves with it)
 const INK = new THREE.MeshBasicMaterial({ color: 0x160d06, side: THREE.BackSide });
 INK.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  transformed += normalize(objectNormal) * 0.014;'); };
@@ -106,6 +113,8 @@ class Unit {
   // what it can do: the plain attack, then its skills (a hero's school skills on its bar and learned, an enemy's big moves)
   actions() {
     const out = [this.basic];
+    if (this.hero && STEALERS.has(this.hero.cls)) out.push(STEAL);
+    if (this.status.silence) return out;   // (封穴: no skills)
     if (this.hero) for (const id of Object.keys(this.hero.skills || {})) { const S = skillDef(this.hero.cls, id), L = this.hero.lvl(id); if (!S || !L || S.type === 'passive') continue; const t = tac(S, L); if (t) out.push(t); }
     if (this.D) for (const k of this.D.special || []) out.push({ ...SPECIAL[k], boss: this.boss });
     return out;
@@ -199,7 +208,7 @@ export class Battle {
     for (const P of o.party) {
       const t = free([0, 1, 2]); if (!t) continue; P.recalc();
       const kind = P.kind; this.add(new Unit(this, { team: 'ally', hero: P, name: P.name, ch: P.ch, x: t.x, y: t.y, hp: P.maxLife, maxHp: P.maxLife, mp: P.maxMana, maxMp: P.maxMana, level: P.level,
-        spd: 8 + P.dex * 0.06 + (P.t.aspd || 0) * 0.04, move: 4 + ((P.t.move || 0) >= 15 ? 1 : 0), jump: 2, dex: P.dex, dodge: P.dodge || 0, crit: P.crit,
+        spd: 8 + P.dex * 0.06 + (P.t.aspd || 0) * 0.04 + (P.t.spdT || 0), move: 4 + ((P.t.move || 0) >= 15 ? 1 : 0) + (P.t.moveT || 0), jump: 2, dex: P.dex, dodge: P.dodge || 0, crit: P.crit,
         basic: { id: 'basic', name: '攻擊', kind: 'single', range: RANGED_KINDS.has(kind) ? [2, 5] : kind === 'qiang' ? [1, 2] : [1, 1], melee: !RANGED_KINDS.has(kind), mult: 1, mp: 0, cd: 0 } }));
     }
     for (const f of o.foes) {
@@ -209,7 +218,28 @@ export class Battle {
       this.add(new Unit(this, { team: 'enemy', D, E: e, name: e.name, ch: e.ch, x: t.x, y: t.y, hp: f.giant ? f.hp : Math.round(e.maxLife), maxHp: f.giant ? f.maxHp : Math.round(e.maxLife), giant: !!f.giant, mp: 0, maxMp: 0, level: f.level, boss: e.boss, legend: e.legend, heroIdx: e.hero, champion: e.champion, xp: e.xp,
         spd: 5 + D.speed * 0.9 * (e.aspd || 1), move: Math.max(3, Math.min(6, Math.round(D.speed))), jump: D.ai === 'hopper' ? 1 : 2, fly: D.ai === 'flyer', dex: 15 + f.level, dodge: 0, crit: 5, armor: e.armor || 0, dmg: e.dmg, fire: e.fireDmg || 0, slowOnHit: e.slowOnHit,
         basic: { id: 'basic', name: '攻擊', kind: 'single', range: [ranged ? 2 : 1, rng_], melee: !ranged, mult: 1, mp: 0, cd: 0, proj: D.proj } }));
+      this.arm(this.units[this.units.length - 1], f);
     }
+  }
+  // an enemy's gear: people carry a weapon and a piece or two; some beasts carry a thing; the great ones, treasures
+  arm(u, f) {
+    const D = u.D, rare = f.giant || u.legend != null, n = D.human ? 1 + (Math.random() < 0.5 ? 1 : 0) + (f.boss ? 1 : 0) + (f.champion ? 1 : 0) : rare ? 3 : (Math.random() < 0.25 ? 1 : 0) + (f.boss ? 1 : 0);
+    u.gear = []; const lv = Math.max(1, u.level);
+    for (let k = 0; k < n; k++) {
+      const slot = k === 0 && D.human ? 'weapon' : ['body', 'head', 'arms', 'legs', 'feet', 'ring', 'amulet', 'acc'][Math.floor(Math.random() * 8)];
+      const bases = Object.keys(BASES).filter((b) => BASES[b].slot === slot && BASES[b].lvl <= lv + 1 && (slot !== 'weapon' || !D.weapon || BASES[b].kind === D.weapon || (D.weapon === 'daopai' && BASES[b].kind === 'dao') || (D.weapon === 'none' && BASES[b].kind === 'fist')));
+      if (!bases.length) continue; const r = Math.random();
+      const rarity = rare ? (r < 0.4 ? 3 : r < 0.6 ? 4 : 2) : f.boss ? (r < 0.25 ? 3 : 2) : f.champion ? (r < 0.5 ? 2 : 1) : r < 0.12 ? 2 : r < 0.55 ? 1 : 0;
+      u.gear.push(makeItem(lv, { rarity, base: bases[Math.floor(Math.random() * bases.length)] }));
+    }
+    u.base0 = { maxHp: u.maxHp, dmg: [...u.dmg], armor: u.armor || 0, crit: u.crit, dodge: u.dodge, fire: u.fire || 0, spd: u.spd }; this.wear(u);
+  }
+  // what it wears added up: more life, harder blows, armour, and the gear's own properties (stat())
+  wear(u) {
+    const b = u.base0, t = (u.t = totals(u.gear)), ratio = u.hp / u.maxHp;
+    if (!u.giant) { u.maxHp = Math.round((b.maxHp + (t.life || 0)) * (1 + (t.lifePct || 0) / 100)); u.hp = Math.max(1, Math.round(u.maxHp * ratio)); }
+    const k = 1 + (t.dmgPct || 0) / 100, w = u.gear.find((i) => i.dmg); u.dmg = [b.dmg[0] * k + (w ? w.dmg[0] * 0.5 : 0), b.dmg[1] * k + (w ? w.dmg[1] * 0.5 : 0)];
+    u.armor = Math.min(0.75, b.armor + (t.def || 0) / 400 + (t.dr || 0) / 100); u.crit = b.crit + (t.crit || 0); u.dodge = b.dodge + (t.dodge || 0); u.fire = b.fire + (t.fire || 0) + (t.frostDmg || 0); u.spd = b.spd + (t.spdT || 0);
   }
   add(u) {
     u.id = this.units.length; this.units.push(u); const ch = u.ch; this.group.add(ch.root); u.ink = outline(ch.root);
@@ -235,7 +265,8 @@ export class Battle {
   async turn(u) {
     this.active = u; u.moved = false; u.acted = false; this.focus(u);
     // what is on it: poison and burning hurt, a freeze or stun loses the turn, buffs run down
-    for (const k of ['poison', 'burn']) { const s = u.status[k]; if (s) { this.hurt(u, s.dmg, null, { dot: k }); if (--s.turns <= 0) delete u.status[k]; } }
+    for (const k of ['poison', 'burn', 'bleed']) { const s = u.status[k]; if (s && u.alive) { this.hurt(u, s.dmg, null, { dot: k, label: STATUS_NAME[k] }); if (--s.turns <= 0) delete u.status[k]; } }
+    for (const k of ['weaken', 'curse', 'silence']) if (u.status[k] && --u.status[k] <= 0) delete u.status[k];
     for (const k of Object.keys(u.cds)) u.cds[k]--;
     if (u.buffs) { u.buffs = u.buffs.filter((b) => --b.turns > 0); }
     if (u.status.slow && --u.status.slow <= 0) delete u.status.slow;
@@ -306,6 +337,8 @@ export class Battle {
     if (a.kind === 'buff') { await perform(this, u, steps, () => this.fx('ring', from, a.color || 0xffe080), { slow }); const mods = {}; for (const [k, v] of Object.entries(a.S.mods)) mods[k] = Array.isArray(v) ? v[0] + v[1] * (a.lvl - 1) : v; (u.buffs = u.buffs || []).push({ name: a.name, mods, turns: a.turns });
       if (mods.shield) u.hp = Math.min(u.maxHp * 1.5, u.hp + mods.shield); this.zoom = zoom0; u.ch.play(u.stance); return; }
     if (a.kind === 'heal') { const o = this.unitAt(at) || u; await perform(this, u, steps, () => { const n = Math.round(o.maxHp * a.heal); o.hp = Math.min(o.maxHp, o.hp + n); this.num(o, '+' + n, 'heal'); this.fx('ring', at, 0x80ff90); }, { slow }); this.zoom = zoom0; u.ch.play(u.stance); return; }
+    if (a.kind === 'steal') { const o = this.unitAt(at); await perform(this, u, MOVES.flick, () => { if (!o || o.team === u.team) return; const ch = Math.max(10, Math.min(90, 35 + (u.dex - o.level * 2) * 0.8 + stat(u, 'stealHit')));
+        if (Math.random() * 100 < ch) this.pilfer(u, o, true); else { this.num(o, '失手', 'miss'); this.say(`${u.name} 失手了`); } }); u.ch.play(u.stance); return; }
     if (a.kind === 'blink') { this.fx('smoke', from); u.x = at.x; u.y = at.y; u.ch.root.position.copy(this.pos(at)); this.fx('smoke', at); await sleep(300 / this.speed); return; }
     if (a.kind === 'summon') { await perform(this, u, steps, () => {}, { slow }); await this.summon(u, a, at); this.zoom = zoom0; u.ch.play(u.stance); return; }
     if (a.kind === 'dash') { const path = [from, ...this.area(u, a, from, at)]; u.ch.play(u.hero && (u.hero.kind === 'none' || u.hero.kind === 'fist') ? 'Slide_Start' : u.hero && u.hero.kind === 'daopai' ? 'Shield_Dash' : 'Sword_Dash', { once: true }); u.spinning = true;
@@ -333,10 +366,12 @@ export class Battle {
     const dx = u.x - o.x, dy = u.y - o.y, l = Math.hypot(dx, dy) || 1, dot = (Math.sin(o.face) * dx + Math.cos(o.face) * dy) / l, side = dot < -0.5 ? 'back' : dot < 0.5 ? 'side' : 'front';
     d *= side === 'back' ? 1.35 : side === 'side' ? 1.15 : 1;
     const bm = (k) => (o.buffs || []).reduce((s, b) => s + (b.mods[k] || 0), 0);
-    if (o.hero) d *= 100 / (100 + o.hero.def + bm('def')) * (1 - Math.min(0.7, ((o.hero.dr || 0) + bm('dr')) / 100)); else d *= 1 - (o.armor || 0);
+    const pierce = 1 - Math.min(0.9, stat(u, 'pierce') / 100);
+    if (o.hero) d *= 100 / (100 + (o.hero.def + bm('def')) * pierce) * (1 - Math.min(0.7, ((o.hero.dr || 0) + bm('dr')) / 100)); else d *= 1 - (o.armor || 0) * pierce;
+    if (o.hp / o.maxHp < 0.3) d *= 1 + stat(u, 'execute') / 100; if (o.status.curse) d *= 1.2; if (u.status.weaken) d *= 0.75;
     d *= 1 + (u.buffs || []).reduce((s, b) => s + (b.mods.dmgPct || 0), 0) / 100;
     const hit = Math.max(25, Math.min(99, 92 + (u.dex - o.dex) * 0.3 - (o.dodge || 0) - bm('dodge') + (side === 'back' ? 15 : 0) - (a.kind === 'area' ? -8 : 0)));
-    return { d: Math.max(1, Math.round(d)), crit: r.crit, side, hit };
+    return { d: Math.max(1, Math.round(d + stat(u, 'trueDmg'))), crit: r.crit, side, hit };
   }
   strike(u, o, a, c = null, frac = 1, final = true, first = true) {
     c = c || this.calc(u, o, a); if (c.missed == null) c.missed = Math.random() * 100 > c.hit;
@@ -347,17 +382,52 @@ export class Battle {
     if (el_ === 'frost') o.status.slow = 2; if (el_ === 'freeze' || el_ === 'stun' || (a.S && a.S.stun)) { if (Math.random() < 0.5) o.status.stun = 1; }
     if (el_ === 'fire' || (u.hero && u.hero.t.burnPct)) o.status.burn = { dmg: Math.max(1, Math.round(c.d * 0.2)), turns: 2 };
     if (a.poison || el_ === 'poison') o.status.poison = { dmg: Math.max(1, Math.round(c.d * 0.25)), turns: 3 };
-    if (u.hero && u.hero.t.leech) { const n = Math.round(c.d * u.hero.t.leech / 100); if (n) { u.hp = Math.min(u.maxHp, u.hp + n); } }
+    const L = stat(u, 'leech'); if (L) { const n = Math.round(c.d * L / 100); if (n) u.hp = Math.min(u.maxHp, u.hp + n); }
+    this.procs(u, o, a, c);
     if (u.hero) u.hero.practise(a.id === 'basic' ? 1 : 2);
   }
+  // what the attacker's gear does when a blow lands, and what the defender's does back
+  procs(u, o, a, c) {
+    const roll = (k) => Math.random() * 100 < stat(u, k), tag = (t) => this.num(o, t, 'proc');
+    if (roll('bleed')) { o.status.bleed = { dmg: Math.max(1, Math.round(c.d * 0.3)), turns: 3 }; tag('流血'); }
+    if (roll('poisonHit')) { o.status.poison = { dmg: Math.max(1, Math.round(c.d * 0.25 * (1 + stat(u, 'poisonPct') / 100))), turns: 3 }; tag('中毒'); }
+    if (roll('burnHit')) { o.status.burn = { dmg: Math.max(1, Math.round(c.d * 0.25 * (1 + stat(u, 'burnPct') / 100))), turns: 2 }; tag('點燃'); }
+    if (roll('paralyze')) { o.status.stun = 1; tag('麻痺'); }
+    if (roll('freezeHit')) { o.status.stun = 1; o.status.slow = 2; tag('冰凍'); }
+    if (roll('weaken')) { o.status.weaken = 3; tag('虛弱'); } if (roll('curse')) { o.status.curse = 3; tag('詛咒'); } if (roll('silence')) { o.status.silence = 3; tag('封穴'); }
+    const ML = stat(u, 'manaLeech'); if (ML && u.maxMp) u.mp = Math.min(u.maxMp, u.mp + c.d * ML / 100);
+    if (roll('crush') && o.alive) this.hurt(o, Math.max(1, Math.round(o.hp * (o.boss || o.giant || o.legend != null ? 0.03 : 0.1))), u, { label: '壓碎' });
+    if (roll('double') && o.alive) this.hurt(o, Math.max(1, Math.round(c.d * 0.6)), u, { label: '連擊' });
+    const CL = stat(u, 'cleave'); if (CL) for (const [dx, dy] of DIRS) { const t = this.tile(o.x + dx, o.y + dy), n = t && this.unitAt(t); if (n && n.alive && n.team !== u.team && n !== u) this.hurt(n, Math.max(1, Math.round(c.d * CL / 100)), u, { label: '波及' }); }
+    if (roll('knock') && o.alive) this.knock(u, o, c);
+    if (roll('stealHit') && o.team !== u.team) this.pilfer(u, o, false);
+    // the defender's turn to hurt back: thorns, a counter
+    if (o.alive && u.alive && man(u, o) <= 1) { const th = stat(o, 'thorns'); if (th) this.hurt(u, th, o, { label: '反傷' });
+      if (u.alive && Math.random() * 100 < stat(o, 'riposte')) { const c2 = this.calc(o, u, o.basic); this.num(o, '反擊', 'proc'); o.ch.play((o.E && o.E.D && o.D.attack[0]) || 'Punch_Jab', { once: true, speed: 1.6 }).then(() => o.alive && o.ch.play(o.stance)); this.hurt(u, Math.max(1, Math.round(c2.d * 0.7)), o); } }
+  }
+  // knocked back a tile (more hurt if something stands behind)
+  knock(u, o, c) {
+    const dx = Math.sign(o.x - u.x), dy = Math.sign(o.y - u.y), t = this.tile(o.x + (Math.abs(dx) >= Math.abs(dy) ? dx : 0), o.y + (Math.abs(dy) > Math.abs(dx) ? dy : 0)), from = this.tile(o.x, o.y);
+    if (!t || t.block || t.water || this.unitAt(t) || Math.abs(t.h - from.h) > 2) { this.hurt(o, Math.max(1, Math.round(c.d * 0.1)), u, { label: '撞擊' }); return; }
+    const a = this.pos(from), b = this.pos(t); o.x = t.x; o.y = t.y; this.num(o, '擊退', 'proc'); this.tween(0.18, (k) => o.ch.root.position.lerpVectors(a, b, k));
+  }
+  // theft: now and then a thing off its back, else some silver (into the battle's spoils)
+  pilfer(u, o, deliberate) {
+    if (o.gear && o.gear.length && Math.random() < (deliberate ? 0.6 : 0.2)) { const it = o.gear.splice(Math.floor(Math.random() * o.gear.length), 1)[0]; this.wear(o); this.loot.push({ item: it, stolen: true });
+      this.num(o, '偷', 'proc'); this.say(`${u.name} 從 ${o.name} 身上偷走了「${it.name}」！`); return true; }
+    const n = Math.round((5 + o.level * 4) * (deliberate ? 2 : 1) * (0.6 + Math.random() * 0.8)); this.loot.push({ gold: n, stolen: true }); this.num(o, `偷 ${n} 兩`, 'gold'); return true;
+  }
   hurt(o, n, src, opts = {}) {
-    o.hp -= n; if (o.giant) { const G = this.g.giant; G.hp = Math.max(0, Math.round(o.hp)); this.giantDealt = (this.giantDealt || 0) + n; }   // (the giant's wounds stay) this.num(o, (opts.crit ? '會心 ' : '') + n + (opts.side === 'back' ? ' 背' : ''), opts.dot ? 'dot' : o.team === 'ally' ? 'hurt' : opts.crit ? 'crit' : 'hit');
+    o.hp -= n; if (o.giant) { const G = this.g.giant; G.hp = Math.max(0, Math.round(o.hp)); this.giantDealt = (this.giantDealt || 0) + n; }   // (the giant's wounds stay)
+    this.num(o, (opts.label ? opts.label + ' ' : '') + (opts.crit ? '會心 ' : '') + n + (opts.side === 'back' ? ' 背' : ''), opts.dot ? 'dot' : o.team === 'ally' ? 'hurt' : opts.crit ? 'crit' : 'hit');
     if (o.hp <= 0) this.kill(o, src); else if (!opts.dot && n > o.maxHp * 0.1) o.ch.play('Hit_Chest', { once: true, speed: 1.4 }).then(() => o.alive && o.ch.play(o.stance));
   }
   kill(o, src, quiet = false) {
     o.hp = 0; o.alive = false; o.ch.play('Death01', { once: true }); o.tag.remove(); if (quiet) { this.group.remove(o.ch.root); return; }
     if (o.team === 'enemy') { // experience: most to the one who struck, some to the rest
-      const allies = this.units.filter((x) => x.alive && x.hero); for (const x of allies) { const share = x === src ? 1 : 0.35; x.hero.gainXp(Math.round(o.xp * share * Math.max(0.2, 1 - Math.max(0, x.hero.level - o.level - 3) * 0.15))); }
+      const allies = this.units.filter((x) => x.alive && x.hero); for (const x of allies) { const share = x === src ? 1 : 0.35; x.hero.gainXp(Math.round(o.xp * share * (1 + (x.hero.t.xpPct || 0) / 100) * Math.max(0.2, 1 - Math.max(0, x.hero.level - o.level - 3) * 0.15))); }
+      for (const it of o.gear || []) if (Math.random() < 0.3) this.loot.push({ item: it });
+      if (src && src.alive && stat(src, 'killHeal')) { const n = Math.round(src.maxHp * stat(src, 'killHeal') / 100); src.hp = Math.min(src.maxHp, src.hp + n); this.num(src, '嗜殺 +' + n, 'heal'); }
       this.g.foeDown(o); }
     else this.say(`${o.name} 倒下了`);
   }
@@ -398,6 +468,7 @@ export class Battle {
           else if (a.kind === 'heal') { const o = this.unitAt(at); v = o && o.team === u.team && o.hpPct < 0.6 ? (1 - o.hpPct) * 40 : 0; }
           else if (a.kind === 'summon') v = at.block || at.water || this.unitAt(at) || friends.length > 8 ? 0 : 14;
           else if (a.kind === 'blink') v = 0;
+          else if (a.kind === 'steal') { const o = this.unitAt(at); v = o && o.team !== u.team ? (o.gear && o.gear.length ? 9 : 3) : 0; }
           else if (a.kind === 'dash' && !this.dashOk(u, from, at)) v = 0;
           else for (const tt of this.area(u, a, from, at)) { const o = this.unitAt(tt); if (!o || o === u) continue; const save = [u.x, u.y]; u.x = from.x; u.y = from.y; const c = this.calc(u, o, a); u.x = save[0]; u.y = save[1];
             const e = Math.min(o.hp, c.d) * c.hit / 100; v += o.team !== u.team ? e + (c.d >= o.hp ? 25 : 0) + (o.legend != null || o.boss ? 5 : 0) : -e * 1.5; }
@@ -471,13 +542,14 @@ export class Battle {
   }
   info(o) {
     if (!this.infoEl) return; o = o || this.active; if (!o) return;
-    const st = Object.keys(o.status).map((k) => ({ slow: '遲緩', stun: '定身', burn: '灼燒', poison: '中毒' })[k]).concat((o.buffs || []).map((b) => b.name)).filter(Boolean);
-    this.infoEl.innerHTML = `<b class="${o.team}">${o.name}</b>　${o.level} 級<br>生命 ${Math.max(0, Math.round(o.hp))} / ${o.maxHp}${o.maxMp ? `　內力 ${Math.round(o.mp)} / ${o.maxMp}` : ''}<br>移動 ${o.move}　跳躍 ${o.fly ? '飛' : o.jump}　速度 ${Math.round(o.spd)}${st.length ? '<br>' + st.join('、') : ''}`;
+    const st = Object.keys(o.status).map((k) => STATUS_NAME[k]).concat((o.buffs || []).map((b) => b.name)).filter(Boolean), gear = (o.hero ? Object.values(o.hero.equip).filter(Boolean) : o.gear || []);
+    this.infoEl.innerHTML = `<b class="${o.team}">${o.name}</b>　${o.level} 級<br>生命 ${Math.max(0, Math.round(o.hp))} / ${o.maxHp}${o.maxMp ? `　內力 ${Math.round(o.mp)} / ${o.maxMp}` : ''}<br>移動 ${o.move}　跳躍 ${o.fly ? '飛' : o.jump}　速度 ${Math.round(o.spd)}${st.length ? '<br><span class="cr">' + st.join('、') + '</span>' : ''}${!o.hero && gear.length ? '<br>身上：' + gear.map((i) => `<span class="c${i.rarity}">${i.name}</span>`).join('、') : ''}`;
   }
   dispose() { this.g.scene.remove(this.group); for (const u of this.units) { u.tag.remove(); for (const [m, o] of u.ink || []) { o.parent && o.parent.remove(o); delete m.userData.ink; } } $('bui').hidden = true; $('bui').querySelectorAll('.bpanel').forEach((x) => x.remove()); this.g.torch.intensity = 0; }
 }
 // a line for an action's button tooltip
 function describeAct(a) {
+  if (a.kind === 'steal') return '偷取身旁敵人的銀兩，或直接偷下一件裝備（身法越高越容易）・內力 4';
   const k = { single: '單體', area: a.self ? '自身周圍' : '範圍', line: '直線', dash: '衝刺', blink: '瞬移', buff: '增益', heal: '治療', summon: '召喚' }[a.kind] || '';
   return `${k}${a.range && a.range[1] ? `・射程 ${a.range[0]}–${a.range[1]}` : ''}${a.radius ? `・半徑 ${a.radius}` : ''}${a.length ? `・長 ${a.length}` : ''}${a.mult ? `・威力 ${Math.round(a.mult * 100)}%` : ''}${a.mp ? `・內力 ${a.mp}` : ''}${a.cd ? `・冷卻 ${a.cd} 回合` : ''}`;
 }

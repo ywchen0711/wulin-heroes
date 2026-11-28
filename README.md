@@ -83,6 +83,36 @@ the browser (three.js). It is built on the engine of 龍門武林 (Longmen Wulin
 - **Sets (套裝):** 8 sets of 3–5 pieces (江湖遊俠、寒江、暴龍、幽冥、金剛、刀莊、馭妖、天下第一). The more pieces you wear,
   the more bonuses you get.
 
+## Weapon and armour properties
+
+Magic, rare, unique, set and runeword items can roll properties that act in battle:
+- **On a hit:** 流血 (bleeding), 中毒, 點燃, 冰凍 and 麻痺 (lose a turn), 封穴 (no skills), 虛弱 (deals less), 詛咒 (takes
+  more).
+- **Extra damage:** 壓碎 (a share of the target's current life), 真實傷害 (ignores defence), 破甲, 斬殺 (more against
+  the wounded), 連擊 (a second blow), 橫掃 (splash to neighbours), 擊退 (knocked back a tile, more hurt against a wall).
+- **Gain:** 偷取 (silver, or a piece of the enemy's gear), 吸血, 吸內, 嗜殺 (healing on a kill), 悟性 (experience),
+  財運 (silver).
+- **When struck:** 反擊 (a counterattack) and 荊棘 (thorns).
+- **Battle movement:** 輕身 and 神行 (faster turns, more tiles), 省力 (cheaper skills), 金鐘 (damage reduction).
+
+Every property is explained in the item tooltips and in the help (H).
+
+**Enemies wear gear too.** People carry a weapon and a piece or two; some beasts carry something; legends and the
+盤古巨魔 carry treasures. Their gear really changes them, and you can see it by selecting them. Each piece may drop
+when they fall, or you can **steal** it. 幽冥教 and 馭妖宗 have 妙手空空, and weapons with 偷取 steal on a hit. Stolen
+things are kept even if the battle is lost.
+
+**The treasure lists** hold 227 uniques (including each legend's own), 58 sets and 111 runewords. The new ones are
+built around themes (blood, frost, thunder, poison, fire, the thief, the crusher, the iron wall, the sage, shadow,
+life). **寶物譜** (G) lists them all, can be searched, and marks the ones you have had.
+
+**The interface:**
+- 說明 (H) explains controls, the map, combat, properties and loot.
+- Click a belt slot to take potions off or sell them.
+- 整理 sorts the pack.
+- Tooltips compare an item with what the chosen companion wears.
+- The character sheet lists the gear's properties.
+
 ## Your hero
 
 - Six schools, each with a skill tree of three branches:

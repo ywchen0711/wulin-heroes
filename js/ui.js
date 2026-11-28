@@ -2,14 +2,17 @@
 // skills sheet, the shop and the smith, a person's words; tooltips, item labels on the ground, damage numbers, the
 // automap; and the screen where a new hero is made.
 import * as THREE from 'three';
-import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=2';
-import { SLOTS, POTIONS } from './data/items.js?v=3';
-import { describe, value, makeItem, potion } from './items.js?v=3';
-import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=3';
-import { NODES, KIND_NAME, route } from './data/atlas.js?v=2';
-import { LEGENDS, legendsAt } from './data/legends.js?v=2';
-import { RUNEWORDS, SETS } from './data/loot.js?v=1';
-import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=5';
+import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=3';
+import { SLOTS, POTIONS } from './data/items.js?v=4';
+import { describe, value, makeItem, potion } from './items.js?v=4';
+import { EFFECTS, EXPLAIN } from './data/effects.js?v=2';
+import { THEME_NAME } from './data/treasures.js?v=2';
+import { UNIQUES, BASES, STATS } from './data/items.js?v=4';
+import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=4';
+import { NODES, KIND_NAME, route } from './data/atlas.js?v=3';
+import { LEGENDS, legendsAt } from './data/legends.js?v=3';
+import { RUNEWORDS, SETS } from './data/loot.js?v=2';
+import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -24,7 +27,8 @@ export class UI {
   constructor(g) {
     this.g = g; this.open = { L: null, R: null }; this.labels = new Map(); this.selSkill = 0;
     for (const b of document.querySelectorAll('#sys button')) b.onclick = () => g.key(b.dataset.k);
-    $('belt').innerHTML = ''; for (let i = 0; i < 4; i++) { const s = el('div', 'slot', `<span class="k">${i + 1}</span><span class="i"></span><span class="n"></span>`); s.onclick = () => g.usePotion(i); $('belt').append(s); }
+    $('belt').innerHTML = ''; for (let i = 0; i < 4; i++) { const s = el('div', 'slot', `<span class="k">${i + 1}</span><span class="i"></span><span class="n"></span>`); s.onclick = (e) => { e.stopPropagation(); this.beltMenu(i, s); }; s.onmouseenter = () => this.tip('<div class="hint">點一下：取下放回行囊，或在城鎮賣掉</div>'); s.onmouseleave = () => this.untip(); $('belt').append(s); }
+    addEventListener('pointerdown', (e) => { const m = $('beltmenu'); if (m && !m.contains(e.target)) m.remove(); });
     this.tipEl = $('tip');
     addEventListener('mousemove', (e) => { this.mx = e.clientX; this.my = e.clientY; if (!this.tipEl.hidden) this.placeTip(); });
   }
@@ -66,7 +70,7 @@ export class UI {
         if (it.rune && this.open.R !== 'shopPane' && this.open.R !== 'stashPane' && !e.shiftKey) { this.socketing = i; this.render(); this.g.say('再點一件有孔的裝備（行囊或身上），把符文鑲進去'); return; } if (this.open.R === 'shopPane') this.g.sell(i); else if (this.open.R === 'stashPane') this.g.toStash(i); else if (e.shiftKey) this.g.dropFromInv(i); else if (it.potion) this.g.beltPotion(i); else this.g.equip(i); };
       c.oncontextmenu = (e) => { e.preventDefault(); if (it && this.open.R === 'shopPane') this.g.sell(i); };
       this.hoverItem(c, it, () => (this.open.R === 'shopPane' ? `點一下賣出：${value(it)} 兩` : this.open.R === 'stashPane' ? '點一下存進倉庫' : it && it.potion ? '點一下放進腰帶' : '點一下裝備．Shift＋點一下丟棄'), true); grid.append(c); }
-    box.append(grid); box.append(el('div', 'gold', `行囊 ${P.inv.filter(Boolean).length} / ${P.inv.length}　銀兩 ${P.gold}　回城符 ${P.tp}`));
+    box.append(grid); const foot = el('div', 'gold', `行囊 ${P.inv.filter(Boolean).length} / ${P.inv.length}　銀兩 ${P.gold}　`); const so = el('button', 'tg', '整理'); so.onclick = () => this.g.sortInv(); foot.append(so); box.append(foot);
   }
   char(box) {
     const P = this.g.player; box.append(el('h3', null, P.name));
@@ -79,6 +83,7 @@ export class UI {
       ['攻擊速度', `+${P.t.aspd}%`], ['移動速度', `+${P.t.move}%`], ['吸血', `${P.t.leech}%`], ['尋寶', `+${P.t.find}%`]]) box.append(el('div', 'row2', `<span>${k}</span><span>${v}</span>`));
     for (const [k, v] of [['會心', `${Math.round(P.crit)}%`], ['閃避', `${Math.round(P.dodge)}%`], ['格擋', `${Math.round(P.block)}%`], ['減傷', `${Math.round(P.dr)}%`]]) box.append(el('div', 'row2', `<span>${k}</span><span>${v}</span>`));
     const buffs = Object.values(P.buffs); if (buffs.length) box.append(el('div', 'row2', `<span>運功中</span><span class="cg">${buffs.map((b) => `${b.name} ${Math.ceil(b.t)}秒`).join('、')}</span>`));
+    const sp = EFFECTS.filter(([k]) => P.t[k]); if (sp.length) { box.append(el('h4', null, '兵器與護具特性')); const w = el('div', 'props'); for (const [k] of sp) { const r = el('span', 'prop', (STATS[k] || k).replace('{v}', Math.round(P.t[k]))); r.title = EXPLAIN[k]; w.append(r); } box.append(w); }
     box.append(el('h3', null, '江湖')); box.append(el('div', 'row2', `<span>名聲</span><span class="cg">${P.rep}　${title(P.rep)}</span>`)); box.append(el('div', 'row2', `<span>江湖榜</span><span>第 ${this.g.rank()} 名（共 ${HEROES.length + 1} 人）</span>`));
     box.append(el('h4', null, '兵器熟練（每出一招就長進，沒有上限）'));
     for (const [k, n] of Object.entries(PROF_NAMES)) { const v = (P.prof || {})[k] || 0; box.append(el('div', 'row2', `<span>${n}　${profTier(v)}</span><span>${v.toLocaleString()}　<b class="cg">傷害 +${profBonus(v)}%</b></span>`)); }
@@ -159,6 +164,63 @@ export class UI {
     const hs = HEROES.filter((h) => g.jh.heroes[h.i].node === id && g.jh.heroes[h.i].down < now && !g.jh.heroes[h.i].joined); if (hs.length) { box.append(el('h4', null, '在此的高手'));
       for (const h of hs) box.append(el('div', 'row2', `<span>${heroName(h)}</span><span>${h.sect ? SECTS[h.sect].name : '散人'}・${g.jh.heroes[h.i].lv} 級</span>`)); }
     box.append(el('p', 'row2', '<span>大地圖：拖曳移動、滾輪縮放、雙擊地點前往，到了按 Enter 開戰。紅點：傳說魔物．藍點：高手．P：隊伍．B：傳說魔物圖鑑．J：江湖榜．Z：自動練功。</span>'));
+  }
+  // ---------------------------------------------------------------- the belt's little menu
+  beltMenu(i, at) {
+    const g = this.g, b = g.leader.belt[i]; let m = $('beltmenu'); if (m) m.remove(); if (!b || !b.n) { g.say('這格是空的'); return; }
+    m = el('div'); m.id = 'beltmenu'; const r = at.getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.bottom = innerHeight - r.top + 6 + 'px';
+    const name = { hp: '金創藥', mp: '回氣丹', tp: '回城符' }[b.kind] || b.kind; m.append(el('div', 'ty', `${name} × ${b.n}`));
+    for (const [t, fn] of [['取下一瓶', () => g.beltTake(i, false)], ['全部取下', () => g.beltTake(i, true)], [`賣出一瓶（${POTIONS[b.kind].value} 兩）`, () => g.beltSell(i, false)], ['全部賣出', () => g.beltSell(i, true)]]) {
+      const x = el('button', 'tg', t); x.onclick = () => { fn(); m.remove(); }; m.append(x); }
+    document.body.append(m);
+  }
+  // ---------------------------------------------------------------- 說明 (H)
+  help(box) {
+    const tab = this.helpTab || 'basic'; box.append(el('h3', null, '說明'));
+    const tabs = el('div', 'toggles'); for (const [k, t] of [['basic', '操作'], ['world', '大地圖'], ['battle', '戰鬥'], ['props', '詞綴特性'], ['loot', '寶物'], ['more', '其他']]) { const b = el('button', 'tg' + (k === tab ? ' on' : ''), t); b.onclick = () => { this.helpTab = k; this.render(); }; tabs.append(b); } box.append(tabs);
+    const P = (h) => box.append(el('div', 'helptext', h));
+    if (tab === 'basic') P(`<b>按鍵</b><br>P 隊伍．I 行囊與裝備．C 屬性．K 武學樹．V 外觀（紙娃娃）<br>J 江湖榜．B 傳說魔物圖鑑．G 寶物譜．L 存檔．H 說明．O 自動練功設定．Z 自動練功．Esc 關閉面板
+      <br><br><b>隊伍</b><br>最多八人。點隊伍裡的一個人選中他，I、C、K、V 都是對選中的人。行囊、銀兩、腰帶是全隊共用的。
+      <br><br><b>腰帶</b><br>腰帶上的藥在戰鬥中可以給自己或身旁的同伴喝。點腰帶的格子：取下放回行囊，或在城鎮賣掉。`);
+    if (tab === 'world') P(`<b>移動</b><br>拖曳看地圖、滾輪縮放。雙擊地點：走過去（只能走到去過的地方旁邊）。
+      <br><br><b>練功</b><br>到了按 Enter 或點「開戰」，每次都是新的戰場，敵人依地點而定。城鎮不能開戰，但有雜貨鋪、鐵匠、倉庫、酒館。
+      <br><br><b>地圖標記</b><br>紅點：傳說魔物．藍點：高手．大「巨」字：盤古巨魔（它的傷不會好，可以一次次去磨）。
+      <br><br><b>自動練功</b><br>在地點上按 Z：自動開戰、自動戰鬥，打贏幾次後往新地點推進，背包滿或沒藥時自己回城補給。`);
+    if (tab === 'battle') P(`<b>回合</b><br>依速度輪流行動（上方是接下來的順序）。輪到你時：移動一次、行動一次（攻擊、武學、喝藥），或待機（待機較快輪到下一回）。右鍵返回。
+      <br><br><b>位置</b><br>側面攻擊傷害 +15%，背後 +35% 且更容易打中；站得比對方高，傷害也更高（每一層 +8%）。
+      <br><br><b>狀態</b><br>遲緩：較慢輪到．定身／麻痺／冰凍：失去一回合．灼燒、中毒、流血：每回合扣血．虛弱：造成傷害 −25%．詛咒：受到傷害 +20%．封穴：不能用武學。
+      <br><br><b>自動戰鬥</b><br>按 A 讓 AI 接手我方，S 切換速度，[ ] 轉視角，滾輪縮放。
+      <br><br><b>敵人的裝備</b><br>敵人也穿戴裝備，裝備會影響他們的屬性與特性。選中敵人可以看到他身上有什麼；打倒時有機率掉落，也可以用偷的。
+      <br><br><b>偷取</b><br>幽冥教與馭妖宗會「妙手空空」：偷身旁敵人的銀兩，或直接偷下一件裝備（身法越高越容易）。帶「偷取機率」詞綴的兵器，打中時也會偷。偷到的東西就算戰敗也留著。`);
+    if (tab === 'props') { P('<b>兵器與護具的特性詞綴</b>（出現在藍色、黃色、傳說、套裝、符文之語上）'); const t = el('div', 'helplist'); for (const [k, , , slots, r, label] of EFFECTS) t.append(el('div', 'row2', `<span class="c1">${label.replace('{v}', r[0] + '–' + r[1])}</span><span>${EXPLAIN[k]}</span>`)); box.append(t);
+      P('<br><b>基本屬性</b>'); const u = el('div', 'helplist'); for (const k of ['dmgPct', 'crit', 'dodge', 'block', 'def', 'leech', 'allSkills', 'find']) u.append(el('div', 'row2', `<span>${(STATS[k] || k).replace('{v}', 'N')}</span><span>${EXPLAIN[k] || ''}</span>`)); box.append(u); }
+    if (tab === 'loot') P(`<b>稀有度</b><br><span class="c0">白色</span>：普通，常有鑲孔．<span class="c1">藍色</span>：1–2 個詞綴．<span class="c2">黃色</span>：3–5 個詞綴．<span class="c3">金色</span>：傳說，固定詞綴．<span class="c4">綠色</span>：套裝，穿越多件加成越多．<span class="c5">符文之語</span>：白色有孔裝備依序鑲入對的符文鑄成．<span class="c6">橘色</span>：符文。
+      <br><br><b>符文</b><br>點行囊裡的符文，再點有空孔的裝備就鑲進去。同一顆符文鑲在兵器與護具上效果不同。等級不夠不能鑲。
+      <br><br><b>符文之語</b><br>只能用白色（普通）裝備，孔數要剛好等於符文數，依順序鑲入。所有配方都在寶物譜（G）裡。
+      <br><br><b>寶物譜</b><br>G：所有傳說、套裝、符文之語的清單，可以搜尋；拿到過的會標出來。`);
+    if (tab === 'more') P(`<b>名聲與江湖榜</b><br>擊敗首領、高手、傳說魔物、到新地點都會增加名聲。江湖榜上有一百零八位高手和你競爭；打敗的高手有時會加入你的隊伍。
+      <br><br><b>傳說魔物</b><br>一百零八種，各有巢穴（地圖紅點）、屬性與大招，打倒後五分鐘再現，必定掉好東西，第一次打倒必掉它的專屬傳說。
+      <br><br><b>盤古巨魔</b><br>血量極多而且不會恢復，造成的傷害會保留到下一次；打輸也不扣銀兩。磨死它有大量寶物，之後更強的會在別處出現。
+      <br><br><b>兵器熟練</b><br>每出一招，那種兵器的熟練度就提高，沒有上限；傷害加成是熟練度的平方根（％）。
+      <br><br><b>存檔</b><br>六個存檔欄位，遊戲會隨時自動存到目前的欄位；L 可以存到別格或讀取別格。`);
+  }
+  // ---------------------------------------------------------------- 寶物譜 (G): every unique, set and runeword, searchable; what has been had
+  codex(box) {
+    const g = this.g, C = g.codex, tab = this.codexTab || 'u', q = (this.codexQ || '').trim(); box.append(el('h3', null, '寶物譜'));
+    const nU = UNIQUES.length, hU = UNIQUES.filter((u) => C.u[u.name]).length, nS = Object.keys(SETS).length, hS = Object.keys(C.s).length, nR = RUNEWORDS.length, hR = RUNEWORDS.filter((w) => C.r[w.name]).length;
+    const tabs = el('div', 'toggles'); for (const [k, t] of [['u', `傳說 ${hU}/${nU}`], ['s', `套裝 ${hS}/${nS}`], ['r', `符文之語 ${hR}/${nR}`]]) { const b = el('button', 'tg' + (k === tab ? ' on' : ''), t); b.onclick = () => { this.codexTab = k; this.render(); }; tabs.append(b); } box.append(tabs);
+    const search = el('input', 'search'); search.placeholder = '搜尋名稱或效果（例如：流血、劍、偷取）'; search.value = q; search.oninput = () => { this.codexQ = search.value; clearTimeout(this.cqT); this.cqT = setTimeout(() => { this.render(); const s2 = document.querySelector('#panelR .search'); if (s2) { s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); } }, 250); }; box.append(search);
+    const line = (m) => Object.entries(m).map(([k, v]) => (STATS[k] || k).replace('{v}', v)).join('，');
+    const ok = (text) => !q || text.includes(q);
+    const list = el('div', 'codex');
+    if (tab === 'u') for (const u of UNIQUES) { const B = BASES[u.base], t = `${u.name} ${B.name} ${line(u.mods)}`; if (!ok(t)) continue;
+      list.append(el('div', 'cx' + (C.u[u.name] ? ' got' : ''), `<b class="c3">${u.name}</b><i>${B.name}・${SLOTS[B.slot]}・${B.lvl} 級${u.legend != null ? '・傳說魔物專屬' : ''}${u.theme ? '・' + THEME_NAME[u.theme] : ''}</i><span>${line(u.mods)}</span>`)); }
+    if (tab === 's') for (const [id, S] of Object.entries(SETS)) { const t = `${S.name} ${S.pieces.map((p) => p[1] + line(p[2])).join(' ')} ${Object.values(S.bonus).map(line).join(' ')}`; if (!ok(t)) continue; const got = C.s[id] || {};
+      list.append(el('div', 'cx' + (Object.keys(got).length ? ' got' : ''), `<b class="c4">${S.name}套裝</b><i>${S.pieces.length} 件</i><span>${S.pieces.map((p, k) => `<em class="${got[k] ? 'c4' : 'dim'}">${p[1]}</em>（${BASES[p[0]].name}：${line(p[2])}）`).join('<br>')}</span><span class="bonus">${Object.entries(S.bonus).map(([n, m]) => `${n} 件：${line(m)}`).join('<br>')}</span>`)); }
+    if (tab === 'r') for (const W of RUNEWORDS) { const t = `${W.name} ${W.runes.join('')} ${line(W.mods)} ${W.slots.map((x) => SLOTS[x]).join('')}`; if (!ok(t)) continue;
+      list.append(el('div', 'cx' + (C.r[W.name] ? ' got' : ''), `<b class="c5">${W.name}</b><i>${W.slots.map((x) => SLOTS[x]).join('、')}・白色 ${W.runes.length} 孔：${W.runes.map((r) => `<em class="c6">${r}</em>`).join(' + ')}</i><span>${line(W.mods)}</span>`)); }
+    if (!list.children.length) list.append(el('p', 'dim', '找不到。'));
+    box.append(list); box.append(el('p', 'row2', '<span>亮起來的是你拿到過的。符文之語：白色裝備、孔數剛好、依序鑲入。</span>'));
   }
   // ---------------------------------------------------------------- save slots (L)
   saves(box) {
@@ -280,7 +342,8 @@ export class UI {
   // ---------------------------------------------------------------- tooltips
   hoverItem(elem, it, hint, compare = false, price = null) {
     if (!it) return;
-    elem.onmouseenter = () => { let cmp = hint(); if (compare && !it.potion && this.g.player.equip[it.slot]) cmp += '<br>身上：' + this.g.player.equip[it.slot].name; this.tip(describe(it, { compare: cmp, price, equip: this.g.player.equip })); };
+    elem.onmouseenter = () => { const P = this.g.player, worn = compare && !it.potion && !it.rune && P.equip[it.slot]; const here = describe(it, { compare: hint(), price, equip: P.equip });
+      this.tip(worn && worn !== it ? `<div class="cmp2"><div>${here}</div><div class="worn"><div class="ty">${P.name}身上的：</div>${describe(worn, { equip: P.equip })}</div></div>` : here); };
     elem.onmouseleave = () => this.untip();
   }
   tip(html) { this.tipEl.innerHTML = html; this.tipEl.hidden = false; this.placeTip(); }

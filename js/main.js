@@ -4,25 +4,25 @@
 // against what lives there, js/tactics.js). You lead a party of up to eight: beaten heroes may join, hirelings come
 // from taverns. This file is the game: scene, input, the party, both modes, the shop, saving.
 import * as THREE from 'three';
-import { Library } from './rig/rig.js?v=3';
-import { FX } from './fx.js?v=5';
-import { UI } from './ui.js?v=16';
-import { Player } from './actors.js?v=11';
-import { Character } from './rig/rig.js?v=3';
-import { CLASSES, skillDef, prereq } from './data/classes.js?v=2';
-import { AFFIXES, ENEMIES } from './data/enemies.js?v=3';
-import { POTIONS, BASES, UNIQUES } from './data/items.js?v=3';
-import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=3';
-import { Auto } from './auto.js?v=14';
-import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=3';
-import { NODES, START, route } from './data/atlas.js?v=2';
-import { LEGENDS, legendsAt } from './data/legends.js?v=2';
-import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=2';
-import { sectFoes } from './data/fieldgen.js?v=2';
-import { randomLook } from './rig/looks.js?v=5';
-import { WorldMap } from './worldmap.js?v=3';
-import { Battle } from './tactics.js?v=5';
-import { newGiant, PANGU_BACK } from './data/pangu.js?v=1';
+import { Library } from './rig/rig.js?v=4';
+import { FX } from './fx.js?v=6';
+import { UI } from './ui.js?v=17';
+import { Player } from './actors.js?v=12';
+import { Character } from './rig/rig.js?v=4';
+import { CLASSES, skillDef, prereq } from './data/classes.js?v=3';
+import { AFFIXES, ENEMIES } from './data/enemies.js?v=4';
+import { POTIONS, BASES, UNIQUES } from './data/items.js?v=4';
+import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=4';
+import { Auto } from './auto.js?v=15';
+import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=4';
+import { NODES, START, route } from './data/atlas.js?v=3';
+import { LEGENDS, legendsAt } from './data/legends.js?v=3';
+import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=3';
+import { sectFoes } from './data/fieldgen.js?v=3';
+import { randomLook } from './rig/looks.js?v=6';
+import { WorldMap } from './worldmap.js?v=4';
+import { Battle } from './tactics.js?v=6';
+import { newGiant, PANGU_BACK } from './data/pangu.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wlhero_save', SLOTS = 6, slotKey = (i) => 'wlhero_slot_' + i;   // (several heroes, each in a slot; SAVE: the old single save)
@@ -102,7 +102,7 @@ class Game {
     this.player = this.leader;
     const P = this.leader; P.node = NODES[save.node] ? save.node : START; P.visited = (save.visited || [START]).filter((id) => NODES[id]);
     this.jh = save.jh && save.jh.heroes && save.jh.heroes.length === HEROES.length ? save.jh : { heroes: HEROES.reduce((a, h) => ((a[h.i] = { rep: h.rep, lv: h.level, down: 0, node: nodeOfHero(h) }), a), []), log: [] };
-    this.lg = save.lg || { kills: {}, down: {}, seen: {} }; this.giant = save.giant || newGiant(0); this.battleAuto = !!save.battleAuto; this.battleSpeed = save.battleSpeed || 1;
+    this.lg = save.lg || { kills: {}, down: {}, seen: {} }; this.codex = save.codex || { u: {}, s: {}, r: {} }; this.giant = save.giant || newGiant(0); this.battleAuto = !!save.battleAuto; this.battleSpeed = save.battleSpeed || 1;
     this.auto.load(save.auto);
     this.ui.buildSkills(); $('hud').hidden = false;
     this.enterWorld();
@@ -170,8 +170,10 @@ class Game {
   }
   async battleDone(B) {
     const won = B.won, loot = B.loot, P = this.leader; let gold = 0; const got = [], sold = [];
-    if (won) for (const d of loot) { if (d.gold) { gold += d.gold; continue; } const it = d.item;
-      if (it.potion && it.potion !== 'tp' && this.beltAdd(it.potion)) continue; const i = P.inv.indexOf(null); if (i < 0) { gold += value(it); sold.push(it.name); continue; } P.inv[i] = it; got.push(it); }
+    const luck = 1 + Math.max(0, ...this.party.map((m) => m.t.goldPct || 0)) / 100;
+    // (what was stolen is kept, win or lose)
+    for (const d of loot) { if (!won && !d.stolen) continue; if (d.gold) { gold += Math.round(d.gold * luck); continue; } const it = d.item;
+      if (it.potion && it.potion !== 'tp' && this.beltAdd(it.potion)) continue; const i = P.inv.indexOf(null); if (i < 0) { gold += value(it); sold.push(it.name); continue; } P.inv[i] = it; got.push(it); this.found(it); }
     // against the giant: whatever the end, the wounds dealt count; experience and silver for them, no loss for falling
     const gf = B.o.giant, dealt = B.giantDealt || 0, G = this.giant;
     if (gf && dealt) { gold += Math.round(dealt * 0.15); for (const m of this.party) m.gainXp(Math.round(dealt * 0.35 / this.party.length * (1 + G.gen * 0.3))); }
@@ -261,12 +263,25 @@ class Game {
     else if (k === 'V') this.ui.toggle('look', 'L');
     else if (k === 'Enter') this.enterNode();
     else if (k === 'L') this.ui.toggle('saves', 'R');
+    else if (k === 'H' || k === '?') this.ui.toggle('help', 'R');
+    else if (k === 'G') this.ui.toggle('codex', 'R');
     else if (k === 'Escape' || k === ' ') this.ui.close();
   }
   say(t) { const m = $('msg'); m.textContent = t; m.style.opacity = 1; clearTimeout(this.sayT); this.sayT = setTimeout(() => (m.style.opacity = 0), 2200); }
   num() {}
   // ---------------------------------------------------------------- the pack, the belt, gear
   beltAdd(kind) { const P = this.leader; let s = P.belt.find((b) => b && b.kind === kind && b.n < 9); if (!s) s = P.belt.find((b) => !b || !b.n); if (!s) return false; if (!s.n) { s.kind = kind; s.n = 0; } s.n++; return true; }
+  // the belt: potions back into the pack, or sold (in a town)
+  beltTake(i, all) { const P = this.leader, b = P.belt[i]; if (!b || !b.n) return; let n = all ? b.n : 1, moved = 0;
+    while (n-- > 0) { const j = P.inv.indexOf(null); if (j < 0) { this.say('行囊滿了'); break; } P.inv[j] = potion(b.kind); b.n--; moved++; } if (moved) this.say(`取下 ${moved} 瓶`); this.ui.render(); this.ui.refresh(); this.save(); }
+  beltSell(i, all) { const P = this.leader, b = P.belt[i]; if (!b || !b.n) return; if (!this.inTown || this.mode !== 'world') { this.say('要在城鎮裡才能賣'); return; }
+    const n = all ? b.n : 1, g = POTIONS[b.kind].value * n; b.n -= n; P.gold += g; this.say(`賣出 ${n} 瓶，得 ${g} 兩`); this.ui.render(); this.ui.refresh(); this.save(); }
+  // the pack in order: best first, then by kind of thing, potions and runes last
+  sortInv() { const P = this.leader, w = (it) => (it.potion ? -2 : it.rune ? -1 : it.rarity * 10) * 1000 + (it.level || 0);
+    const order = ['weapon', 'body', 'head', 'acc', 'arms', 'legs', 'feet', 'amulet', 'ring']; const list = P.inv.filter(Boolean).sort((a, b) => w(b) - w(a) || order.indexOf(a.slot) - order.indexOf(b.slot));
+    P.inv = [...list, ...Array(INV - list.length).fill(null)]; this.ui.render(); }
+  // the 寶物譜: which uniques, set pieces and runewords have been had
+  found(it) { if (!it || it.potion || it.rune) return; const C = this.codex; if (it.rarity === 3) C.u[it.name] = 1; if (it.set) (C.s[it.set] = C.s[it.set] || {})[it.piece] = 1; if (it.rw) C.r[it.rw] = 1; }
   beltPotion(i) { const P = this.leader, it = P.inv[i]; if (this.beltAdd(it.potion)) { P.inv[i] = null; this.ui.render(); } else this.say('腰帶滿了'); }
   usePotion() {}
   equip(i) {
@@ -280,7 +295,7 @@ class Game {
     const P = this.player, rune = P.inv[runeIdx], it = target.equip ? P.equip[target.equip] : P.inv[target.inv]; if (!rune || !rune.rune || !it) return;
     if (P.level < rune.level) { this.say(`這個符文需要等級 ${rune.level}`); return; }
     const r = socketInto(it, rune); if (!r) { this.say('這件裝備沒有空的鑲孔'); return; }
-    P.inv[runeIdx] = null; if (r !== 'ok') { this.say(`符文之語「${r.name}」！`); this.news(`你鑄成了符文之語「${r.name}」`); } else this.say(`鑲入了${rune.name}`);
+    P.inv[runeIdx] = null; if (r !== 'ok') { this.found(it); this.say(`符文之語「${r.name}」！`); this.news(`你鑄成了符文之語「${r.name}」`); } else this.say(`鑲入了${rune.name}`);
     this.redress();
   }
   dropFromInv(i) { const P = this.leader; P.inv[i] = null; this.ui.render(); }
@@ -310,7 +325,7 @@ class Game {
   save() {
     const P = this.leader; if (!P) return; this.lastSave = this.time;
     const mem = (m) => ({ cls: m.cls, name: m.name, sex: m.sex, hair: m.hair, hairDye: m.hairDye, skin: m.skin, look: m.look, level: m.level, xp: m.xp, alloc: m.alloc, points: m.points, spoints: m.spoints, skills: m.skills, bar: m.bar, tree: 2, equip: m.equip, prof: m.prof, hero: m.hero });
-    const s = { meta: { name: P.name, cls: P.cls, level: P.level, where: NODES[P.node] ? NODES[P.node].name : '', party: this.party.length, rep: P.rep, time: Date.now() }, party: this.party.map(mem), inv: P.inv, stash: P.stash, belt: P.belt, gold: P.gold, tp: P.tp, rep: P.rep, node: P.node, visited: P.visited, jh: this.jh, lg: this.lg, giant: this.giant, auto: this.auto.set, battleAuto: this.battleAuto, battleSpeed: this.battleSpeed };
+    const s = { meta: { name: P.name, cls: P.cls, level: P.level, where: NODES[P.node] ? NODES[P.node].name : '', party: this.party.length, rep: P.rep, time: Date.now() }, party: this.party.map(mem), inv: P.inv, stash: P.stash, belt: P.belt, gold: P.gold, tp: P.tp, rep: P.rep, node: P.node, visited: P.visited, jh: this.jh, lg: this.lg, giant: this.giant, codex: this.codex, auto: this.auto.set, battleAuto: this.battleAuto, battleSpeed: this.battleSpeed };
     try { localStorage.setItem(slotKey(this.slot || 0), JSON.stringify(s)); } catch (e) { this.say('存檔失敗：瀏覽器空間不足'); }
   }
 }
