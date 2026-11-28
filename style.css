@@ -158,3 +158,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 /* SLG: no action-game orbs, skill bar or experience bar; the belt and the system buttons stay */
 #hud .orb, #skills, #xp { display: none !important; }
 #hud { height: 64px; } #hud #mid { width: auto; }
+
+/* save slots */
+.slots { display: flex; flex-direction: column; gap: 4px; margin: 0 auto 6px; max-width: 640px; }
+.slot-row { display: flex; gap: 4px; } .slot-row button { font: inherit; text-align: left; padding: 6px 10px; cursor: pointer; }
+.slot-row .cont { flex: 1; background: #2a1a0c; color: #f0e0c0; border: 1px solid #6a5030; } .slot-row .empty { flex: 1; background: #120c06; color: #8a7a62; border: 1px dashed #4a3a28; }
+.slot-row.on .empty { border-color: var(--gold); color: #e8d0a0; } .slot-row .del { background: #1a0c08; color: #c06050; border: 1px solid #5a2a20; }
+
+#bflash { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen; }
+
+.gbar { height: 10px; border: 1px solid #000; background: #300; margin: 4px 0 8px; } .gbar s { display: block; height: 100%; background: linear-gradient(90deg, #c03010, #ffb040); }

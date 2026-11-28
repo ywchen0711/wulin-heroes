@@ -63,6 +63,12 @@ export class WorldMap {
       const H = g.jh.heroes.filter((h) => h.node === id && h.down < now).length; if (H && kn) { x.fillStyle = '#4a90ff'; x.beginPath(); x.arc(px + r * 1.2, py + r * 1.1, r * 0.42, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `bold ${Math.round(r * 0.7)}px sans-serif`; x.fillText(H, px + r * 1.2, py + r * 1.15); }
       x.globalAlpha = 1;
     }
+    // 盤古巨魔: a great mark where it stands, its life beneath
+    const G = g.giant; if (G && !G.dead) { const N = NODES[G.node], gx = this.sx(N.lon), gy = this.sy(N.lat), R2 = r * 1.9, pulse = 1 + Math.sin(g.time * 3) * 0.08;
+      x.globalAlpha = 0.9; x.fillStyle = 'rgba(200,60,20,.35)'; x.beginPath(); x.arc(gx, gy, R2 * 1.6 * pulse, 0, 7); x.fill(); x.globalAlpha = 1;
+      x.fillStyle = '#5a1a08'; x.strokeStyle = '#ffc040'; x.lineWidth = 2.5; x.beginPath(); x.arc(gx, gy - R2 * 1.4, R2 * 0.75, 0, 7); x.fill(); x.stroke();
+      x.fillStyle = '#ffd060'; x.font = `bold ${Math.round(R2 * 0.95)}px serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('巨', gx, gy - R2 * 1.38);
+      const bw = R2 * 2.4; x.fillStyle = '#300'; x.fillRect(gx - bw / 2, gy - R2 * 0.45, bw, 5); x.fillStyle = '#ff7030'; x.fillRect(gx - bw / 2, gy - R2 * 0.45, bw * G.hp / G.maxHp, 5); }
     this.hover = hover; c.style.cursor = hover ? 'pointer' : 'grab';
     // the banner
     const [tl, tt] = this.token(), bx = this.sx(tl), by = this.sy(tt), bs = r * 3.4;
@@ -70,6 +76,7 @@ export class WorldMap {
     // what is under the mouse
     if (hover && known(hover)) { const N = NODES[hover], L = legendsAt(hover), lines = [`${N.name}（${KIND_NAME[N.kind]}・等級 ${N.level}）`];
       if (N.kind === 'sect') lines.push(`${SECTS[N.sect].name}・掌門 ${SECTS[N.sect].leader}`); else if (N.kind === 'town' && N.sects.length) lines.push('門派：' + N.sects.map((s) => SECTS[s].name).join('、'));
+      if (g.giant && !g.giant.dead && g.giant.node === hover) lines.push(`盤古巨魔（${g.giant.level} 級）：剩 ${g.giant.hp.toLocaleString()} / ${g.giant.maxHp.toLocaleString()}`);
       if (L.length) lines.push('傳說魔物：' + L.map((l) => (g.lg.seen[l.i] ? l.name : '？？？') + (g.lg.down[l.i] > now ? '（已擊退）' : '')).join('、'));
       const hs = HEROES.filter((h) => g.jh.heroes[h.i].node === hover && g.jh.heroes[h.i].down < now); if (hs.length) lines.push('在此的高手：' + hs.slice(0, 4).map(heroName).join('、') + (hs.length > 4 ? '…' : ''));
       lines.push(hover === P.node ? (N.kind === 'town' ? '你在這裡' : '雙擊或按 Enter 進去練功') : '雙擊前往');

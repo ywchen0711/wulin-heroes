@@ -34,6 +34,21 @@ the browser (three.js). It is built on the engine of 龍門武林 (Longmen Wulin
 - **The party:** up to eight. You start with two friends from the road. Towns have taverns where you can hire more,
   and heroes you beat may ask to join. Each member has their own level, stats, skill tree, gear and paper doll. The
   pack, gold and potion belt are shared. Everyone is rested after each battle.
+- **Moves:** each weapon has several plain attacks, picked at random each time:
+  - sword: slashes and a stab
+  - sabre: an overhead chop and a heavy slash
+  - spear: a thrust, a lunge and a spinning sweep
+  - darts: a throw, a flick and a two-handed toss
+  - fan: a wave and a sweep
+  - fists: jab, cross, hook, front kick, roundhouse and palm strike
+  - sabre and shield: a shield bash
+
+  Each kind of skill has its own move: whirlwinds spin, sword rain leaps into the air, thrusts lunge, buffs power up,
+  heals clasp the hands. The greatest skills (level 12 and up) play as 絕招, with the camera closing in, slow motion,
+  a combo and a flash. Blows land one by one with their own numbers and a moment of stillness. Moves are clips from
+  the animation library strung together, the body carried with them, and poses laid over them where the library has
+  nothing (kicks, palms, spear thrusts): see `js/moves.js`.
+- **Save slots:** six. The title screen lists them; in game, L saves to another slot or loads one.
 - **Results:** experience goes to the one who strikes the blow, with a share for the rest. Loot (gold, gear, runes, a
   legend's unique) is counted at the end. Lose, and you wake in the nearest town.
 
@@ -45,6 +60,18 @@ the browser (three.js). It is built on the engine of 龍門武林 (Longmen Wulin
   thunder, shadow, blood, gold, ghost, sand), with that element's big moves (rings of shots, charges, stomps,
   summoning). Each has a name of its own, a lair on the map (red marks) and a unique item only it drops. Beaten, it
   returns five minutes later. The bestiary (B) records the ones you have seen and beaten.
+
+## 盤古巨魔
+
+- **Where:** a giant of stone appears at a random place on the world map, marked with a large 巨 and its HP bar.
+- **HP that never heals:** its HP is huge (tens of thousands and up) and never regenerates. Every fight against it
+  wears it down, and the next fight starts where the last one stopped. Win, lose or retreat, the damage you dealt
+  stays. Losing to it costs nothing, and each fight pays experience and gold for the damage done.
+- **How it fights:** it stomps, charges, throws rings of shots and calls up 山魅.
+- **Its fall:** brings three uniques, two set pieces, high runes, a heap of gold and a great deal of renown, and the
+  whole 江湖 hears of it.
+- **The next one:** twenty minutes later a stronger one rises somewhere else.
+- **Auto-play** leaves it alone; you choose when to fight it.
 
 ## Loot
 
@@ -85,7 +112,8 @@ Anywhere: P party, I pack and gear, C stats, K skills, V paper doll, J 江湖, B
 ## Files
 
 - `js/main.js`: the game: world map and battle modes, the party, travel, who you fight where, heroes and legends, saving.
-- `js/tactics.js`: the tactical battle: the board, turns, moves, skills read as tactical ones, damage, the AI, its UI.
+- `js/moves.js`: how blows look (combos, lunges, leaps, spins, kicks and palms laid over the clips, 絕招).
+- `js/tactics.js`: the tactical battle (with the battlefield art from `assets/battle`): the board, turns, moves, skills read as tactical ones, damage, the AI, its UI.
 - `js/worldmap.js`: the world map screen.
 - `assets/`: the painted world map (built by `tools/build_worldmap.py` from open elevation and Natural Earth data) and the place icons.
 - `js/data/atlas.js`: the places and roads (seeded).
@@ -105,4 +133,7 @@ Anywhere: P party, I pack and gear, C stats, K skills, V paper doll, J 江湖, B
 - **Elevation data:** Mapzen Terrain Tiles (AWS Open Data), including SRTM, GMTED2010 and ETOPO1; see
   https://github.com/tilezen/joerd/blob/master/docs/attribution.md
 - **Rivers, lakes, coasts and borders:** made with Natural Earth (public domain).
+- **Battlefield textures:** ambientCG and Poly Haven (CC0). **Battlefield models:** Kenney (Nature, Graveyard and
+  Survival kits) and Quaternius (CC0); "Japanese Stone Lamp" by Flopsi (https://poly.pizza/m/5gZfOZIW92k), licensed
+  under CC BY 3.0.
 - **Everything else** is original. The code is MIT licensed. Details are in `assets/LICENSES.md`.

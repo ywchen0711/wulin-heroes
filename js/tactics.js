@@ -4,21 +4,74 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { PROPS, PROP_MAT, noise2, rng } from './world.js?v=10';
+import { noise2, rng } from './world.js?v=10';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { BIOMES } from './data/gen.js?v=2';
 import { skillDef } from './data/classes.js?v=2';
 import { ENEMIES } from './data/enemies.js?v=3';
 import { POTIONS } from './data/items.js?v=3';
 import { makeEnemy, makeAlly } from './actors.js?v=11';
 import { WEAPONS } from './rig/weapons.js?v=4';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=1';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// ---------------------------------------------------------------- the battlefield's art (assets/battle: CC0 textures and models)
+// each land: two ground textures (blended by noise across the board), a cliff texture, which models stand in the way
+const LANDS = {
+  desert: { top: ['sand', 'sand_rocky'], side: 'sandstone_side', block: ['rock_tall', 'boulder', 'rock_sand', 'dead_tree', 'obelisk', 'pillar_broken'], decor: ['pebble', 'grass_small'] },
+  snow: { top: ['snow', 'snow_patchy'], side: 'snow_rock_side', block: ['pine_tall', 'pine_round', 'dead_tree_snow', 'rock_tall', 'rock_cluster'], decor: ['pebble'] },
+  mountain: { top: ['rocky_ground', 'grass_dry'], side: 'rock_side', block: ['pine_crooked', 'pine_tall', 'boulder', 'rock_tall', 'rock_cluster', 'dead_tree'], decor: ['grass_tuft', 'pebble', 'stump', 'bush'] },
+  forest: { top: ['forest_floor', 'grass'], side: 'mossy_rock_side', block: ['broadleaf', 'oak', 'pine_round', 'tree_autumn', 'bamboo', 'rock_grassy', 'log_stack'], decor: ['bush', 'mushrooms', 'grass_tuft', 'flower_red', 'stump'] },
+  plain: { top: ['grass_dry', 'loess'], side: 'earth_side', block: ['oak', 'tree_autumn', 'rock_survival', 'gravestone_round', 'tent_canvas', 'barrel', 'crate_large'], decor: ['grass_tuft', 'grass_small', 'flower_yellow', 'bush', 'stump'] },
+  south: { top: ['grass_lush', 'grass'], side: 'mossy_rock_side', block: ['bamboo', 'palm', 'broadleaf_flat', 'rock_grassy', 'stone_lantern'], decor: ['bamboo_small', 'bush_detailed', 'flower_red', 'grass_tuft'] },
+  water: { top: ['grass', 'sand'], side: 'mossy_rock_side', block: ['broadleaf', 'bamboo', 'rock_grassy', 'stone_lantern', 'oak'], decor: ['bush_large', 'flower_yellow', 'grass_tuft', 'bamboo_small'] },
+  cave: { top: ['cave_floor', 'rocky_ground'], side: 'cave_rock_side', block: ['stalagmite', 'crystal_big', 'rock_tall', 'rock_cluster', 'boulder'], decor: ['crystal_cluster', 'mushrooms', 'pebble'] },
+  tomb: { top: ['flagstone', 'cobblestone'], side: 'stone_brick_side', block: ['coffin', 'gravestone_roof', 'gravestone_round', 'pillar_square', 'altar', 'pillar_broken'], decor: ['urn', 'candle_lantern', 'debris', 'fire_basket'] },
+  sect: { block: ['stone_lantern', 'pillar', 'obelisk', 'rock_grassy'] },
+};
+// how big things stand (metres): the tallest a kind may be, the widest it may spread
+const SIZE = { tree: [2.8, 2.2], rock: [1.1, 1.35], grave: [0.95, 1.3], structure: [1.7, 1.3], cave: [1.5, 1.3], camp: [1.1, 1.3], bush: [0.55, 0.9], decor: [0.4, 0.7] };
+const ART = { manifest: null, tex: {}, models: {} }, gltf = new GLTFLoader(), texLoader = new THREE.TextureLoader();
+async function manifest() { return ART.manifest || (ART.manifest = await (await fetch('assets/battle/manifest.json')).json()); }
+function tex(name) { const M = ART.manifest.textures[name]; if (!M) return null; if (ART.tex[name]) return ART.tex[name]; const t = texLoader.load('assets/battle/' + M.file); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return (ART.tex[name] = t); }
+// a model, loaded once; materials made matte, and Kenney's teal palette turned to leaves, bark and stone
+const RECOLOUR = { leafsGreen: 0x5f8f3e, leafsDark: 0x416b2e, leafsFall: 0xc8862c, leafsFallDark: 0x9a5a20, woodBark: 0x6e4c2c, woodBarkDark: 0x4a3220, wood: 0x8a6a42, woodDark: 0x5a4028, stone: 0x8e887c, stoneDark: 0x6a645a, grass: 0x6e9a42, dirt: 0x8a6a42, dirtDark: 0x6a5032, snow: 0xf0f4f8, cactus: 0x5a8a40 };
+async function model(name) {
+  const M = ART.manifest.props[name]; if (!M) return null; if (ART.models[name]) return ART.models[name];
+  return (ART.models[name] = new Promise((res) => gltf.load('assets/battle/' + M.file, (g) => { g.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
+    for (const m of [o.material].flat()) { if ('metalness' in m) { m.metalness = 0; m.roughness = 0.95; } const c = RECOLOUR[m.name]; if (c != null && !m.map) m.color.setHex(c); } }); res({ scene: g.scene, M }); }, undefined, () => res(null))));
+}
+// a material whose texture is laid by world position (so it flows across tiles); a top one blends two by noise
+function groundMat(a, b, side = false) {
+  const m = new THREE.MeshLambertMaterial({ map: a }); m.userData.b = b;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.mapB = { value: b || a };
+    sh.vertexShader = 'varying vec3 vWp; varying vec3 vWn;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 wp4 = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        wp4 = instanceMatrix * wp4;
+      #endif
+      vWp = (modelMatrix * wp4).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);`);
+    sh.fragmentShader = 'varying vec3 vWp; varying vec3 vWn; uniform sampler2D mapB;\nfloat hn(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nfloat vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hn(i), hn(i + vec2(1, 0)), f.x), mix(hn(i + vec2(0, 1)), hn(i + vec2(1, 1)), f.x), f.y); }\n' +
+      sh.fragmentShader.replace('#include <map_fragment>', side ? `
+        vec2 uvS = abs(vWn.x) > 0.5 ? vWp.zy : vWp.xy; vec4 tc = texture2D(map, uvS * 0.42); diffuseColor *= vec4(tc.rgb, 1.0);` : `
+        vec2 uvT = vWp.xz * 0.36; float k = smoothstep(0.35, 0.65, vn(vWp.xz * 0.22)); vec4 ta = texture2D(map, uvT), tb = texture2D(mapB, uvT * 0.93 + 0.37);
+        diffuseColor *= vec4(mix(ta.rgb, tb.rgb, k), 1.0);`);
+  };
+  m.customProgramCacheKey = () => (side ? 'gs' : 'gt');
+  return m;
+}
+
 const RANGED_KINDS = new Set(['anqi', 'shan', 'gong']);
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const man = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+// an ink outline: the body again, a little larger, inside out, in dark ink (skinned, so it moves with it)
+const INK = new THREE.MeshBasicMaterial({ color: 0x160d06, side: THREE.BackSide });
+INK.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  transformed += normalize(objectNormal) * 0.014;'); };
+function outline(root) { const made = []; root.traverse((m) => { if (!m.isSkinnedMesh || m.userData.ink || m.userData.isInk) return; const o = new THREE.SkinnedMesh(m.geometry, INK); o.bind(m.skeleton, m.bindMatrix); o.frustumCulled = false; o.userData.isInk = true; m.userData.ink = o; m.parent.add(o); made.push([m, o]); }); return made; }
 
 // ---------------------------------------------------------------- a school skill, read as a tactical one
 export function tac(S, lvl) {
@@ -61,9 +114,9 @@ class Unit {
 }
 
 export class Battle {
-  constructor(g, o) { this.g = g; this.o = o; this.speed = o.speed || 1; this.auto = !!o.auto; this.group = new THREE.Group(); g.scene.add(this.group); this.units = []; this.tweens = []; this.log = []; this.loot = []; this.over = false; this.yaw = 0.78; this.zoom = 1.25; }
+  constructor(g, o) { this.g = g; this.o = o; this.speed = o.speed || 1; this.auto = !!o.auto; this.group = new THREE.Group(); g.scene.add(this.group); this.units = []; this.tweens = []; this.log = []; this.loot = []; this.over = false; this.yaw = 0.78; this.zoom = 1.25; this.camT = new THREE.Vector3(); this.ready = false; }
   // ---------------------------------------------------------------- the board
-  build() {
+  async build() {
     const o = this.o, B = BIOMES[o.biome] || BIOMES.plain, R = rng(o.seed), N = noise2(o.seed), inside = o.style === 'cave' || o.style === 'tomb';
     const W = (this.W = o.kind === 'sect' ? 13 : 15), H = (this.H = 11); this.inside = inside;
     this.tiles = [];
@@ -77,19 +130,25 @@ export class Battle {
     // the two sides must be able to reach each other: carve a way if not
     const path = this.reach({ x: 1, y: Math.floor(H / 2) }, { move: 99, jump: 2 }, true);
     if (!path.has(this.tile(W - 2, Math.floor(H / 2)))) { let y = Math.floor(H / 2); for (let x = 0; x < W; x++) { const t = this.tile(x, y); t.block = false; t.water = false; t.h = Math.min(t.h, 2); } }
-    // tiles: boxes from the ground up, in the land's colours
-    const cols = B.colors.map((c) => new THREE.Color(c)), geo = new THREE.BoxGeometry(T * 0.98, 1, T * 0.98); geo.translate(0, 0.5, 0);
-    const im = (this.tileMesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), this.tiles.length)), m4 = new THREE.Matrix4(), c = new THREE.Color();
+    // tiles: boxes from the ground up, textured with the land's ground on top and its cliff on the sides
+    await manifest(); const L = LANDS[inside ? o.style : o.biome] || LANDS.plain, topA = tex(L.top[0]), topB = tex(L.top[1]), side = tex(L.side);
+    const geo = new THREE.BoxGeometry(T * 0.995, 1, T * 0.995); geo.translate(0, 0.5, 0);
+    const mTop = groundMat(topA, topB), mSide = groundMat(side, null, true), mats = [mSide, mSide, mTop, mSide, mSide, mSide];
+    const im = (this.tileMesh = new THREE.InstancedMesh(geo, mats, this.tiles.length)), m4 = new THREE.Matrix4(), c = new THREE.Color();
     this.tiles.forEach((t, i) => { m4.compose(new THREE.Vector3(...this.xz(t)), new THREE.Quaternion(), new THREE.Vector3(1, 0.3 + t.h * HS, 1)); im.setMatrixAt(i, m4);
-      const nv = N(t.x * 0.35 + 50, t.y * 0.35), ci = Math.min(cols.length - 1.001, nv * cols.length); c.copy(t.water ? new THREE.Color(0x3a6a8a) : cols[Math.floor(ci)].clone().lerp(cols[Math.ceil(ci) % cols.length], ci % 1)).multiplyScalar(inside ? 0.55 + t.h * 0.06 : 0.82 + t.h * 0.06 + R() * 0.06); im.setColorAt(i, c); });
+      c.setScalar(inside ? 0.62 + t.h * 0.06 : 0.86 + t.h * 0.04 + R() * 0.05); if (t.water) c.setRGB(0.3, 0.55, 0.75); im.setColorAt(i, c); });
     im.receiveShadow = true; im.castShadow = true; this.group.add(im);
-    // what blocks a tile: a prop of the land standing on it
-    const kinds = inside ? (o.style === 'tomb' ? ['coffin', 'urn', 'stele'] : ['stalag', 'boulder']) : Object.keys(B.props).filter((k) => PROPS[k] && PROPS[k].r > 0 && k !== 'cliff');
-    const byKind = {}; for (const t of this.tiles) if (t.block) (byKind[kinds[Math.floor(R() * kinds.length)] || 'rock'] = byKind[kinds[Math.floor(R() * kinds.length)] || 'rock'] || []).push(t);
-    for (const [k, list] of Object.entries(byKind)) { const P = PROPS[k] || PROPS.rock, pm = new THREE.InstancedMesh(P.geo(), PROP_MAT, list.length); pm.castShadow = true;
-      list.forEach((t, i) => { const [x, , z] = this.xz(t), s = Math.min(1.1, P.size[0] + R() * (P.size[1] - P.size[0])); m4.compose(new THREE.Vector3(x, this.top(t), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, R() * 6.28, 0)), new THREE.Vector3(s, s, s)); pm.setMatrixAt(i, m4); }); this.group.add(pm); }
-    // a ground plane under it all, and the marks for ranges and the cursor
-    const gp = new THREE.Mesh(new THREE.PlaneGeometry(W * T + 30, H * T + 30), new THREE.MeshLambertMaterial({ color: cols[0].clone().multiplyScalar(inside ? 0.25 : 0.6) })); gp.rotation.x = -Math.PI / 2; gp.position.y = -0.02; gp.receiveShadow = true; this.group.add(gp);
+    // what stands in the way: the land's own models; small things strewn about the open tiles
+    const place = async (name, t, scaleK = 1, spread = 0) => { const got = await model(name); if (!got) return; const { scene, M } = got, [[x0, y0, z0], [x1, y1, z1]] = M.bbox, h = y1 - y0, w = Math.max(x1 - x0, z1 - z0);
+      const [maxH, maxW] = SIZE[M.kind] || [1.2, 1.2], k = Math.min(maxH / h, maxW / w) * scaleK * (0.85 + R() * 0.3), obj = scene.clone(); obj.scale.setScalar(k);
+      const [x, , z] = this.xz(t); obj.position.set(x + (R() - 0.5) * spread - (x0 + x1) / 2 * k, this.top(t) - y0 * k, z + (R() - 0.5) * spread - (z0 + z1) / 2 * k); obj.rotation.y = R() * 6.28; this.group.add(obj); };
+    const blockers = o.kind === 'sect' ? [...LANDS.sect.block, ...L.block.slice(0, 2)] : L.block, jobs = [];
+    for (const t of this.tiles) if (t.block) jobs.push(place(blockers[Math.floor(R() * blockers.length)], t));
+    for (const t of this.tiles) if (!t.block && !t.water && R() < 0.35) for (let n = 0, m = 1 + Math.floor(R() * 2); n < m; n++) jobs.push(place(L.decor[Math.floor(R() * L.decor.length)], t, 1, T * 0.8));
+    await Promise.all(jobs);
+    // a ground plane under it all (its land's texture, darker)
+    const gm = groundMat(topA, topB); gm.color.setScalar(inside ? 0.25 : 0.55);
+    const gp = new THREE.Mesh(new THREE.PlaneGeometry(W * T + 40, H * T + 40).rotateX(-Math.PI / 2), gm); gp.position.y = -0.02; gp.receiveShadow = true; this.group.add(gp);
     this.marks = {}; for (const [k, col] of [['move', 0x4a90ff], ['atk', 0xff4a3a], ['aoe', 0xffb040], ['ally', 0x60e080]]) { const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(T * 0.86, T * 0.86).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.42, depthWrite: false }), this.tiles.length); m.count = 0; m.renderOrder = 2; this.group.add(m); this.marks[k] = m; }
     this.cursor = new THREE.Mesh(new THREE.RingGeometry(T * 0.38, T * 0.48, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false })); this.cursor.renderOrder = 3; this.group.add(this.cursor);
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe080, transparent: true, depthWrite: false })); this.ring.renderOrder = 3; this.group.add(this.ring);
@@ -98,6 +157,7 @@ export class Battle {
     g.scene.background = new THREE.Color(sky.bg); g.scene.fog = new THREE.Fog(sky.fog, 30, 70); g.sun.color.set(sky.sun); g.sun.intensity = sky.sunI; g.hemi.color.set(sky.hemi[0]); g.hemi.groundColor.set(sky.hemi[1]); g.hemi.intensity = sky.hemi[2];
     g.torch.intensity = inside ? 18 : 0; g.sun.position.set(-12, 30, 10); g.sun.target.position.set(0, 0, 0);
     Object.assign(g.sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16 }); g.sun.shadow.camera.updateProjectionMatrix();
+    this.rim = new THREE.DirectionalLight(0xffe8c0, inside ? 0.6 : 0.9); this.rim.position.set(14, 8, -16); this.group.add(this.rim);
     this.camT = new THREE.Vector3(0, 0, 0);
     return this;
   }
@@ -146,20 +206,21 @@ export class Battle {
       const t = free([W - 1, W - 2, W - 3, W - 4]); if (!t) continue;
       const e = await makeEnemy(g, f.id, f.level, { champion: f.champion || 0, boss: !!f.boss, x: 0, z: 0 }); if (e.aura) { g.scene.remove(e.aura); }
       const D = e.D, ranged = D.ai === 'ranged', rng_ = ranged ? Math.max(2, Math.min(5, Math.round((D.range || 8) / 2))) : 1;
-      this.add(new Unit(this, { team: 'enemy', D, E: e, name: e.name, ch: e.ch, x: t.x, y: t.y, hp: Math.round(e.maxLife), maxHp: Math.round(e.maxLife), mp: 0, maxMp: 0, level: f.level, boss: e.boss, legend: e.legend, heroIdx: e.hero, champion: e.champion, xp: e.xp,
+      this.add(new Unit(this, { team: 'enemy', D, E: e, name: e.name, ch: e.ch, x: t.x, y: t.y, hp: f.giant ? f.hp : Math.round(e.maxLife), maxHp: f.giant ? f.maxHp : Math.round(e.maxLife), giant: !!f.giant, mp: 0, maxMp: 0, level: f.level, boss: e.boss, legend: e.legend, heroIdx: e.hero, champion: e.champion, xp: e.xp,
         spd: 5 + D.speed * 0.9 * (e.aspd || 1), move: Math.max(3, Math.min(6, Math.round(D.speed))), jump: D.ai === 'hopper' ? 1 : 2, fly: D.ai === 'flyer', dex: 15 + f.level, dodge: 0, crit: 5, armor: e.armor || 0, dmg: e.dmg, fire: e.fireDmg || 0, slowOnHit: e.slowOnHit,
         basic: { id: 'basic', name: '攻擊', kind: 'single', range: [ranged ? 2 : 1, rng_], melee: !ranged, mult: 1, mp: 0, cd: 0, proj: D.proj } }));
     }
   }
   add(u) {
-    u.id = this.units.length; this.units.push(u); const ch = u.ch; this.group.add(ch.root); ch.root.position.copy(this.pos(this.tile(u.x, u.y))); ch.root.rotation.y = u.face;
-    u.stance = u.hero ? (WEAPONS[u.hero.kind] || WEAPONS.none).stance : u.E ? u.E.stance : 'Idle_Loop'; ch.play(u.stance);
+    u.id = this.units.length; this.units.push(u); const ch = u.ch; this.group.add(ch.root); u.ink = outline(ch.root);
+    u.disc = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: u.team === 'ally' ? 0x3a8aff : 0xff3a2a, transparent: true, opacity: 0.75, depthWrite: false })); u.disc.renderOrder = 2; this.group.add(u.disc); ch.root.position.copy(this.pos(this.tile(u.x, u.y))); ch.root.rotation.y = u.face;
+    u.stance = u.hero ? (WEAPONS[u.hero.kind] || WEAPONS.none).stance : u.E ? u.E.stance : 'Idle_Loop'; ch.play(u.stance); u.basePose = ch.onPose;
     u.tag = el('div', 'utag ' + u.team, `<b>${u.name}</b><i><s></s></i><i class="mp"><s></s></i>`); $('bui').append(u.tag);
     if (u.legend != null || u.boss || u.heroIdx != null) u.tag.classList.add('big');
   }
   // ---------------------------------------------------------------- the battle, turn by turn
   async run() {
-    this.ui(); await sleep(400);
+    this.ready = true; this.ui(); await sleep(400);
     while (!this.over) {
       const u = this.next(); await this.turn(u); this.check();
     }
@@ -226,26 +287,43 @@ export class Battle {
     const t = path[path.length - 1]; u.x = t.x; u.y = t.y; ch.play(u.stance);
   }
   dashOk(u, from, t) { for (const s of this.area(u, { kind: 'dash' }, from, t)) if (s.block || s.water || (!u.fly && Math.abs(s.h - from.h) > 3)) return false; const o = this.unitAt(t); return !o; }
+  // the move a unit makes for an action: its weapon's plain attacks, its skill's move, a 絕招, a beast's own blows
+  moveFor(u, a) {
+    const pick = (l) => l[Math.floor(Math.random() * l.length)];
+    if (u.hero) { const k = u.hero.kind; if (a.id === 'basic') return { steps: MOVES[pick(BASIC[k] || BASIC.none)] }; const big = a.S && a.S.req >= 12; return { steps: big ? ultimate(a, k) : skillMove(a, k), big }; }
+    if (MOVES[a.id]) return { steps: MOVES[a.id] };   // (a beast's big moves: stomp, charge, roar...)
+    if (a.id === 'nova') return { steps: MOVES.roar }; if (a.kind === 'summon') return { steps: MOVES.summonCall };
+    const BY = { Sword_Regular_A: 'slashA', Sword_Regular_B: 'slashB', Sword_Regular_C: 'slashC', Sword_Heavy_Combo: 'heavyChop', Sword_Dash: 'spearDash', Zombie_Scratch: 'zombie', Punch_Jab: 'jab', Punch_Cross: 'cross', Melee_Hook: 'hook', OverhandThrow: 'throw', Spell_Simple_Shoot: 'fanWave' };
+    const clips = (u.D && u.D.attack) || ['Punch_Jab'], m = BY[pick(clips)]; return { steps: m ? MOVES[m] : [{ clip: pick(clips), speed: 1, hit: 0.5 }] };
+  }
   async act(u, a, at) {
     const from = this.tile(u.x, u.y); this.faceTo(u, at); u.mp -= a.mp || 0; if (a.cd) u.cds[a.id] = a.cd;
-    const clip = a.clip || (u.hero ? (WEAPONS[u.hero.kind] || WEAPONS.none).attacks[0] : u.D.attack[0]);
-    if (a.kind !== 'basic' && a.id !== 'basic') this.say(`${u.name}：${a.name}`);
-    if (a.kind === 'buff') { u.ch.play(clip, { once: true }); await sleep(450 / this.speed); const mods = {}; for (const [k, v] of Object.entries(a.S.mods)) mods[k] = Array.isArray(v) ? v[0] + v[1] * (a.lvl - 1) : v; (u.buffs = u.buffs || []).push({ name: a.name, mods, turns: a.turns });
-      if (mods.shield) u.hp = Math.min(u.maxHp * 1.5, u.hp + mods.shield); this.fx('ring', from, a.color || 0xffe080); await sleep(300 / this.speed); u.ch.play(u.stance); return; }
-    if (a.kind === 'heal') { const o = this.unitAt(at) || u; u.ch.play(clip, { once: true }); await sleep(400 / this.speed); const n = Math.round(o.maxHp * a.heal); o.hp = Math.min(o.maxHp, o.hp + n); this.num(o, '+' + n, 'heal'); this.fx('ring', at, 0x80ff90); await sleep(300 / this.speed); u.ch.play(u.stance); return; }
+    const { steps, big } = this.moveFor(u, a);
+    if (a.id !== 'basic') this.say(`${u.name}：${a.name}${big ? '！' : ''}`);
+    // a 絕招: the camera closes in, time slows, a flash on the last blow
+    const zoom0 = this.zoom; if (big) { this.zoom = Math.min(this.zoom, 0.62); this.focus(u); this.flash(0.25, 0xfff0c0); }
+    const slow = big ? 0.8 : 1;
+    if (a.kind === 'buff') { await perform(this, u, steps, () => this.fx('ring', from, a.color || 0xffe080), { slow }); const mods = {}; for (const [k, v] of Object.entries(a.S.mods)) mods[k] = Array.isArray(v) ? v[0] + v[1] * (a.lvl - 1) : v; (u.buffs = u.buffs || []).push({ name: a.name, mods, turns: a.turns });
+      if (mods.shield) u.hp = Math.min(u.maxHp * 1.5, u.hp + mods.shield); this.zoom = zoom0; u.ch.play(u.stance); return; }
+    if (a.kind === 'heal') { const o = this.unitAt(at) || u; await perform(this, u, steps, () => { const n = Math.round(o.maxHp * a.heal); o.hp = Math.min(o.maxHp, o.hp + n); this.num(o, '+' + n, 'heal'); this.fx('ring', at, 0x80ff90); }, { slow }); this.zoom = zoom0; u.ch.play(u.stance); return; }
     if (a.kind === 'blink') { this.fx('smoke', from); u.x = at.x; u.y = at.y; u.ch.root.position.copy(this.pos(at)); this.fx('smoke', at); await sleep(300 / this.speed); return; }
-    if (a.kind === 'summon') { u.ch.play(clip, { once: true }); await sleep(400 / this.speed); await this.summon(u, a, at); u.ch.play(u.stance); return; }
-    if (a.kind === 'dash') { const path = [from, ...this.area(u, a, from, at)]; u.ch.play('Sword_Dash', { once: true });
+    if (a.kind === 'summon') { await perform(this, u, steps, () => {}, { slow }); await this.summon(u, a, at); this.zoom = zoom0; u.ch.play(u.stance); return; }
+    if (a.kind === 'dash') { const path = [from, ...this.area(u, a, from, at)]; u.ch.play(u.hero && (u.hero.kind === 'none' || u.hero.kind === 'fist') ? 'Slide_Start' : u.hero && u.hero.kind === 'daopai' ? 'Shield_Dash' : 'Sword_Dash', { once: true }); u.spinning = true;
       for (let i = 1; i < path.length; i++) { const p0 = this.pos(path[i - 1]), p1 = this.pos(path[i]); await this.tween(0.08, (k) => u.ch.root.position.lerpVectors(p0, p1, k)); }
-      u.x = at.x; u.y = at.y; const hit = DIRS.map(([dx, dy]) => this.tile(at.x + dx, at.y + dy)).filter(Boolean);
-      for (const t of [...path.slice(1, -1), ...hit]) { const o = this.unitAt(t); if (o && o.team !== u.team) this.strike(u, o, a); } await sleep(350 / this.speed); u.ch.play(u.stance); return; }
-    // a blow, a shot, an area: the clip, then the hits land
-    u.ch.play(clip, { once: true, speed: 1.1 }); await sleep(380 / this.speed);
-    const tiles = this.area(u, a, from, at), ranged = a.range && a.range[1] > 1 && !(a.kind === 'area' && a.self);
-    if (ranged && a.kind === 'single') await this.shot(from, at, (a.proj && a.proj.color) || a.color || 0xd0d8e0);
-    if (a.kind === 'area' || a.kind === 'line') this.fx('ring', a.self ? from : at, a.color || 0xffb060, a.radius || 1);
-    for (const t of tiles) { const o = this.unitAt(t); if (o && o.team !== u.team) this.strike(u, o, a); }
-    await sleep(420 / this.speed); if (u.alive) u.ch.play(u.stance);
+      u.x = at.x; u.y = at.y; u.spinning = false; const hit = DIRS.map(([dx, dy]) => this.tile(at.x + dx, at.y + dy)).filter(Boolean);
+      const foes = [...path.slice(1, -1), ...hit].map((t) => this.unitAt(t)).filter((o) => o && o.team !== u.team);
+      await perform(this, u, MOVES[u.hero ? (BASIC[u.hero.kind] || BASIC.none)[0] : 'charge'], (i, n) => { for (const o of foes) if (o.alive) this.strike(u, o, a, null, 1 / n, i === n - 1); });
+      this.zoom = zoom0; u.ch.play(u.stance); return; }
+    // blows, shots, areas: who is in it, each one's damage reckoned once, landed blow by blow as the move plays
+    const tiles = this.area(u, a, from, at), ranged = a.range && a.range[1] > 1 && !(a.kind === 'area' && a.self), color = (a.proj && a.proj.color) || a.color || 0xd0d8e0;
+    const foes = tiles.map((t) => this.unitAt(t)).filter((o) => o && o.alive && o.team !== u.team), rolls = new Map(foes.map((o) => [o, this.calc(u, o, a)]));
+    await perform(this, u, steps, (i, n, last) => {
+      if (ranged && a.kind === 'single') this.shot(from, at, color);
+      if ((a.kind === 'area' || a.kind === 'line') && i === n - 1) this.fx('ring', a.self ? from : at, a.color || 0xffb060, a.radius || 1);
+      for (const o of foes) if (o.alive) this.strike(u, o, a, rolls.get(o), 1 / n, i === n - 1, i === 0);
+      if (foes.length) { this.freeze = big && i === n - 1 ? 0.18 : 0.05; this.g.fx && this.shake(big && i === n - 1 ? 0.5 : 0.15); if (big && i === n - 1) this.flash(0.35, 0xffffff); }
+    }, { slow });
+    this.zoom = zoom0; if (u.alive) u.ch.play(u.stance);
   }
   // damage: the weapon's (or the beast's) roll times the skill, more from above and from behind, less for defence
   calc(u, o, a) {
@@ -260,10 +338,11 @@ export class Battle {
     const hit = Math.max(25, Math.min(99, 92 + (u.dex - o.dex) * 0.3 - (o.dodge || 0) - bm('dodge') + (side === 'back' ? 15 : 0) - (a.kind === 'area' ? -8 : 0)));
     return { d: Math.max(1, Math.round(d)), crit: r.crit, side, hit };
   }
-  strike(u, o, a) {
-    const c = this.calc(u, o, a); if (Math.random() * 100 > c.hit) { this.num(o, '閃', 'miss'); return; }
-    this.hurt(o, c.d, u, { crit: c.crit, side: c.side });
-    if (!o.alive) return;
+  strike(u, o, a, c = null, frac = 1, final = true, first = true) {
+    c = c || this.calc(u, o, a); if (c.missed == null) c.missed = Math.random() * 100 > c.hit;
+    if (c.missed) { if (first) { this.num(o, '閃', 'miss'); if (o.alive) o.ch.play('Roll', { once: true, speed: 1.6 }).then(() => o.alive && o.ch.play(o.stance)); } return; }
+    this.hurt(o, Math.max(1, Math.round(c.d * frac)), u, { crit: c.crit && final, side: first ? c.side : null });
+    if (!o.alive || !final) return;
     const el_ = a.elem || (u.slowOnHit ? 'frost' : null);
     if (el_ === 'frost') o.status.slow = 2; if (el_ === 'freeze' || el_ === 'stun' || (a.S && a.S.stun)) { if (Math.random() < 0.5) o.status.stun = 1; }
     if (el_ === 'fire' || (u.hero && u.hero.t.burnPct)) o.status.burn = { dmg: Math.max(1, Math.round(c.d * 0.2)), turns: 2 };
@@ -272,7 +351,7 @@ export class Battle {
     if (u.hero) u.hero.practise(a.id === 'basic' ? 1 : 2);
   }
   hurt(o, n, src, opts = {}) {
-    o.hp -= n; this.num(o, (opts.crit ? '會心 ' : '') + n + (opts.side === 'back' ? ' 背' : ''), opts.dot ? 'dot' : o.team === 'ally' ? 'hurt' : opts.crit ? 'crit' : 'hit');
+    o.hp -= n; if (o.giant) { const G = this.g.giant; G.hp = Math.max(0, Math.round(o.hp)); this.giantDealt = (this.giantDealt || 0) + n; }   // (the giant's wounds stay) this.num(o, (opts.crit ? '會心 ' : '') + n + (opts.side === 'back' ? ' 背' : ''), opts.dot ? 'dot' : o.team === 'ally' ? 'hurt' : opts.crit ? 'crit' : 'hit');
     if (o.hp <= 0) this.kill(o, src); else if (!opts.dot && n > o.maxHp * 0.1) o.ch.play('Hit_Chest', { once: true, speed: 1.4 }).then(() => o.alive && o.ch.play(o.stance));
   }
   kill(o, src, quiet = false) {
@@ -336,6 +415,8 @@ export class Battle {
     if (tb && tb !== this.tile(u.x, u.y)) { await this.walk(u, this.pathTo(reach, tb)); u.moved = true; this.faceTo(u, near); }
   }
   // ---------------------------------------------------------------- look and feel
+  shake(t) { this.shakeT = Math.max(this.shakeT || 0, t); }
+  flash(t, color) { let f = document.getElementById('bflash'); if (!f) { f = el('div'); f.id = 'bflash'; $('bui').append(f); } f.style.background = '#' + color.toString(16).padStart(6, '0'); f.style.transition = 'none'; f.style.opacity = 0.55; requestAnimationFrame(() => { f.style.transition = `opacity ${t}s`; f.style.opacity = 0; }); }
   faceTo(u, t) { u.face = Math.atan2((t.x - u.x), (t.y - u.y)); }
   tween(sec, fn) { return new Promise((res) => this.tweens.push({ t: 0, d: sec / this.speed, fn, res })); }
   shot(from, to, color) { const g = this.g, o = g.fx.bolt('dart', color), a = this.pos(from), b = this.pos(to); a.y += 1.2; b.y += 1.1; this.group.add(o); o.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
@@ -347,13 +428,14 @@ export class Battle {
   clearMarks() { for (const m of Object.values(this.marks)) m.count = 0; }
   showMarks(k, tiles) { const m = this.marks[k], m4 = new THREE.Matrix4(); tiles.forEach((t, i) => { const p = this.pos(t); p.y += 0.02; m4.makeTranslation(p.x, p.y, p.z); m.setMatrixAt(i, m4); }); m.count = tiles.length; m.instanceMatrix.needsUpdate = true; }
   update(dt) {
-    const g = this.g, sdt = dt * this.speed;
+    const g = this.g; if (this.freeze > 0) { this.freeze -= dt; dt = 0; }   // (a blow's moment of stillness)
+    const sdt = dt * this.speed; this.shakeT = Math.max(0, (this.shakeT || 0) - dt);
     for (const tw of [...this.tweens]) { tw.t += dt; const k = Math.min(1, tw.t / tw.d); tw.fn(k); if (k >= 1) { this.tweens.splice(this.tweens.indexOf(tw), 1); tw.res(); } }
-    for (const u of this.units) { u.ch.update(sdt, g.time); let d = u.face - u.ch.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); u.ch.root.rotation.y += d * Math.min(1, dt * 12 * this.speed); }
+    for (const u of this.units) { if (u.disc) { u.disc.visible = u.alive; u.disc.position.copy(u.ch.root.position); u.disc.position.y += 0.03; } u.ch.update(sdt, g.time); if (!u.spinning) { let d = u.face - u.ch.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); u.ch.root.rotation.y += d * Math.min(1, dt * 12 * this.speed); } }
     g.fx.update(sdt);
     // the camera: round the board, easing to the one acting
     if (this.camGoal) this.camT.lerp(this.camGoal, 1 - Math.pow(0.02, dt)); this.yawNow = this.yawNow == null ? this.yaw : this.yawNow + (this.yaw - this.yawNow) * Math.min(1, dt * 6);
-    const k = 15 * this.zoom; g.camera.position.set(this.camT.x + Math.sin(this.yawNow) * k, 12 * this.zoom + 2, this.camT.z + Math.cos(this.yawNow) * k); g.camera.lookAt(this.camT.x, 0.8, this.camT.z); g.camera.updateMatrixWorld();
+    const k = 15 * this.zoom; g.camera.position.set(this.camT.x + Math.sin(this.yawNow) * k, 12 * this.zoom + 2, this.camT.z + Math.cos(this.yawNow) * k); if (this.shakeT > 0) g.camera.position.add(new THREE.Vector3((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(this.shakeT * 0.8)); g.camera.lookAt(this.camT.x, 0.8, this.camT.z); g.camera.updateMatrixWorld();
     if (this.inside && this.active) { const p = this.active.ch.root.position; g.torch.position.set(p.x, 4, p.z); }
     // the ring under the one acting; tags over everyone; the cursor
     if (this.active && this.active.alive) { this.ring.visible = true; this.ring.position.copy(this.active.ch.root.position); this.ring.position.y += 0.03; } else this.ring.visible = false;
@@ -392,7 +474,7 @@ export class Battle {
     const st = Object.keys(o.status).map((k) => ({ slow: '遲緩', stun: '定身', burn: '灼燒', poison: '中毒' })[k]).concat((o.buffs || []).map((b) => b.name)).filter(Boolean);
     this.infoEl.innerHTML = `<b class="${o.team}">${o.name}</b>　${o.level} 級<br>生命 ${Math.max(0, Math.round(o.hp))} / ${o.maxHp}${o.maxMp ? `　內力 ${Math.round(o.mp)} / ${o.maxMp}` : ''}<br>移動 ${o.move}　跳躍 ${o.fly ? '飛' : o.jump}　速度 ${Math.round(o.spd)}${st.length ? '<br>' + st.join('、') : ''}`;
   }
-  dispose() { this.g.scene.remove(this.group); for (const u of this.units) u.tag.remove(); $('bui').hidden = true; $('bui').querySelectorAll('.bpanel').forEach((x) => x.remove()); this.g.torch.intensity = 0; }
+  dispose() { this.g.scene.remove(this.group); for (const u of this.units) { u.tag.remove(); for (const [m, o] of u.ink || []) { o.parent && o.parent.remove(o); delete m.userData.ink; } } $('bui').hidden = true; $('bui').querySelectorAll('.bpanel').forEach((x) => x.remove()); this.g.torch.intensity = 0; }
 }
 // a line for an action's button tooltip
 function describeAct(a) {

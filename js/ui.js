@@ -13,6 +13,10 @@ import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+// a save slot in one line: who, which school, what level, where, when
+function slotLine(s, i, short = false) { const m = s.meta || { name: s.party[0].name, cls: s.party[0].cls, level: s.party[0].level, where: '', party: s.party.length };
+  const t = m.time ? new Date(m.time).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  return `${short ? '' : `存檔 ${i + 1}：`}${m.name}（${CLASSES[m.cls] ? CLASSES[m.cls].name : ''}　${m.level} 級）${m.where ? '・' + m.where : ''}・隊伍 ${m.party} 人${t ? '・' + t : ''}`; }
 const QBG = ['', '#3050c0', '#c0a030', '#a06020', '#30a030', '#a08860', '#c06020'];   // (a cell's corner, by rarity)
 const EQ_ORDER = ['head', 'amulet', 'acc', 'weapon', 'body', 'arms', 'ring', 'legs', 'feet'];
 
@@ -138,6 +142,7 @@ export class UI {
     const btn = (t, fn, on = true) => { const b = el('button', 'btn wide', t); b.disabled = !on; b.onclick = fn; box.append(b); return b; };
     if (!here) { const r = route(P.node, id, (n) => P.visited.includes(n)); btn(r ? `前往（${r.length - 1} 段路）` : '到不了：先走到它旁邊的地方', () => g.travel(id), !!r && !g.trip); }
     else if (N.kind !== 'town') { btn('開戰（Enter）', () => g.enterNode());
+      if (g.giant && !g.giant.dead && g.giant.node === id) btn(`挑戰盤古巨魔（${g.giant.level} 級・剩 ${g.giant.hp.toLocaleString()} / ${g.giant.maxHp.toLocaleString()}）`, () => g.enterNode(id, { giant: true }));
       for (const l of legendsAt(id)) if (!(g.lg.down[l.i] > now)) btn(`挑戰傳說魔物「${g.lg.seen[l.i] ? l.name : '？？？'}」（${l.level} 級）`, () => g.enterNode(id, { legend: l.i }));
       for (const h of HEROES.filter((h) => g.jh.heroes[h.i].node === id && g.jh.heroes[h.i].down < now && !g.jh.heroes[h.i].joined).slice(0, 3)) btn(`挑戰 ${heroName(h)}（${g.jh.heroes[h.i].lv} 級）`, () => g.enterNode(id, { hero: h.i })); }
     if (N.kind === 'town') { box.append(el('h4', null, '城中'));
@@ -147,11 +152,23 @@ export class UI {
     if (N.kind === 'sect') { const S = SECTS[N.sect]; box.append(el('div', 'row2', `<span>${S.rank === 'major' ? '十六大派' : '八小派'}</span><span>掌門 ${S.leader}</span>`)); box.append(el('div', 'row2', `<span>武功</span><span>${S.art}</span>`));
       box.append(el('p', 'row2', `<span>在這裡開戰，是跟${S.name}的弟子、長老切磋，有時掌門${S.leader}也會出手。</span>`)); }
     if (N.kind === 'wild') { const gs = smallSchools(N.region); box.append(el('div', 'row2', `<span>小門派</span><span>${gs[N.gang % gs.length].name}</span>`)); }
+    if (g.giant && g.giant.node === id) { const G = g.giant; box.append(el('h4', null, '盤古巨魔')); box.append(el('div', 'row2', G.dead ? `<span>已被磨死</span><span>${Math.ceil((G.next - now) / 60000)} 分後別處再現</span>` : `<span>${G.level} 級・生命不會恢復</span><span class="cg">${G.hp.toLocaleString()} / ${G.maxHp.toLocaleString()}</span>`));
+      if (!G.dead) { const bar = el('div', 'gbar'); bar.innerHTML = `<s style="width:${(G.hp / G.maxHp) * 100}%"></s>`; box.append(bar); } }
     const L = legendsAt(id); if (L.length) { box.append(el('h4', null, '傳說魔物'));
       for (const l of L) box.append(el('div', 'row2', `<span style="color:${l.tint}">${g.lg.seen[l.i] ? l.name : '？？？'}</span><span>${g.lg.down[l.i] > now ? `已擊退（${Math.ceil((g.lg.down[l.i] - now) / 60000)} 分後再現）` : `等級 ${l.level}`}${g.lg.kills[l.i] ? `・擊敗 ${g.lg.kills[l.i]} 次` : ''}</span>`)); }
     const hs = HEROES.filter((h) => g.jh.heroes[h.i].node === id && g.jh.heroes[h.i].down < now && !g.jh.heroes[h.i].joined); if (hs.length) { box.append(el('h4', null, '在此的高手'));
       for (const h of hs) box.append(el('div', 'row2', `<span>${heroName(h)}</span><span>${h.sect ? SECTS[h.sect].name : '散人'}・${g.jh.heroes[h.i].lv} 級</span>`)); }
     box.append(el('p', 'row2', '<span>大地圖：拖曳移動、滾輪縮放、雙擊地點前往，到了按 Enter 開戰。紅點：傳說魔物．藍點：高手．P：隊伍．B：傳說魔物圖鑑．J：江湖榜．Z：自動練功。</span>'));
+  }
+  // ---------------------------------------------------------------- save slots (L)
+  saves(box) {
+    const g = this.g; box.append(el('h3', null, '存檔'));
+    g.slots().forEach((s, i) => { const r = el('div', 'member' + (i === g.slot ? ' on' : ''), `<b>存檔 ${i + 1}${i === g.slot ? '（目前）' : ''}</b><span>${s ? slotLine(s, i, true) : '空'}</span>`);
+      const row = el('div', 'toggles');
+      const sv = el('button', 'tg', '存到這裡'); sv.onclick = () => { if (s && i !== g.slot && !confirm(`覆蓋存檔 ${i + 1}（${(s.meta || s.party[0]).name}）？`)) return; g.saveTo(i); }; row.append(sv);
+      if (s && i !== g.slot) { const ld = el('button', 'tg', '讀取'); ld.onclick = () => { if (confirm(`讀取存檔 ${i + 1}？目前的進度會先自動存好。`)) { g.save(); g.loadSlot(i); } }; row.append(ld); }
+      r.append(row); box.append(r); });
+    box.append(el('p', 'row2', '<span>遊戲會隨時自動存到目前的存檔。換一格存，就從那格繼續自動存。</span>'));
   }
   // ---------------------------------------------------------------- the party: who is in it; choose one to dress, equip and train
   party(box) {
@@ -296,17 +313,25 @@ export class UI {
     x.fillStyle = '#ff5040'; x.beginPath(); x.arc(ox + g.player.p.x * s, oy + g.player.p.z * s, 4, 0, 7); x.fill();
   }
   // ---------------------------------------------------------------- making a hero
-  create(saved, onStart) {
+  create(slots, onStart) {
     const box = $('create'); box.innerHTML = ''; let cls = 'jian', sex = 'male', hair = 'Hair_SimpleParted';
-    if (saved) { const c = el('button', null, `繼續：${saved.name}（${CLASSES[saved.cls].name}　第 ${saved.level} 級）`); c.onclick = () => onStart(saved); box.append(c); box.append(el('p', null, '— 或者，創造新的角色 —')); }
+    // the save slots: continue one, delete one, or choose an empty one for a new hero
+    let target = slots.findIndex((s) => !s); if (target < 0) target = 0;
+    const list = el('div', 'slots'); box.append(list);
+    const draw = () => { list.innerHTML = ''; slots.forEach((s, i) => {
+      const r = el('div', 'slot-row' + (i === target ? ' on' : ''));
+      if (s) { const b = el('button', 'cont', slotLine(s, i)); b.onclick = () => onStart(s, i); const x = el('button', 'del', '刪除'); x.onclick = () => { if (confirm(`刪除存檔 ${i + 1}（${(s.meta || s.party[0]).name}）？無法復原。`)) { this.g.deleteSlot(i); slots[i] = null; target = i; draw(); } }; r.append(b, x); }
+      else { const b = el('button', 'empty', `存檔 ${i + 1}：空${i === target ? '　← 新角色存在這裡' : ''}`); b.onclick = () => { target = i; draw(); }; r.append(b); }
+      list.append(r); }); };
+    draw(); box.append(el('p', null, '— 創造新的角色 —'));
     const row = el('div', 'classes');
     for (const [k, C] of Object.entries(CLASSES)) { const d = el('div', 'cls' + (k === cls ? ' on' : ''), `<b>${C.icon}　${C.name}</b><i>掌門 ${C.leader}</i>${C.desc}<br><br>${C.tree.map((t) => t.name).join('・')}`); d.onclick = () => { cls = k; [...row.children].forEach((x) => x.classList.toggle('on', x === d)); }; row.append(d); }
     box.append(row);
     const opts = el('div', 'opts'); for (const [v, t] of [['male', '男'], ['female', '女']]) { const b = el('button', v === sex ? 'on' : '', t); b.onclick = () => { sex = v; hair = v === 'female' ? 'Hair_Buns' : 'Hair_SimpleParted'; [...opts.children].forEach((x) => x.classList.toggle('on', x === b)); }; opts.append(b); }
     box.append(opts);
     const name = el('input'); name.placeholder = '名號'; name.maxLength = 8; name.value = ['無名', '寒江', '孤鴻', '青衫', '燕雲'][Math.floor(Math.random() * 5)]; box.append(name);
-    const go = el('button', null, '踏入江湖'); go.onclick = () => onStart({ fresh: true, cls, sex, hair, name: name.value.trim() || '無名' }); box.append(go);
+    const go = el('button', null, '踏入江湖'); go.onclick = () => { if (slots[target] && !confirm(`存檔 ${target + 1} 已有角色，要覆蓋嗎？`)) return; onStart({ fresh: true, cls, sex, hair, name: name.value.trim() || '無名' }, target); }; box.append(go);
     box.append(el('p', null, '大地圖：雙擊地點前往，到了按 Enter 開戰．拖曳、滾輪看地圖<br>戰場：選指令再點格子；右鍵返回．A 自動戰鬥．S 速度．[ ] 轉視角<br>P 隊伍．I 行囊．C 屬性．K 武學．V 外觀．J 江湖榜．B 傳說魔物圖鑑．Z 自動練功．O 自動設定'));
-    box.append(el('p', 'credits', '地圖圖示：Delapouite、Lorc（game-icons.net，CC BY 3.0，重新上色）．地形資料：Mapzen Terrain Tiles（SRTM、GMTED2010、ETOPO1）．河流海岸：Natural Earth．人物模型與動作：Quaternius（CC0）'));
+    box.append(el('p', 'credits', '地圖圖示：Delapouite、Lorc（game-icons.net，CC BY 3.0，重新上色）．地形資料：Mapzen Terrain Tiles（SRTM、GMTED2010、ETOPO1）．河流海岸：Natural Earth．人物模型與動作：Quaternius（CC0）．戰場材質：ambientCG、Poly Haven（CC0）．戰場模型：Kenney、Quaternius（CC0）；石燈籠 "Japanese Stone Lamp" by Flopsi（CC BY 3.0）'));
   }
 }

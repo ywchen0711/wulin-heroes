@@ -39,3 +39,61 @@ Attribution text required (CC BY 3.0):
 > Map icons by Delapouite and Lorc, from game-icons.net, licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Recoloured.
 
 Each SVG file also carries its own attribution in a comment.
+
+## battle/ (tactical battlefield textures and props)
+
+The index is `battle/manifest.json`. Each entry has a `source` field that names its original asset.
+
+### Textures: `battle/tex/*.jpg`
+
+Each texture is the colour (albedo) map only, resized from 1K to 512×512 and toned slightly (saturation ×0.85, contrast ×0.9). All are **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required. Credit is welcome.
+
+| File | Source asset | Site |
+|---|---|---|
+| `grass.jpg` | Grass004 | ambientCG, https://ambientcg.com/a/Grass004 |
+| `grass_lush.jpg` | Grass007 | ambientCG, https://ambientcg.com/a/Grass007 |
+| `grass_dry.jpg` | leafy_grass | Poly Haven, https://polyhaven.com/a/leafy_grass |
+| `sand.jpg` | Ground054 | ambientCG, https://ambientcg.com/a/Ground054 |
+| `sand_rocky.jpg` | dry_ground_rocks | Poly Haven, https://polyhaven.com/a/dry_ground_rocks |
+| `snow.jpg` | Snow010A | ambientCG, https://ambientcg.com/a/Snow010A |
+| `snow_patchy.jpg` | Snow015 | ambientCG, https://ambientcg.com/a/Snow015 |
+| `rocky_ground.jpg` | rocks_ground_01 | Poly Haven, https://polyhaven.com/a/rocks_ground_01 |
+| `forest_floor.jpg` | forest_leaves_02 | Poly Haven, https://polyhaven.com/a/forest_leaves_02 |
+| `forest_autumn.jpg` | forest_floor | Poly Haven, https://polyhaven.com/a/forest_floor |
+| `loess.jpg` | Ground062S | ambientCG, https://ambientcg.com/a/Ground062S |
+| `farm_soil.jpg` | farm_soil | Poly Haven, https://polyhaven.com/a/farm_soil |
+| `flagstone.jpg` | stone_tiles_02 | Poly Haven, https://polyhaven.com/a/stone_tiles_02 |
+| `cobblestone.jpg` | PavingStones070 | ambientCG, https://ambientcg.com/a/PavingStones070 |
+| `cave_floor.jpg` | Ground023 | ambientCG, https://ambientcg.com/a/Ground023 |
+| `earth_side.jpg` | excavated_soil_wall | Poly Haven, https://polyhaven.com/a/excavated_soil_wall |
+| `rock_side.jpg` | Rock022 | ambientCG, https://ambientcg.com/a/Rock022 |
+| `mossy_rock_side.jpg` | rock_wall_02 | Poly Haven, https://polyhaven.com/a/rock_wall_02 |
+| `snow_rock_side.jpg` | snow_field_aerial | Poly Haven, https://polyhaven.com/a/snow_field_aerial |
+| `sandstone_side.jpg` | cliff_side | Poly Haven, https://polyhaven.com/a/cliff_side |
+| `cave_rock_side.jpg` | dark_rock_02 | Poly Haven, https://polyhaven.com/a/dark_rock_02 |
+| `stone_brick_side.jpg` | Bricks076A | ambientCG, https://ambientcg.com/a/Bricks076A |
+
+Optional credit:
+
+> Textures from ambientCG (ambientcg.com) and Poly Haven (polyhaven.com), CC0.
+
+### Props: `battle/props/`
+
+The files are unmodified. They are only renamed (each original name is in the manifest's `source` field).
+
+- `props/kenney-nature/`: **Kenney, Nature Kit 2.1**, https://kenney.nl/assets/nature-kit. **CC0 1.0.**
+- `props/kenney-graveyard/` (with `Textures/colormap.png`): **Kenney, Graveyard Kit 5.0**, https://kenney.nl/assets/graveyard-kit. **CC0 1.0.**
+- `props/kenney-survival/` (with `Textures/colormap.png`): **Kenney, Survival Kit**, https://kenney.nl/assets/survival-kit. **CC0 1.0.**
+  Optional credit: "Kenney (www.kenney.nl)".
+- `props/quaternius/`: **Quaternius** (https://quaternius.com), downloaded from Poly Pizza. **CC0 1.0.**
+  - `bamboo.glb`: Bamboo, https://poly.pizza/m/xBPj13w3JQ
+  - `torii_gate.glb`: Torii Gate, https://poly.pizza/m/7SyXZ62xR5
+  - `dead_tree.glb`: Dead Tree, https://poly.pizza/m/16MPvqwlmE
+  - `dead_tree_snow.glb`: Dead Tree with Snow, https://poly.pizza/m/PILl2nbDNz
+  - `crystal_big.glb`: Big Crystal, https://poly.pizza/m/pf5lzmgr2J
+  - `crystal_cluster.glb`: Mineral, https://poly.pizza/m/STixpWYaTd
+- `props/misc/stone_lantern.glb`: **"Japanese Stone Lamp" by Flopsi**, https://poly.pizza/m/5gZfOZIW92k. Licensed **CC BY 3.0** (https://creativecommons.org/licenses/by/3.0/). Unmodified, only renamed.
+
+Attribution text required (CC BY 3.0):
+
+> "Japanese Stone Lamp" by Flopsi (https://poly.pizza/m/5gZfOZIW92k), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).

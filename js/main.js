@@ -6,13 +6,13 @@
 import * as THREE from 'three';
 import { Library } from './rig/rig.js?v=3';
 import { FX } from './fx.js?v=5';
-import { UI } from './ui.js?v=14';
+import { UI } from './ui.js?v=16';
 import { Player } from './actors.js?v=11';
 import { Character } from './rig/rig.js?v=3';
 import { CLASSES, skillDef, prereq } from './data/classes.js?v=2';
 import { AFFIXES, ENEMIES } from './data/enemies.js?v=3';
 import { POTIONS, BASES, UNIQUES } from './data/items.js?v=3';
-import { makeItem, makeUnique, potion, value, rollDrops, socketInto } from './items.js?v=3';
+import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=3';
 import { Auto } from './auto.js?v=14';
 import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=3';
 import { NODES, START, route } from './data/atlas.js?v=2';
@@ -20,11 +20,12 @@ import { LEGENDS, legendsAt } from './data/legends.js?v=2';
 import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=2';
 import { sectFoes } from './data/fieldgen.js?v=2';
 import { randomLook } from './rig/looks.js?v=5';
-import { WorldMap } from './worldmap.js?v=2';
-import { Battle } from './tactics.js?v=1';
+import { WorldMap } from './worldmap.js?v=3';
+import { Battle } from './tactics.js?v=4';
+import { newGiant, PANGU_BACK } from './data/pangu.js?v=1';
 
 const $ = (id) => document.getElementById(id);
-const SAVE = 'wlhero_save';
+const SAVE = 'wlhero_save', SLOTS = 6, slotKey = (i) => 'wlhero_slot_' + i;   // (several heroes, each in a slot; SAVE: the old single save)
 export const INV = 60, STASH = 120;   // pack and storehouse slots (shared by the party)
 const PARTY_MAX = 8, LEGEND_BACK = 5 * 60000;
 const SHARED = ['inv', 'stash', 'belt', 'gold', 'tp', 'rep', 'node', 'visited'];   // what the party holds in common (on the leader)
@@ -49,11 +50,19 @@ class Game {
   async boot() {
     this.lib = new Library('models/'); let n = 0; await this.lib.load(() => { $('loading').querySelector('p').textContent = `載入模型與動作… ${++n}/4`; });
     $('loading').hidden = true;
-    let saved = null; try { saved = JSON.parse(localStorage.getItem(SAVE)); } catch (e) {}
-    if (saved && !saved.party) saved = null;   // (a save from before the battles became tactical)
-    this.ui.create(saved && { ...saved.party[0], level: saved.party[0].level }, (s) => this.start(s.fresh ? s : saved));
+    try { const old = localStorage.getItem(SAVE); if (old && !localStorage.getItem(slotKey(0)) && JSON.parse(old).party) localStorage.setItem(slotKey(0), old); localStorage.removeItem(SAVE); } catch (e) {}
+    // a slot chosen in game ("load"): straight into it
+    const want = sessionStorage.getItem('wlhero_load'); sessionStorage.removeItem('wlhero_load');
+    if (want != null && this.readSlot(+want)) { this.slot = +want; this.start(this.readSlot(+want)); }
+    else this.ui.create(this.slots(), (s, i) => { this.slot = i; this.start(s); });
     this.input(); this.loop();
   }
+  // ---------------------------------------------------------------- save slots
+  readSlot(i) { try { const d = JSON.parse(localStorage.getItem(slotKey(i))); return d && d.party ? d : null; } catch (e) { return null; } }
+  slots() { return Array.from({ length: SLOTS }, (_, i) => this.readSlot(i)); }
+  saveTo(i) { this.slot = i; this.save(); this.say(`已存到存檔 ${i + 1}`); this.ui.render(); }
+  loadSlot(i) { if (!this.readSlot(i)) return; sessionStorage.setItem('wlhero_load', i); location.reload(); }
+  deleteSlot(i) { localStorage.removeItem(slotKey(i)); }
   // ---------------------------------------------------------------- the party
   async member(s) {
     const ch = new Character(this.lib, s.sex), P = new Player(this, ch, { alloc: { str: 0, dex: 0, vit: 0, ene: 0 }, points: 0, spoints: 0, skills: {}, bar: [null, null, null, null], equip: {}, prof: {}, tree: 2, ...s });
@@ -85,7 +94,7 @@ class Game {
       save = { party: [{ cls: s.cls, name: s.name, sex: s.sex, hair: C.look.hair === 'bald' && s.sex === 'male' ? null : s.hair, skin: '#e8bc98', level: 1, xp: 0, skills: { [first]: 1 }, bar: [first, null, null, null], spoints: 1, equip: C.start ? { weapon: makeItem(1, { rarity: 0, base: C.start }) } : {} }],
         gold: 120, inv: Array(INV).fill(null), stash: Array(STASH).fill(null), belt: [{ kind: 'hp', n: 6 }, { kind: 'hp', n: 4 }, { kind: 'mp', n: 4 }, { kind: 'mp', n: 2 }], tp: 0, node: START, visited: [START], rep: 0 }; }
     const L = save.party[0];
-    this.leader = null; this.leader = await this.member({ ...L, inv: save.inv || Array(INV).fill(null), stash: save.stash || Array(STASH).fill(null), belt: save.belt, gold: save.gold || 0, tp: save.tp || 0, rep: save.rep || 0 });
+    this.leader = null; this.leader = await this.member({ ...L, inv: save.inv || Array(INV).fill(null), stash: save.stash || Array(STASH).fill(null), belt: save.belt || [{ kind: 'hp', n: 4 }, { kind: 'hp', n: 2 }, { kind: 'mp', n: 2 }, null], gold: save.gold || 0, tp: save.tp || 0, rep: save.rep || 0 });
     while (this.leader.inv.length < INV) this.leader.inv.push(null); while (this.leader.stash.length < STASH) this.leader.stash.push(null);
     this.party = [this.leader]; for (const m of save.party.slice(1)) this.party.push(await this.member(m));
     if (fresh) { // two friends from the road to start with
@@ -93,7 +102,7 @@ class Game {
     this.player = this.leader;
     const P = this.leader; P.node = NODES[save.node] ? save.node : START; P.visited = (save.visited || [START]).filter((id) => NODES[id]);
     this.jh = save.jh && save.jh.heroes && save.jh.heroes.length === HEROES.length ? save.jh : { heroes: HEROES.reduce((a, h) => ((a[h.i] = { rep: h.rep, lv: h.level, down: 0, node: nodeOfHero(h) }), a), []), log: [] };
-    this.lg = save.lg || { kills: {}, down: {}, seen: {} }; this.battleAuto = !!save.battleAuto; this.battleSpeed = save.battleSpeed || 1;
+    this.lg = save.lg || { kills: {}, down: {}, seen: {} }; this.giant = save.giant || newGiant(0); this.battleAuto = !!save.battleAuto; this.battleSpeed = save.battleSpeed || 1;
     this.auto.load(save.auto);
     this.ui.buildSkills(); $('hud').hidden = false;
     this.enterWorld();
@@ -127,10 +136,12 @@ class Game {
     if (T) { T.t += dt / 0.45; while (T.t >= 1 && this.trip) { T.t -= 1; T.i++; if (T.i >= T.path.length - 1) { this.trip = null; this.arrive(T.path[T.path.length - 1]); this.auto.worldArrive(); } } }
     this.auto.worldUpdate(dt); this.map.draw(); this.ui.refresh(); this.tick();
   }
-  tick() { if (this.time - (this.lastJh || 0) > 15) { this.lastJh = this.time; this.jianghuTick(); } if (this.time - (this.lastSave || 0) > 20) this.save(); }
+  tick() { const G = this.giant; if (G && G.dead && Date.now() > G.next) { this.giant = newGiant(G.gen + 1, G.node); this.news(`盤古巨魔再現於${NODES[this.giant.node].name}！（${this.giant.level} 級）`); this.say('盤古巨魔再現！'); }
+    if (this.time - (this.lastJh || 0) > 15) { this.lastJh = this.time; this.jianghuTick(); } if (this.time - (this.lastSave || 0) > 20) this.save(); }
   // ---------------------------------------------------------------- into battle: who stands against you here
-  foes(id, { legend = null, hero = null } = {}) {
+  foes(id, { legend = null, hero = null, giant = false } = {}) {
     const N = NODES[id], L = N.level, B = BIOMES[N.biome], out = [], n = 3 + Math.min(4, Math.floor(this.party.length * 0.7 + Math.random() * 2)), add = (fid, lv = L, o = {}) => out.push({ id: fid, level: lv, ...o });
+    if (giant) { const G = this.giant; add('pangu', G.level, { giant: true, boss: true, hp: G.hp, maxHp: G.maxHp }); add('troll', Math.max(1, G.level - 6)); add('troll', Math.max(1, G.level - 6)); return out; }
     if (legend != null) { const Lg = LEGENDS[legend]; add(Lg.id, Lg.level, { legend: true }); for (let k = 0; k < 3; k++) add(ENEMIES[Lg.id].summon || 'shanxiao', L); return out; }
     if (hero != null) { add(HEROES.find((h) => h.i === hero).id, Math.max(L, this.jh.heroes[hero].lv)); }
     if (N.kind === 'sect') { const k = sectFoes(N.sect); for (let i = 0; i < n; i++) add(pick([k, k, k + '_dart', i > 2 ? k + '_elder' : k])); if (Math.random() < 0.25) add(k + '_master', L + 3, { boss: true }); }
@@ -145,7 +156,7 @@ class Game {
     const N = NODES[id]; if (N.kind === 'town') { this.say('城鎮裡不能開戰'); return; } if (id !== this.leader.node || this.mode !== 'world') return;
     this.map.show(false); this.ui.close(); $('loading').hidden = false; this.mode = 'battle';
     const foes = this.foes(id, opts); for (const f of foes) if (f.legend) this.lg.seen[ENEMIES[f.id].legend] = 1;
-    const B = (this.battle = new Battle(this, { node: id, kind: N.kind, biome: N.biome, style: N.kind === 'cave' || N.kind === 'tomb' ? N.kind : null, level: N.level, seed: (Math.random() * 1e9) | 0, party: this.party, foes, auto: this.battleAuto || this.auto.on, speed: this.auto.on ? Math.max(2, this.battleSpeed) : this.battleSpeed }).build());
+    const B = (this.battle = new Battle(this, { giant: !!opts.giant, node: id, kind: N.kind, biome: N.biome, style: N.kind === 'cave' || N.kind === 'tomb' ? N.kind : null, level: N.level, seed: (Math.random() * 1e9) | 0, party: this.party, foes, auto: this.battleAuto || this.auto.on, speed: this.auto.on ? Math.max(2, this.battleSpeed) : this.battleSpeed })); await B.build();
     await B.setup(); $('loading').hidden = true; $('hud').hidden = true;
     this.ui.area(N.name, `${N.level} 級・${foes.length} 名敵人`); if (foes.some((f) => f.legend)) this.say('傳說魔物出現了！');
     await B.run();
@@ -155,21 +166,25 @@ class Game {
   // when a foe falls: renown for the great ones, the loot set aside for the end
   foeDown(o) {
     const B = this.battle; for (const d of rollDrops(o.level, { boss: o.boss, champion: o.champion, legend: o.legend != null, find: this.leader.t.find || 0 })) B.loot.push(d);
-    if (o.legend != null) this.legendDown(o); else if (o.heroIdx != null) this.heroDown(o); else if (o.boss) this.renown(Math.round(o.level * 6), o.name); else if (o.champion) this.renown(Math.max(1, Math.round(o.level / 3)), null);
+    if (o.giant) this.giantDown(o); else if (o.legend != null) this.legendDown(o); else if (o.heroIdx != null) this.heroDown(o); else if (o.boss) this.renown(Math.round(o.level * 6), o.name); else if (o.champion) this.renown(Math.max(1, Math.round(o.level / 3)), null);
   }
   async battleDone(B) {
     const won = B.won, loot = B.loot, P = this.leader; let gold = 0; const got = [], sold = [];
     if (won) for (const d of loot) { if (d.gold) { gold += d.gold; continue; } const it = d.item;
       if (it.potion && it.potion !== 'tp' && this.beltAdd(it.potion)) continue; const i = P.inv.indexOf(null); if (i < 0) { gold += value(it); sold.push(it.name); continue; } P.inv[i] = it; got.push(it); }
+    // against the giant: whatever the end, the wounds dealt count; experience and silver for them, no loss for falling
+    const gf = B.o.giant, dealt = B.giantDealt || 0, G = this.giant;
+    if (gf && dealt) { gold += Math.round(dealt * 0.15); for (const m of this.party) m.gainXp(Math.round(dealt * 0.35 / this.party.length * (1 + G.gen * 0.3))); }
     P.gold += gold;
-    if (won) { this.auto.won(P.node); } else if (!B.fled) { P.gold = Math.floor(P.gold * 0.9); }
-    const rows = won ? [`<h3>勝利</h3>`, `<div class="row2"><span>銀兩</span><span class="cg">+${gold}</span></div>`, ...got.map((it) => `<div class="c${it.rarity}">${it.name}</div>`), sold.length ? `<div class="dim">行囊滿了，${sold.length} 件換成了銀兩</div>` : '']
+    if (won && !gf) { this.auto.won(P.node); } else if (!B.fled && !won && !gf) { P.gold = Math.floor(P.gold * 0.9); }
+    const giantRow = gf ? `<div class="row2"><span>對盤古巨魔造成</span><span class="cg">${dealt} 傷害</span></div><div class="row2"><span>盤古巨魔</span><span>${G.dead ? '已被磨死！' : `剩餘 ${G.hp} / ${G.maxHp}`}</span></div>` : '';
+    const rows = gf && !won ? [B.fled ? '<h3>撤退</h3>' : '<h3>不敵</h3>', giantRow, dealt ? `<div class="row2"><span>銀兩</span><span class="cg">+${gold}</span></div>` : '', '<p>盤古巨魔的傷不會好，隨時可以再來把它磨死。</p>'] : won ? [`<h3>勝利</h3>`, giantRow, `<div class="row2"><span>銀兩</span><span class="cg">+${gold}</span></div>`, ...got.map((it) => `<div class="c${it.rarity}">${it.name}</div>`), sold.length ? `<div class="dim">行囊滿了，${sold.length} 件換成了銀兩</div>` : '']
       : [B.fled ? '<h3>撤退</h3>' : '<h3 class="red">全軍覆沒</h3>', B.fled ? '<p>你們退回了大地圖。</p>' : '<p>你們被抬回了最近的城鎮，銀兩少了一成。</p>'];
     if (this.recruitOffer) rows.push(`<p class="cg">${this.recruitOffer.name} 願意追隨你！</p>`);
     await this.ui.result(rows.join(''), this.auto.on ? 1500 : 0);
     if (this.recruitOffer) { const s = this.recruitOffer; this.recruitOffer = null; await this.join(s, '敗而心服，加入了隊伍'); }
     $('hud').hidden = false;
-    if (!won && !B.fled) { let best = START, bd = 1e9; for (const id of P.visited) if (NODES[id].kind === 'town') { const r = route(P.node, id); if (r && r.length < bd) { bd = r.length; best = id; } } P.node = best; this.auto.need = true; }
+    if (!won && !B.fled && !gf) { let best = START, bd = 1e9; for (const id of P.visited) if (NODES[id].kind === 'town') { const r = route(P.node, id); if (r && r.length < bd) { bd = r.length; best = id; } } P.node = best; this.auto.need = true; }
     this.enterWorld();
   }
   // ---------------------------------------------------------------- 江湖: renown, the 108 heroes, the 108 legends
@@ -187,6 +202,13 @@ class Game {
     // beaten fair and square, a hero may follow you
     if (!st.joined && this.party.length < PARTY_MAX && Math.random() < 0.4) { st.joined = true; st.down = 8.64e15;
       this.recruitOffer = this.newcomer(Math.max(1, st.lv - 2), CLASS_OF[h.weapon] || 'jian', `「${h.nick}」${h.name}`, h.female ? 'female' : 'male', { hero: h.i }); }
+  }
+  // the giant falls at last: the spoils of a long war, and the 江湖 hears of it
+  giantDown(o) {
+    const G = this.giant, B = this.battle; G.dead = true; G.hp = 0; G.next = Date.now() + PANGU_BACK;
+    this.renown(Math.round(G.level * 60 * (1 + G.gen)), '盤古巨魔'); this.news(`${this.leader.name}一行人終於磨死了盤古巨魔！`);
+    for (let k = 0; k < 3; k++) B.loot.push({ item: makeItem(G.level + 3, { rarity: 3 }) }); for (let k = 0; k < 2; k++) B.loot.push({ item: makeItem(G.level + 3, { rarity: 4 }) });
+    for (let k = 0; k < 3; k++) B.loot.push({ item: makeRune(G.level + 8) }); B.loot.push({ gold: Math.round(G.maxHp * 0.3) });
   }
   legendDown(o) {
     const L = LEGENDS[o.legend]; this.lg.kills[L.i] = (this.lg.kills[L.i] || 0) + 1; this.lg.down[L.i] = Date.now() + LEGEND_BACK;
@@ -210,9 +232,9 @@ class Game {
     const frame = () => {
       const dt = Math.min(0.05, clock.getDelta()); this.time += dt;
       for (const t of this.timers) t.t -= dt; const due = this.timers.filter((t) => t.t <= 0); this.timers = this.timers.filter((t) => t.t > 0); for (const t of due) t.fn();
+      requestAnimationFrame(frame);   // (first: a frame that throws must not stop the game)
       if (this.mode === 'world' && this.player) this.worldUpdate(dt);
-      else if (this.mode === 'battle' && this.battle) { this.battle.update(dt); this.renderer.render(this.scene, this.camera); this.tick(); }
-      requestAnimationFrame(frame);
+      else if (this.mode === 'battle' && this.battle && this.battle.ready) { this.battle.update(dt); this.renderer.render(this.scene, this.camera); this.tick(); }
     };
     frame();
   }
@@ -238,6 +260,7 @@ class Game {
     else if (k === 'B') this.ui.toggle('bestiary', 'R');
     else if (k === 'V') this.ui.toggle('look', 'L');
     else if (k === 'Enter') this.enterNode();
+    else if (k === 'L') this.ui.toggle('saves', 'R');
     else if (k === 'Escape' || k === ' ') this.ui.close();
   }
   say(t) { const m = $('msg'); m.textContent = t; m.style.opacity = 1; clearTimeout(this.sayT); this.sayT = setTimeout(() => (m.style.opacity = 0), 2200); }
@@ -287,8 +310,8 @@ class Game {
   save() {
     const P = this.leader; if (!P) return; this.lastSave = this.time;
     const mem = (m) => ({ cls: m.cls, name: m.name, sex: m.sex, hair: m.hair, hairDye: m.hairDye, skin: m.skin, look: m.look, level: m.level, xp: m.xp, alloc: m.alloc, points: m.points, spoints: m.spoints, skills: m.skills, bar: m.bar, tree: 2, equip: m.equip, prof: m.prof, hero: m.hero });
-    const s = { party: this.party.map(mem), inv: P.inv, stash: P.stash, belt: P.belt, gold: P.gold, tp: P.tp, rep: P.rep, node: P.node, visited: P.visited, jh: this.jh, lg: this.lg, auto: this.auto.set, battleAuto: this.battleAuto, battleSpeed: this.battleSpeed };
-    try { localStorage.setItem(SAVE, JSON.stringify(s)); } catch (e) {}
+    const s = { meta: { name: P.name, cls: P.cls, level: P.level, where: NODES[P.node] ? NODES[P.node].name : '', party: this.party.length, rep: P.rep, time: Date.now() }, party: this.party.map(mem), inv: P.inv, stash: P.stash, belt: P.belt, gold: P.gold, tp: P.tp, rep: P.rep, node: P.node, visited: P.visited, jh: this.jh, lg: this.lg, giant: this.giant, auto: this.auto.set, battleAuto: this.battleAuto, battleSpeed: this.battleSpeed };
+    try { localStorage.setItem(slotKey(this.slot || 0), JSON.stringify(s)); } catch (e) { this.say('存檔失敗：瀏覽器空間不足'); }
   }
 }
 
