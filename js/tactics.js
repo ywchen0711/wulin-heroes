@@ -4,16 +4,16 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { noise2, rng } from './world.js?v=31';
+import { noise2, rng } from './world.js?v=33';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIOMES } from './data/gen.js?v=23';
-import { skillDef } from './data/classes.js?v=23';
-import { ENEMIES } from './data/enemies.js?v=24';
-import { POTIONS, BASES } from './data/items.js?v=24';
-import { makeItem, totals } from './items.js?v=24';
-import { makeEnemy, makeAlly } from './actors.js?v=32';
-import { WEAPONS } from './rig/weapons.js?v=25';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=27';
+import { BIOMES } from './data/gen.js?v=25';
+import { skillDef } from './data/classes.js?v=25';
+import { ENEMIES } from './data/enemies.js?v=26';
+import { POTIONS, BASES } from './data/items.js?v=26';
+import { makeItem, totals } from './items.js?v=26';
+import { makeEnemy, makeAlly } from './actors.js?v=34';
+import { WEAPONS } from './rig/weapons.js?v=27';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=29';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -244,7 +244,7 @@ export class Battle {
   add(u) {
     u.id = this.units.length; this.units.push(u); const ch = u.ch; this.group.add(ch.root); u.ink = outline(ch.root);
     u.disc = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: u.team === 'ally' ? 0x3a8aff : 0xff3a2a, transparent: true, opacity: 0.75, depthWrite: false })); u.disc.renderOrder = 2; this.group.add(u.disc); ch.root.position.copy(this.pos(this.tile(u.x, u.y))); ch.root.rotation.y = u.face;
-    u.stance = u.hero ? (WEAPONS[u.hero.kind] || WEAPONS.none).stance : u.E ? u.E.stance : 'Idle_Loop'; ch.play(u.stance); u.basePose = ch.onPose;
+    u.stance = u.hero ? (WEAPONS[u.hero.kind] || WEAPONS.none).stance : u.E ? u.E.stance : 'Idle_Loop'; this.style(u); ch.play(u.stance); u.basePose = ch.onPose;
     u.tag = el('div', 'utag ' + u.team, `<b>${u.name}</b><i><s></s></i><i class="mp"><s></s></i>`); $('bui').append(u.tag);
     if (u.legend != null || u.boss || u.heroIdx != null) u.tag.classList.add('big');
   }
@@ -313,7 +313,7 @@ export class Battle {
   back() { if (this.mode === 'move' || this.mode === 'target') { this.onPick = null; this.aiming = null; this.menu(this.active); } }
   // ---------------------------------------------------------------- doing things
   async walk(u, path) {
-    const ch = u.ch; ch.play(u.E ? u.E.walkClip || 'Walk_Loop' : 'Jog_Fwd_Loop', { speed: 1.3 });
+    const ch = u.ch; ch.play(u.walk || (u.E ? u.E.walkClip || 'Walk_Loop' : 'Jog_Fwd_Loop'), { speed: u.walk && u.walk.startsWith('WK_') ? 1.15 : 1.3 });
     for (let i = 1; i < path.length; i++) { const a = this.pos(path[i - 1]), b = this.pos(path[i]); this.faceTo(u, path[i]); await this.tween(0.22, (k) => { ch.root.position.lerpVectors(a, b, k); ch.root.position.y += Math.sin(k * Math.PI) * (Math.abs(path[i].h - path[i - 1].h) * 0.35 + 0.05); }); }
     const t = path[path.length - 1]; u.x = t.x; u.y = t.y; ch.play(u.stance);
   }
@@ -339,7 +339,7 @@ export class Battle {
     if (big) { this.zoom = Math.min(this.zoom, 0.5); this.yaw = u.face + (Math.random() < 0.5 ? 1 : -1) * Math.PI * 0.4; this.camLow = 1; const p = this.pos(at), q = this.pos(this.tile(u.x, u.y)); this.camGoal = q.lerp(p, 0.35); this.flash(0.25, 0xfff0c0); sfx && sfx.drum(); }
     else if (a.id !== 'basic') { this.zoom = this.zoom * 0.88; this.focus(u); }
     if (a.kind === 'heal' || a.kind === 'buff') sfx && sfx.chime(a.kind === 'buff');
-    const slow = big ? 0.62 : 1, back = () => { this.zoom = zoom0; if (big) { this.yaw = yaw0; this.camLow = 0; } };
+    const slow = (big ? 0.62 : 1) * (u.tempo || 1), back = () => { this.zoom = zoom0; if (big) { this.yaw = yaw0; this.camLow = 0; } };
     if (a.kind === 'buff') { await perform(this, u, steps, () => this.fx('ring', from, a.color || 0xffe080), { slow }); const mods = {}; for (const [k, v] of Object.entries(a.S.mods)) mods[k] = Array.isArray(v) ? v[0] + v[1] * (a.lvl - 1) : v; (u.buffs = u.buffs || []).push({ name: a.name, mods, turns: a.turns });
       if (mods.shield) u.hp = Math.min(u.maxHp * 1.5, u.hp + mods.shield); this.zoom = zoom0; u.ch.play(u.stance); return; }
     if (a.kind === 'heal') { const o = this.unitAt(at) || u; await perform(this, u, steps, () => { const n = Math.round(o.maxHp * a.heal); o.hp = Math.min(o.maxHp, o.hp + n); this.num(o, '+' + n, 'heal'); this.fx('ring', at, 0x80ff90); }, { slow }); back(); u.ch.play(u.stance); return; }
@@ -539,6 +539,18 @@ export class Battle {
   num(o, text, cls) { const p = o.ch.root.position.clone(); p.y += 2.2; const s = p.project(this.g.camera); this.g.ui.num((s.x + 1) / 2 * innerWidth + (Math.random() - 0.5) * 16, (1 - s.y) / 2 * innerHeight, text, cls); }
   say(t) { this.g.say(t); }
   focus(u) { this.camGoal = this.pos(this.tile(u.x, u.y)); }
+  // each person's own way of standing, walking and moving (from the name, so it stays theirs): the bare-handed in a guard,
+  // a karate stance or tai chi calm; a heavy tread for the big, an old man's hobble for the bent, a
+  // stealthy creep for dart throwers, an angry stride or a jaunty step for the rest; some quicker, some more deliberate
+  style(u) {
+    const human = u.hero || (u.D && u.D.human); if (!human || u.ch.isBeast) return;
+    const h = [...(u.name || '')].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7), r = (k) => ((h >>> (k * 3)) % 1000) / 1000, k = u.hero ? u.hero.kind : u.D.weapon || 'none', S = u.ch.shape || {};
+    if (k === 'none' || k === 'fist') u.stance = ['ST_Guard', 'ST_Karate', 'ST_TaiChi'][Math.floor(r(0) * 3)];
+    else if (k === 'anqi') u.stance = ['ST_Guard', 'ST_Karate', 'Idle_Loop'][Math.floor(r(0) * 3)];
+    else if (k === 'jian' && r(0) < 0.3) u.stance = 'ST_TaiChi';
+    u.walk = (S.build || 1) > 1.35 ? 'WK_Heavy' : (S.hunch || 0) > 0.25 ? 'WK_Hobble' : k === 'anqi' && r(1) < 0.6 ? 'WK_Stealth' : ['WK_Anger', 'WK_Jaunty', 'Jog_Fwd_Loop', 'Walk_Loop'][Math.floor(r(1) * 4)];
+    u.tempo = 0.88 + r(2) * 0.24;
+  }
   // a skill's name, written large with a brush as it is done (a 絕招's down the side, with a red seal)
   title(name, big, team) {
     const t = el('div', 'mvTitle' + (big ? ' big' : '') + (team === 'enemy' ? ' foe' : ''), big ? `<span class="tx">${name}</span><span class="seal">絕招</span>` : `<span class="tx">${name}</span>`);

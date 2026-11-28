@@ -2,10 +2,10 @@
 // wild ground (monsters of the land and the local small school, its chief at the far end), a sect's grounds (sparring
 // with its disciples, an elder and the master), or a cave or a tomb (deeper is harder, a monster boss in the depths).
 // The way back to the world map is where you come in.
-import { NODES } from './atlas.js?v=23';
-import { REGIONS, SECTS, gangFoes, humanFoe } from './jianghu.js?v=24';
-import { BIOMES, CAVE_FOES, CAVE_BOSS } from './gen.js?v=23';
-import { ENEMIES } from './enemies.js?v=24';
+import { NODES } from './atlas.js?v=25';
+import { REGIONS, SECTS, gangFoes, humanFoe } from './jianghu.js?v=26';
+import { BIOMES, CAVE_FOES, CAVE_BOSS } from './gen.js?v=25';
+import { ENEMIES } from './enemies.js?v=26';
 
 const OUT = { to: '@world', name: '回大地圖', kind: 'out' };
 // a sect's people as enemies: disciples (some with darts), an elder, the master

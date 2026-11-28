@@ -179,5 +179,100 @@
   "hands": "fist",
   "face_at": 340,
   "move": 0.35
+ },
+ {
+  "name": "ST_Guard",
+  "trial": "76_04",
+  "from": 200,
+  "to": 400,
+  "face_at": 300,
+  "hands": "fist",
+  "move": 0,
+  "loop": true
+ },
+ {
+  "name": "ST_Karate",
+  "trial": "135_04",
+  "from": 440,
+  "to": 600,
+  "face_at": 500,
+  "hands": "fist",
+  "move": 0,
+  "loop": true
+ },
+ {
+  "name": "ST_TaiChi",
+  "trial": "12_04",
+  "from": 0,
+  "to": 600,
+  "face_at": 0,
+  "hands": "open",
+  "move": 0,
+  "loop": true
+ },
+ {
+  "name": "WK_Anger",
+  "trial": "17_01",
+  "from": 900,
+  "to": 1000,
+  "face_at": 900,
+  "move": 0,
+  "cycle": [
+   96,
+   170
+  ],
+  "hands": "fist"
+ },
+ {
+  "name": "WK_Stealth",
+  "trial": "17_03",
+  "from": 900,
+  "to": 1000,
+  "face_at": 900,
+  "move": 0,
+  "cycle": [
+   96,
+   170
+  ],
+  "hands": "fist"
+ },
+ {
+  "name": "WK_Hobble",
+  "trial": "17_05",
+  "from": 900,
+  "to": 1000,
+  "face_at": 900,
+  "move": 0,
+  "cycle": [
+   96,
+   170
+  ],
+  "hands": "fist"
+ },
+ {
+  "name": "WK_Jaunty",
+  "trial": "17_06",
+  "from": 900,
+  "to": 1000,
+  "face_at": 900,
+  "move": 0,
+  "cycle": [
+   96,
+   170
+  ],
+  "hands": "fist"
+ },
+ {
+  "name": "WK_Heavy",
+  "trial": "17_08",
+  "from": 900,
+  "to": 1000,
+  "face_at": 900,
+  "move": 0,
+  "cycle": [
+   96,
+   170
+  ],
+  "hands": "fist"
  }
 ]

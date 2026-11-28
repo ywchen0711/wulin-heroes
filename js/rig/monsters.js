@@ -2,7 +2,7 @@
 // a stance and gait from the animation library, and a little motion of their own (tails sway, a jiangshi hops with its
 // arms out). Every part is placed by where it goes on the body, so they fit any build. A new monster is an entry here.
 import * as THREE from 'three';
-import { GRAD } from './rig.js?v=24';
+import { GRAD } from './rig.js?v=26';
 
 const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
 const mesh = (g, m) => new THREE.Mesh(g, m);

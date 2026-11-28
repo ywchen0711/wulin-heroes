@@ -63,7 +63,7 @@ export class Library {
     }
     // real martial arts from motion capture (CMU's database, retargeted to this rig by tools/mocap): MC_ clips, each a
     // rotation per bone (one key where it never moves) and the pelvis' path
-    try { const m = await (await fetch('assets/mocap.json?v=6')).json();
+    try { const m = await (await fetch('assets/mocap.json?v=8')).json();
       for (const c of m.clips) { const t = Array.from({ length: c.n }, (_, i) => i / c.fps), tracks = [new THREE.VectorKeyframeTrack('pelvis.position', t, c.p)];
         for (const [b, v] of Object.entries(c.q)) tracks.push(new THREE.QuaternionKeyframeTrack(b + '.quaternion', v.length === 4 ? [0] : t, v));
         this.clips[c.name] = new THREE.AnimationClip(c.name, (c.n - 1) / c.fps, tracks); }

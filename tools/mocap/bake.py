@@ -69,6 +69,9 @@ def bake(spec):
     # hip height from the rest skeleton; the floor from the lowest foot in the trial
     R0, P0, E0 = pose(B, {}); legH = -min(E0['lfoot'][1], E0['ltoes'][1])
     a, z, step = spec['from'], spec['to'], 4
+    if spec.get('cycle'):   # (a walk: one whole gait cycle, the end matching the start as closely as the motion allows)
+        lo, hi = spec['cycle']; key = lambda i: np.concatenate([(lambda E, P: [E[k] - P['root'] for k in ('lfoot', 'rfoot', 'lhand', 'rhand', 'head')])(*pose(B, F[i])[2:0:-1])]).ravel()
+        k0 = key(a); z = a + min(range(lo, hi + 1, 2), key=lambda t: np.linalg.norm(key(a + t) - k0))
     poses = [pose(B, F[i]) for i in range(a, z + 1, step)]
     floor = min(min(p[2]['lfoot'][1], p[2]['rfoot'][1], p[2]['ltoes'][1], p[2]['rtoes'][1]) for p in poses) - 0.02
     # facing: the pelvis' forward at the hit (or the frame given), turned to +z, plus any extra degrees
@@ -97,6 +100,13 @@ def bake(spec):
         d = Q @ (P['root'] - start); fade = min(1, (n - 1 - fi) / max(1, ret * (n - 1))) if ret else 1
         wpos = np.array([wp0[0] + d[0] * k * fade * mv, (P['root'][1] - floor) * k, wp0[2] + d[2] * k * fade * mv])
         pos.append(np.linalg.inv(rootW) @ (wpos - rootP))
+    # a loop: the last part eased back into the first pose, so it runs round without a seam
+    if spec.get('loop') or spec.get('cycle'):
+        L = max(2, int(n * (0.12 if spec.get('cycle') else 0.25)))
+        for t, qs in out.items():
+            for j in range(L):
+                i = n - L + j; w = (j + 1) / L; q0 = qs[0] if np.dot(qs[0], qs[i]) >= 0 else -qs[0]; q = qs[i] * (1 - w) + q0 * w; qs[i] = q / np.linalg.norm(q)
+        for j in range(L): i = n - L + j; w = (j + 1) / L; pos[i] = pos[i] * (1 - w) + pos[0] * w
     # one hemisphere per track, then compact: a single key where the bone never moves
     res = {'name': spec['name'], 'fps': 120 / step, 'n': n, 'q': {}, 'p': np.round(np.array(pos).ravel(), 4).tolist()}
     for t, qs in out.items():
