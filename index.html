@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>武林群英傳</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="labels"></div>
+<div id="nums"></div>
+<div id="ui">
+  <canvas id="atlas" hidden></canvas>
+  <div id="area"></div>
+  <div id="target" hidden><div class="tname"></div><div class="tbar"><b></b></div><div class="taff"></div></div>
+  <div id="msg"></div>
+  <div id="autotag" hidden>自動練功中．按 Z 停止</div>
+  <canvas id="automap" hidden></canvas>
+  <div id="hud" hidden>
+    <div class="orb life"><div class="fill"></div><span></span></div>
+    <div id="mid">
+      <div id="xp"><b></b></div>
+      <div id="bar">
+        <div id="belt"></div>
+        <div id="skills"></div>
+        <div id="sys"><button data-k="I" title="背包 I">囊</button><button data-k="C" title="角色 C">人</button><button data-k="K" title="武學樹 K">武</button><button data-k="Tab" title="地圖 Tab">圖</button><button data-k="J" title="江湖圖、江湖榜 J">江</button><button data-k="B" title="傳說魔物圖鑑 B">鑑</button><button data-k="T" title="回大地圖 T">歸</button><button data-k="O" id="autobtn" title="自動練功設定 O．開關 Z">自</button></div>
+      </div>
+    </div>
+    <div class="orb mana"><div class="fill"></div><span></span></div>
+  </div>
+  <div id="panelL" class="panel" hidden></div>
+  <div id="panelR" class="panel" hidden></div>
+  <div id="tip" hidden></div>
+  <div id="title" class="screen">
+    <h1>武林群英傳</h1>
+    <h2>WULIN HEROES</h2>
+    <div id="create"></div>
+  </div>
+  <div id="dead" class="screen" hidden><h1 class="red">你倒下了</h1><p>醒來時，你回到了最近的城鎮。<br>身上的銀兩少了一些。</p><button id="revive">重新站起</button></div>
+  <div id="loading" class="screen"><p>載入模型與動作…</p></div>
+</div>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module" src="js/main.js?v=15"></script>
+</body>
+</html>
