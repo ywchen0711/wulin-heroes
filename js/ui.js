@@ -2,17 +2,17 @@
 // skills sheet, the shop and the smith, a person's words; tooltips, item labels on the ground, damage numbers, the
 // automap; and the screen where a new hero is made.
 import * as THREE from 'three';
-import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=38';
-import { SLOTS, POTIONS } from './data/items.js?v=39';
-import { describe, value, makeItem, potion } from './items.js?v=39';
-import { EFFECTS, EXPLAIN } from './data/effects.js?v=37';
-import { THEME_NAME } from './data/treasures.js?v=37';
-import { UNIQUES, BASES, STATS } from './data/items.js?v=39';
-import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=39';
-import { NODES, KIND_NAME, route } from './data/atlas.js?v=38';
-import { LEGENDS, legendsAt } from './data/legends.js?v=38';
-import { RUNEWORDS, SETS } from './data/loot.js?v=37';
-import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=41';
+import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=39';
+import { SLOTS, POTIONS } from './data/items.js?v=40';
+import { describe, value, makeItem, potion } from './items.js?v=40';
+import { EFFECTS, EXPLAIN } from './data/effects.js?v=38';
+import { THEME_NAME } from './data/treasures.js?v=38';
+import { UNIQUES, BASES, STATS } from './data/items.js?v=40';
+import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=40';
+import { NODES, KIND_NAME, route } from './data/atlas.js?v=39';
+import { LEGENDS, legendsAt } from './data/legends.js?v=39';
+import { RUNEWORDS, SETS } from './data/loot.js?v=38';
+import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=42';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -97,6 +97,18 @@ export class UI {
     const lb = el('button', 'btn', '紙娃娃・外觀（V）'); lb.onclick = () => { this.open.L = 'look'; this.render(); }; box.append(lb);
   }
   // ---------------------------------------------------------------- 紙娃娃: the hero's own look, changed as you watch
+  // ---------------------------------------------------------------- 聲音: the music's and the sounds' volumes, each on or off, what is playing
+  sound(box) {
+    const s = this.g.sfx; box.append(el('h3', null, '聲音與配樂'));
+    const row = (label, val, on, set, flip) => { const r = el('div', 'slider vol', `<span>${label}</span>`), inp = el('input'), num = el('b', 'cg', Math.round(val * 100) + '');
+      Object.assign(inp, { type: 'range', min: 0, max: 100, step: 1, value: Math.round(val * 100) }); inp.oninput = () => { set(+inp.value / 100); num.textContent = inp.value; };
+      const t = el('button', 'tg' + (on ? ' on' : ''), on ? '開' : '關'); t.onclick = () => { flip(); this.render(); }; r.append(inp, num, t); box.append(r); };
+    row('配樂', s.musicVol, s.musicOn && s.on, (v) => s.setVolume('music', v), () => { if (!s.on) s.toggle(); else s.toggleMusic(); });
+    row('音效', s.sfxVol, s.on, (v) => { s.setVolume('sfx', v); s.hit('jian'); }, () => s.toggle());
+    box.append(el('div', 'hint', `正在播放：${s.nowPlaying || '（點一下畫面開始播放）'}`));
+    box.append(el('h4', null, '曲目'));
+    box.append(el('div', 'hint', '大地圖：江湖行、山水、俠客行（輪流）．城鎮：市井、茶樓．戰鬥：刀光劍影、風雲．山洞與古墓：幽冥．首領、傳說魔物、高手：決戰．盤古巨魔：盤古。<br>M 開關全部聲音，N 開關配樂，U 打開這裡。'));
+  }
   look(box) {
     const g = this.g, P = g.player, old = P.look || {};
     const L = (P.look = { ...LOOK_DEFAULT, ...old, shape: { ...(old.shape || {}) }, gear: { ...(old.gear || {}) } });
@@ -208,7 +220,7 @@ export class UI {
     const tab = this.helpTab || 'basic'; box.append(el('h3', null, '說明'));
     const tabs = el('div', 'toggles'); for (const [k, t] of [['basic', '操作'], ['world', '大地圖'], ['battle', '戰鬥'], ['props', '詞綴特性'], ['loot', '寶物'], ['more', '其他']]) { const b = el('button', 'tg' + (k === tab ? ' on' : ''), t); b.onclick = () => { this.helpTab = k; this.render(); }; tabs.append(b); } box.append(tabs);
     const P = (h) => box.append(el('div', 'helptext', h));
-    if (tab === 'basic') P(`<b>按鍵</b><br>P 隊伍．I 行囊與裝備．C 屬性．K 武學樹．V 外觀（紙娃娃）<br>J 江湖榜．B 傳說魔物圖鑑．G 寶物譜．L 存檔．H 說明．O 自動練功設定．Z 自動練功．Esc 關閉面板
+    if (tab === 'basic') P(`<b>按鍵</b><br>P 隊伍．I 行囊與裝備．C 屬性．K 武學樹．V 外觀（紙娃娃）．U 聲音與配樂<br>J 江湖榜．B 傳說魔物圖鑑．G 寶物譜．L 存檔．H 說明．O 自動練功設定．Z 自動練功．Esc 關閉面板
       <br><br><b>隊伍</b><br>最多八人。點隊伍裡的一個人選中他，I、C、K、V 都是對選中的人。行囊、銀兩、腰帶是全隊共用的。
       <br><br><b>腰帶</b><br>腰帶上的藥在戰鬥中可以給自己或身旁的同伴喝。點腰帶的格子：取下放回行囊，或在城鎮賣掉。`);
     if (tab === 'world') P(`<b>移動</b><br>拖曳看地圖、滾輪縮放。雙擊地點：走過去（只能走到去過的地方旁邊）。

@@ -121,6 +121,7 @@ Recordings, trimmed and converted to mono MP3:
 - wardrum, gong, chime, shimmer: played from the recorded taiko, timpani, cymbal, koto and harp of GeneralUser GS (below).
 
 ## Music (assets/music/)
-Composed for this game (tools/audio/music3.py) and played by the recorded instrument samples of **GeneralUser GS 1.471**
+Ten pieces composed for this game (tools/audio/music3.py): 江湖行, 山水, 俠客行, 市井, 茶樓, 刀光劍影, 風雲, 幽冥, 決戰, 盤古,
+and the win and lose stings; and played by the recorded instrument samples of **GeneralUser GS 1.471**
 by S. Christian Collins (http://www.schristiancollins.com), whose licence allows "use without restriction for your own
 music creation, private or commercial". The sound font itself is not included.

@@ -206,3 +206,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 .mvTitle.out { opacity: 0; filter: blur(3px); }
 @keyframes brushIn { from { clip-path: inset(0 0 100% 0); opacity: 0.4; filter: blur(2px); } to { clip-path: inset(0 0 0 0); opacity: 1; filter: blur(0); } }
 @media (max-width: 700px) { .mvTitle { font-size: 30px; } .mvTitle.big { font-size: 54px; right: 4%; } }
+
+/* the volume sliders */
+.slider.vol { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.slider.vol input { flex: 1; }
+.slider.vol b { width: 2.2em; text-align: right; }
