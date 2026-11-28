@@ -4,7 +4,7 @@
 // topknot, a scholar's cap, a mask, an eye patch, a cape, a sash, a gourd, a bundle, prayer beads, a hairpin.
 // Every part is placed by where it goes on the body (rig.js attach), so it fits any build.
 import * as THREE from 'three';
-import { GRAD } from './rig.js?v=26';
+import { GRAD } from './rig.js?v=27';
 
 const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
 const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
@@ -81,10 +81,11 @@ const ROLE_GEAR = {
 export async function dressAny(ch, o = {}, weaponDef) {
   const R = o.seed != null ? seeded(o.seed) : Math.random, pick = (a) => a[Math.floor(R() * a.length)], L = o.looks || {}, female = ch.sex === 'female', pre = female ? 'Female_' : 'Male_';
   ch.clearProps();
-  // clothes
+  // clothes (some in the garments' other colourways: a cream-and-brown ranger, a darker peasant)
+  const alt = { ...(R() < 0.4 ? { MI_Ranger: 'T_Ranger_3_BaseColor' } : {}), ...(R() < 0.4 ? { MI_Peasant: 'T_Peasant_2_BaseColor' } : {}) };
   for (const slot of ['head', 'body', 'acc', 'arms', 'legs', 'feet']) {
     let f = L[slot] ? pick(L[slot]) : slot === 'head' || slot === 'acc' ? null : pick(slot === 'body' ? ['Peasant_Body', 'Ranger_Body'] : slot === 'legs' ? ['Peasant_Legs', 'Ranger_Legs'] : slot === 'arms' ? ['Peasant_Arms', 'Ranger_Arms', null] : ['Peasant_Feet', 'Ranger_Feet_Boots']);
-    if (f && female) f = f.replace('Ranger_Feet_Boots', 'Ranger_Feet').replace('Acc_Pauldron', 'Acc_Pauldrons'); await ch.wear(slot, f ? [pre + f] : []);
+    if (f && female) f = f.replace('Ranger_Feet_Boots', 'Ranger_Feet').replace('Acc_Pauldron', 'Acc_Pauldrons'); await ch.wear(slot, f ? [pre + f] : [], alt);
   }
   const sc = scheme(R, L.hue || [0.02, 0.08, 0.1, 0.33, 0.55, 0.6, 0.66, 0.9], L.dark); for (const [k, d] of Object.entries(ch.dyes)) if (sc[k]) d.value.set(...sc[k]);
   // build and face

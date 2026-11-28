@@ -49,6 +49,8 @@ export function toonMat(src, { dye = null, tint = null, inflate = null, all = fa
 // ---------------------------------------------------------------- the library
 export class Library {
   constructor(base = 'models/') { this.base = base; this.loader = new GLTFLoader(); this.cache = {}; }
+  // a texture by name from models/tex (glTF's way up), loaded once
+  tex(name) { if (!this.texs) this.texs = {}; if (!this.texs[name]) { const t = new THREE.TextureLoader().load(this.base + 'tex/' + name + '.jpg'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; this.texs[name] = t; } return this.texs[name]; }
   gltf(path) { return (this.cache[path] = this.cache[path] || this.loader.loadAsync(this.base + path).then((g) => { g.scene.updateMatrixWorld(true); return g; })); }
   async load(onStep) {
     const [m, f, a1, a2] = await Promise.all(['body/Superhero_Male_FullBody.gltf', 'body/Superhero_Female_FullBody.gltf', 'UAL1.glb', 'UAL2.glb'].map((p) => this.gltf(p).then((g) => (onStep && onStep(p), g))));
@@ -145,7 +147,8 @@ export class Character {
     this.body.geometry.setIndex(keep);
   }
   // put on clothing: the parts (glTF files under models/outfit/) are rebound to this skeleton, bone by bone
-  async wear(slot, files) {
+  // alt: the garments' other colourways, by material ({ MI_Ranger: 'T_Ranger_3_BaseColor' })
+  async wear(slot, files, alt = null) {
     for (const o of this.worn[slot] || []) o.parent && o.parent.remove(o);
     this.worn[slot] = []; this.covers[slot] = [];
     for (const f of files || []) {
@@ -154,6 +157,7 @@ export class Character {
         if (!o.isSkinnedMesh) return;
         const skin = /Regular|Superhero/.test(o.material.name);   // (bare arms and hands that come with a garment)
         const m = new THREE.SkinnedMesh(o.geometry, toonMat(o.material, { dye: skin ? null : this.dyes[slot], skin: skin ? this.skin : null, inflate: this.inflater(o) }));
+        if (alt && !skin && alt[o.material.name] && m.material.map) m.material.map = this.lib.tex(alt[o.material.name]);
         this.covers[slot].push(...bonesOf(o));
         m.bind(new THREE.Skeleton(o.skeleton.bones.map((b) => this.bones[b.name]), o.skeleton.boneInverses), o.bindMatrix);
         m.castShadow = true; m.frustumCulled = false; this.body.parent.add(m); this.worn[slot].push(m);

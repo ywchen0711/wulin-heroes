@@ -106,3 +106,7 @@ from NSF EIA-0196217), retargeted to the Quaternius rig with tools/mocap. The ra
 Animated models by **Quaternius** (https://quaternius.com), downloaded from Poly Pizza (https://poly.pizza), **CC0 1.0**.
 They are unmodified. Wolf, Fox, Stag, Deer, Horse, White Horse, Bull, Spider, Snake, Frog, Dragon, Ghost, Ghost Skull,
 Demon (two), Yeti and Orc.
+
+## Outfit colourways (models/tex/T_Ranger_3_BaseColor.jpg, T_Peasant_2_BaseColor.jpg)
+From **Quaternius**' Modular Character Outfits – Fantasy (Standard), https://quaternius.com, **CC0 1.0**.
+Converted from PNG to JPG at 1024×1024.

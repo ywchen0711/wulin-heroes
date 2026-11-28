@@ -1,10 +1,10 @@
 // The 108 legendary monsters (傳說魔物): each a monster body from rig/monsters.js, grown big, in the colour of its
 // element, with that element's big moves, a name of its own, a lair on the world map, and a unique only it drops.
 // Seeded: the same 108 every game.
-import { ENEMIES } from './enemies.js?v=26';
-import { UNIQUES } from './items.js?v=26';
-import { NODES } from './atlas.js?v=25';
-import { rng } from './jianghu.js?v=26';
+import { ENEMIES } from './enemies.js?v=27';
+import { UNIQUES } from './items.js?v=27';
+import { NODES } from './atlas.js?v=26';
+import { rng } from './jianghu.js?v=27';
 
 // body: [rig preset, the enemy it fights like, its titles, the lesser kind it calls up]
 const BODIES = [
