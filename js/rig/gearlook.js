@@ -8,8 +8,8 @@
 // A set's pieces share one style; the trim tells the rarity (plain, blue, gold, and shining for uniques, sets and
 // runewords). Enemies show the armour they carry (what a thief could take).
 import * as THREE from 'three';
-import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine } from './hanfu.js?v=11';
-import { wear } from './looks.js?v=39';
+import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine } from './hanfu.js?v=12';
+import { wear } from './looks.js?v=40';
 
 // by base: what it puts on, and what it is made of (cloth, silk, leather, steel, iron, black lacquer)
 export const VIS = {

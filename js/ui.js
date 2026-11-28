@@ -2,17 +2,17 @@
 // skills sheet, the shop and the smith, a person's words; tooltips, item labels on the ground, damage numbers, the
 // automap; and the screen where a new hero is made.
 import * as THREE from 'three';
-import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=36';
-import { SLOTS, POTIONS } from './data/items.js?v=37';
-import { describe, value, makeItem, potion } from './items.js?v=37';
-import { EFFECTS, EXPLAIN } from './data/effects.js?v=35';
-import { THEME_NAME } from './data/treasures.js?v=35';
-import { UNIQUES, BASES, STATS } from './data/items.js?v=37';
-import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=37';
-import { NODES, KIND_NAME, route } from './data/atlas.js?v=36';
-import { LEGENDS, legendsAt } from './data/legends.js?v=36';
-import { RUNEWORDS, SETS } from './data/loot.js?v=35';
-import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=39';
+import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=37';
+import { SLOTS, POTIONS } from './data/items.js?v=38';
+import { describe, value, makeItem, potion } from './items.js?v=38';
+import { EFFECTS, EXPLAIN } from './data/effects.js?v=36';
+import { THEME_NAME } from './data/treasures.js?v=36';
+import { UNIQUES, BASES, STATS } from './data/items.js?v=38';
+import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=38';
+import { NODES, KIND_NAME, route } from './data/atlas.js?v=37';
+import { LEGENDS, legendsAt } from './data/legends.js?v=37';
+import { RUNEWORDS, SETS } from './data/loot.js?v=36';
+import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=40';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -227,7 +227,7 @@ export class UI {
       <br><br><b>符文</b><br>點行囊裡的符文，再點有空孔的裝備就鑲進去。同一顆符文鑲在兵器與護具上效果不同。等級不夠不能鑲。
       <br><br><b>符文之語</b><br>只能用白色（普通）裝備，孔數要剛好等於符文數，依順序鑲入。所有配方都在寶物譜（G）裡。
       <br><br><b>寶物譜</b><br>G：所有傳說、套裝、符文之語的清單，可以搜尋；拿到過的會標出來。`);
-    if (tab === 'battle') P(`<b>招式與音效</b><br>拳腳與太極的動作取自真人動作捕捉。施展武學時招式名會以書法寫出，絕招鏡頭會拉近並慢動作。按 <b>M</b> 開關音效。`);
+    if (tab === 'battle') P(`<b>招式與音效</b><br>拳腳與太極的動作取自真人動作捕捉。施展武學時招式名會以書法寫出，絕招鏡頭會拉近並慢動作。按 <b>M</b> 開關全部聲音，<b>N</b> 只開關配樂。配樂是為本遊戲作的武俠曲：大地圖〈江湖行〉、城鎮〈市井〉、戰鬥〈刀光劍影〉、首領與傳說魔物〈決戰〉。`);
     if (tab === 'more') P(`<b>自動換裝</b><br>自動練功時，撿到更強的裝備會替全隊自動換上（可在自動設定裡關掉）。行囊下方的「一鍵換裝」也能隨時使用。`);
     if (tab === 'more') P(`<b>名聲與江湖榜</b><br>擊敗首領、高手、傳說魔物、到新地點都會增加名聲。江湖榜上有一百零八位高手和你競爭；打敗的高手有時會加入你的隊伍。
       <br><br><b>傳說魔物</b><br>一百零八種，各有巢穴（地圖紅點）、屬性與大招，打倒後五分鐘再現，必定掉好東西，第一次打倒必掉它的專屬傳說。

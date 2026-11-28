@@ -4,26 +4,26 @@
 // against what lives there, js/tactics.js). You lead a party of up to eight: beaten heroes may join, hirelings come
 // from taverns. This file is the game: scene, input, the party, both modes, the shop, saving.
 import * as THREE from 'three';
-import { Library } from './rig/rig.js?v=37';
-import { FX } from './fx.js?v=39';
-import { Sfx } from './sfx.js?v=23';
-import { UI } from './ui.js?v=50';
-import { Player } from './actors.js?v=45';
-import { Character } from './rig/rig.js?v=37';
-import { CLASSES, skillDef, prereq } from './data/classes.js?v=36';
-import { AFFIXES, ENEMIES } from './data/enemies.js?v=37';
-import { POTIONS, BASES, UNIQUES } from './data/items.js?v=37';
-import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=37';
-import { Auto } from './auto.js?v=48';
-import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=37';
-import { NODES, START, route } from './data/atlas.js?v=36';
-import { LEGENDS, legendsAt } from './data/legends.js?v=36';
-import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=36';
-import { sectFoes } from './data/fieldgen.js?v=36';
-import { randomLook } from './rig/looks.js?v=39';
-import { WorldMap } from './worldmap.js?v=37';
-import { Battle } from './tactics.js?v=39';
-import { newGiant, PANGU_BACK } from './data/pangu.js?v=35';
+import { Library } from './rig/rig.js?v=38';
+import { FX } from './fx.js?v=40';
+import { Sfx } from './sfx.js?v=24';
+import { UI } from './ui.js?v=51';
+import { Player } from './actors.js?v=46';
+import { Character } from './rig/rig.js?v=38';
+import { CLASSES, skillDef, prereq } from './data/classes.js?v=37';
+import { AFFIXES, ENEMIES } from './data/enemies.js?v=38';
+import { POTIONS, BASES, UNIQUES } from './data/items.js?v=38';
+import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=38';
+import { Auto } from './auto.js?v=49';
+import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=38';
+import { NODES, START, route } from './data/atlas.js?v=37';
+import { LEGENDS, legendsAt } from './data/legends.js?v=37';
+import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=37';
+import { sectFoes } from './data/fieldgen.js?v=37';
+import { randomLook } from './rig/looks.js?v=40';
+import { WorldMap } from './worldmap.js?v=38';
+import { Battle } from './tactics.js?v=40';
+import { newGiant, PANGU_BACK } from './data/pangu.js?v=36';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wlhero_save', SLOTS = 6, slotKey = (i) => 'wlhero_slot_' + i;   // (several heroes, each in a slot; SAVE: the old single save)
@@ -117,7 +117,7 @@ class Game {
     if (this.battle) { this.battle.dispose(); this.battle = null; }
     this.mode = 'world'; const P = this.leader; this.inTown = NODES[P.node].kind === 'town';
     for (const m of this.party) { m.alive = true; m.buffs = {}; m.recalc(); m.life = m.maxLife; m.mana = m.maxMana; }   // (rested between battles)
-    if (this.inTown) this.townStock(); this.map.show(true); this.ui.area(NODES[P.node].name, '大地圖'); this.save(); this.auto.worldArrive();
+    if (this.inTown) this.townStock(); this.map.show(true); this.ui.area(NODES[P.node].name, '大地圖'); this.save(); this.auto.worldArrive(); this.sfx.music(this.inTown ? 'town' : 'jianghu');
   }
   townStock() { const L = this.leader.level; this.smithStock = Array.from({ length: 10 }, () => makeItem(Math.max(1, L + 1), { rarity: Math.random() < 0.5 ? 1 : Math.random() < 0.3 ? 2 : 0 }));
     const lv = Math.max(1, NODES[this.leader.node].level - 1); this.tavern = Array.from({ length: 3 }, () => this.newcomer(Math.max(1, Math.min(lv, this.leader.level + 1)))); }
@@ -132,7 +132,7 @@ class Game {
   arrive(id) {
     const P = this.leader, N = NODES[id]; P.node = id; this.inTown = N.kind === 'town';
     if (!P.visited.includes(id)) { P.visited.push(id); this.renown(2 + Math.round(N.level / 2), null); this.news(`你來到了${N.name}`); }
-    if (this.inTown) this.townStock(); this.ui.area(N.name, '大地圖'); this.map.select(id); this.save();
+    if (this.inTown) this.townStock(); this.ui.area(N.name, '大地圖'); this.map.select(id); this.save(); this.sfx.music(this.inTown ? 'town' : 'jianghu');
   }
   worldUpdate(dt) {
     const T = this.trip;
@@ -159,6 +159,7 @@ class Game {
     const N = NODES[id]; if (N.kind === 'town') { this.say('城鎮裡不能開戰'); return; } if (id !== this.leader.node || this.mode !== 'world') return;
     this.map.show(false); this.ui.close(); $('loading').hidden = false; this.mode = 'battle';
     const foes = this.foes(id, opts); for (const f of foes) if (f.legend) this.lg.seen[ENEMIES[f.id].legend] = 1;
+    this.sfx.music(foes.some((f) => f.legend || f.giant || f.boss || f.hero != null || (ENEMIES[f.id] && ENEMIES[f.id].boss)) ? 'boss' : 'battle');   // (決戰 for the great ones)
     const B = (this.battle = new Battle(this, { giant: !!opts.giant, node: id, kind: N.kind, biome: N.biome, style: N.kind === 'cave' || N.kind === 'tomb' ? N.kind : null, level: N.level, seed: (Math.random() * 1e9) | 0, party: this.party, foes, auto: this.battleAuto || this.auto.on, speed: this.auto.on ? Math.max(2, this.battleSpeed) : this.battleSpeed })); await B.build();
     await B.setup(); $('loading').hidden = true; $('hud').hidden = true;
     this.ui.area(N.name, `${N.level} 級・${foes.length} 名敵人`); if (foes.some((f) => f.legend)) this.say('傳說魔物出現了！');
@@ -172,7 +173,7 @@ class Game {
     if (o.giant) this.giantDown(o); else if (o.legend != null) this.legendDown(o); else if (o.heroIdx != null) this.heroDown(o); else if (o.boss) this.renown(Math.round(o.level * 6), o.name); else if (o.champion) this.renown(Math.max(1, Math.round(o.level / 3)), null);
   }
   async battleDone(B) {
-    const won = B.won, loot = B.loot, P = this.leader; let gold = 0; const got = [], sold = [];
+    const won = B.won, loot = B.loot, P = this.leader; let gold = 0; const got = [], sold = []; this.sfx.sting(won);
     const luck = 1 + Math.max(0, ...this.party.map((m) => m.t.goldPct || 0)) / 100;
     // (what was stolen is kept, win or lose)
     for (const d of loot) { if (!won && !d.stolen) continue; if (d.gold) { gold += Math.round(d.gold * luck); continue; } const it = d.item;
@@ -267,7 +268,8 @@ class Game {
     else if (k === 'Enter') this.enterNode();
     else if (k === 'L') this.ui.toggle('saves', 'R');
     else if (k === 'H' || k === '?') this.ui.toggle('help', 'R');
-    else if (k === 'M') this.say(this.sfx.toggle() ? '音效：開' : '音效：關');
+    else if (k === 'M') this.say(this.sfx.toggle() ? '聲音：開' : '聲音：關');
+    else if (k === 'N') this.say(this.sfx.toggleMusic() ? '配樂：開' : '配樂：關');
     else if (k === 'G') this.ui.toggle('codex', 'R');
     else if (k === 'Escape' || k === ' ') this.ui.close();
   }

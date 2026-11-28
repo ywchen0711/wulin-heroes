@@ -4,17 +4,17 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { noise2, rng } from './world.js?v=44';
+import { noise2, rng } from './world.js?v=45';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIOMES } from './data/gen.js?v=36';
-import { skillDef } from './data/classes.js?v=36';
-import { ENEMIES } from './data/enemies.js?v=37';
-import { POTIONS, BASES } from './data/items.js?v=37';
-import { makeItem, totals } from './items.js?v=37';
-import { makeEnemy, makeAlly } from './actors.js?v=45';
-import { dressGear } from './rig/gearlook.js?v=6';
-import { WEAPONS, weaponDef, weaponStyle } from './rig/weapons.js?v=38';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=40';
+import { BIOMES } from './data/gen.js?v=37';
+import { skillDef } from './data/classes.js?v=37';
+import { ENEMIES } from './data/enemies.js?v=38';
+import { POTIONS, BASES } from './data/items.js?v=38';
+import { makeItem, totals } from './items.js?v=38';
+import { makeEnemy, makeAlly } from './actors.js?v=46';
+import { dressGear } from './rig/gearlook.js?v=7';
+import { WEAPONS, weaponDef, weaponStyle } from './rig/weapons.js?v=39';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=41';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];

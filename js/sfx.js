@@ -1,52 +1,69 @@
-// 音效: every sound is made on the spot with WebAudio (no sound files): the swish of a blade, the thud of a fist, steel on
-// steel, darts whistling, a war drum for the greatest skills, a chime for healing. M turns it off and on (remembered).
+// 音效與配樂. Sounds are recordings (Kenney's CC0 packs: blades cutting, steel ringing, blows landing, cloth, bodies
+// falling, a bell, coins) and a few rendered with the music's own instruments (blade whooshes, the war drum, the gong,
+// a guzheng chime) - several takes of each, played a little higher or lower each time so no two blows sound the same.
+// The music: wuxia pieces composed for the game (tools/audio/music.py) - 江湖行 on the map, 市井 in towns, 刀光劍影 in
+// battle, 決戰 against bosses, legends and the giant - crossfading from one to the next, and short stings for a win or
+// a loss. M turns all sound off and on, N the music alone (both remembered).
+const SOUNDS = { swish: ['swish1', 'swish2', 'swish3'], swishHeavy: ['swishHeavy'], swishFist: ['swishFist'], cut: ['cut1', 'cut2'], clash: ['clash1', 'clash2'], clashBig: ['clash3'],
+  punch: ['punch1', 'punch2', 'punch3'], punchBig: ['punch4'], fall: ['fall1', 'fall2'], miss: ['cloth1', 'cloth2'], wardrum: ['wardrum'], gong: ['gong'], chime: ['chime'], shimmer: ['shimmer'],
+  coins: ['coins'], draw: ['draw'], wood: ['wood'], bell: ['bell'], win: ['../music/win'], lose: ['../music/lose'] };
+const TRACKS = { jianghu: 'jianghu', town: 'town', battle: 'battle', boss: 'boss' };
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+
 export class Sfx {
   constructor() {
-    this.on = (() => { try { return localStorage.getItem('wlhero_mute') !== '1'; } catch { return true; } })();
-    this.ctx = null; this.last = {};
+    this.on = store('wlhero_mute') !== '1'; this.musicOn = store('wlhero_music') !== '0'; this.ctx = null; this.last = {}; this.bufs = {}; this.want = null; this.cur = null;
     const wake = () => this.wake(); addEventListener('pointerdown', wake); addEventListener('keydown', wake);   // (a browser lets sound start only after a click or a key)
   }
   wake() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
-    try {
-      const C = window.AudioContext || window.webkitAudioContext; const c = (this.ctx = new C());
-      const comp = c.createDynamicsCompressor(); comp.connect(c.destination); this.out = c.createGain(); this.out.gain.value = 0.55; this.out.connect(comp);
-      const n = c.sampleRate, b = (this.noiseBuf = c.createBuffer(1, n, n)), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    } catch { this.ctx = null; }
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); if (this.want && !this.cur) this.music(this.want); return; }
+    try { const C = window.AudioContext || window.webkitAudioContext; const c = (this.ctx = new C()); const comp = c.createDynamicsCompressor(); comp.connect(c.destination); this.out = c.createGain(); this.out.gain.value = 0.8; this.out.connect(comp); }
+    catch { this.ctx = null; return; }
+    for (const list of Object.values(SOUNDS)) for (const f of list) this.load(f);
+    if (this.want) this.music(this.want);
   }
-  toggle() { this.on = !this.on; try { localStorage.setItem('wlhero_mute', this.on ? '0' : '1'); } catch { /* private window */ } return this.on; }
+  load(f) { if (this.bufs[f] !== undefined) return; this.bufs[f] = null;
+    fetch('assets/sfx/' + f + '.mp3').then((r) => r.arrayBuffer()).then((a) => this.ctx.decodeAudioData(a)).then((b) => { this.bufs[f] = b; }).catch(() => {}); }
+  toggle() { this.on = !this.on; store('wlhero_mute', this.on ? '0' : '1'); this.applyMusic(); return this.on; }
+  toggleMusic() { this.musicOn = !this.musicOn; store('wlhero_music', this.musicOn ? '1' : '0'); this.applyMusic(); return this.musicOn; }
   ok(tag, gap = 0.03) { if (!this.on || !this.ctx || this.ctx.state !== 'running') return false; const t = this.ctx.currentTime; if (tag && t - (this.last[tag] || -1) < gap) return false; if (tag) this.last[tag] = t; return true; }
-  env(g, t, vol, attack, dur) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
-  // filtered noise, its filter swept from f0 to f1
-  noise(dur, { type = 'bandpass', f0 = 1000, f1 = f0, q = 1, vol = 0.4, attack = 0.005, at = 0 } = {}) {
-    const c = this.ctx, t = c.currentTime + at, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    s.buffer = this.noiseBuf; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    this.env(g, t, vol, attack, dur); s.connect(f); f.connect(g); g.connect(this.out); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+  // one take of a sound, a little higher or lower, at a volume, panned
+  play(name, { vol = 1, rate = 1, vary = 0.08, at = 0, pan = 0 } = {}) {
+    const list = SOUNDS[name]; if (!list || !this.ctx) return; const b = this.bufs[list[Math.floor(Math.random() * list.length)]]; if (!b) return;
+    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary); g.gain.value = vol;
+    let node = g; if (c.createStereoPanner && pan) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); node = p; } node.connect(this.out); s.connect(g); s.start(c.currentTime + at);
   }
-  tone(freq, dur, { type = 'sine', f1 = freq, vol = 0.3, attack = 0.004, at = 0 } = {}) {
-    const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); this.env(g, t, vol, attack, dur); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + dur + 0.05);
-  }
-  // a blow cutting the air: a blade's is high and quick, a spear's or a sabre's heavier, a fist's short and low
+  // a blow cutting the air: a blade's whoosh, a heavier one for sabres and spears, a short one for fists; darts whistle
   swish(kind = 'none') {
     if (!this.ok('swish', 0.06)) return;
-    if (kind === 'anqi') { this.tone(1700, 0.14, { f1: 2900, vol: 0.06, type: 'triangle' }); this.noise(0.12, { f0: 4000, f1: 6000, q: 4, vol: 0.08 }); return; }
+    if (kind === 'anqi') return this.play('swish', { vol: 0.35, rate: 1.7 });
     const heavy = kind === 'dao' || kind === 'qiang' || kind === 'daopai', fist = kind === 'none' || kind === 'fist' || kind === 'beast';
-    if (fist) this.noise(0.12, { f0: 350, f1: 1100, q: 1.2, vol: 0.18, attack: 0.02 });
-    else this.noise(heavy ? 0.26 : 0.18, { f0: heavy ? 500 : 900, f1: heavy ? 2200 : 4200, q: 2.5, vol: 0.28, attack: 0.03 });
+    this.play(fist ? 'swishFist' : heavy ? 'swishHeavy' : 'swish', { vol: fist ? 0.5 : 0.6 });
   }
-  // a blow landing: a dull thud for fists and claws, a cut for blades; a crit rings out (steel) or cracks (bone)
+  // a blow landing: a blade cuts, a fist or a claw thuds; a crit rings steel or lands heavy
   hit(kind = 'none', crit = false) {
     if (!this.ok('hit')) return;
     const blade = ['jian', 'dao', 'daopai', 'qiang', 'shan', 'anqi'].includes(kind);
-    this.tone(blade ? 120 : 95, crit ? 0.24 : 0.16, { f1: 45, vol: crit ? 0.5 : 0.35 }); this.noise(0.09, { type: 'lowpass', f0: blade ? 3000 : 900, f1: 300, vol: crit ? 0.4 : 0.28 });
-    if (blade) this.noise(0.07, { type: 'highpass', f0: 3500, f1: 2000, vol: 0.12 });
-    if (crit) blade ? this.clang(0.16) : this.noise(0.05, { type: 'bandpass', f0: 1800, f1: 900, q: 3, vol: 0.3, at: 0.01 });
+    if (blade) { this.play('cut', { vol: 0.7 }); this.play('punch', { vol: 0.35, rate: 0.8 }); if (crit) this.play('clashBig', { vol: 0.6 }); }
+    else { this.play(crit ? 'punchBig' : 'punch', { vol: crit ? 0.95 : 0.75, rate: kind === 'beast' ? 0.8 : 1 }); }
   }
-  clang(vol = 0.2) { if (!this.on || !this.ctx) return; for (const [f, d] of [[1240, 0.55], [1870, 0.42], [2650, 0.33], [3790, 0.22]]) this.tone(f, d, { type: 'triangle', vol: vol * (0.5 + Math.random() * 0.5), attack: 0.002 }); }
-  miss() { if (this.ok('miss', 0.08)) this.noise(0.22, { f0: 600, f1: 2400, q: 0.8, vol: 0.12, attack: 0.04 }); }
-  // the war drum before a 絕招: two strokes, the second the heavier
-  drum() { if (!this.ok('drum', 0.4)) return; for (const [at, v] of [[0, 0.5], [0.2, 0.8]]) { this.tone(150, 0.6, { f1: 52, vol: v, at, attack: 0.003 }); this.noise(0.25, { type: 'lowpass', f0: 700, f1: 120, vol: v * 0.5, at }); } }
-  chime(low = false) { if (!this.ok('chime', 0.3)) return; const b = low ? 523 : 784; [1, 1.5, 2].forEach((m, i) => this.tone(b * m, 0.9, { vol: 0.09, at: i * 0.09, attack: 0.01 })); }
-  fall() { if (this.ok('fall', 0.1)) { this.tone(80, 0.4, { f1: 38, vol: 0.4 }); this.noise(0.3, { type: 'lowpass', f0: 500, f1: 80, vol: 0.25, at: 0.05 }); } }
+  clang() { if (this.ok('clang', 0.05)) this.play('clash', { vol: 0.55 }); }
+  miss() { if (this.ok('miss', 0.08)) this.play('miss', { vol: 0.6, rate: 1.3 }); }
+  drum() { if (this.ok('drum', 0.4)) { this.play('wardrum', { vol: 0.9, vary: 0.02 }); this.play('gong', { vol: 0.35, at: 0.25, vary: 0 }); } }
+  chime(low = false) { if (this.ok('chime', 0.3)) this.play(low ? 'shimmer' : 'chime', { vol: 0.5, rate: low ? 0.8 : 1, vary: 0.02 }); }
+  fall() { if (this.ok('fall', 0.1)) this.play('fall', { vol: 0.8 }); }
+  coins() { if (this.ok('coins', 0.2)) this.play('coins', { vol: 0.5 }); }
+  // ---------------------------------------------------------------- music
+  music(name) {
+    this.want = name; if (!this.ctx) return; if (this.cur && this.cur.name === name) return;
+    const a = new Audio('assets/music/' + TRACKS[name] + '.mp3'); a.loop = true; a.volume = 0; a.name = name;
+    const old = this.cur; this.cur = a; this.fade(old, 0, 1.4, () => old && old.pause());
+    if (this.on && this.musicOn) { a.play().catch(() => {}); this.fade(a, this.level(name), 1.6); }
+  }
+  level(name) { return name === 'battle' || name === 'boss' ? 0.42 : 0.36; }
+  fade(a, to, secs, done) { if (!a) { done && done(); return; } const from = a.volume, t0 = performance.now(); clearInterval(a._f);
+    a._f = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (secs * 1000)); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(a._f); done && done(); } }, 50); }
+  applyMusic() { const a = this.cur; if (!a) return; if (this.on && this.musicOn) { a.play().catch(() => {}); this.fade(a, this.level(a.name), 0.8); } else this.fade(a, 0, 0.5, () => a.pause()); }
+  // a win or a loss: the music dips while the sting plays
+  sting(won) { if (!this.ok('sting', 1)) return; const a = this.cur; if (a && this.musicOn) { this.fade(a, 0.08, 0.3); setTimeout(() => this.applyMusic(), 4500); } this.play(won ? 'win' : 'lose', { vol: 0.8, vary: 0 }); }
 }

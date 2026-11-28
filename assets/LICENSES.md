@@ -110,3 +110,12 @@ Demon (two), Yeti and Orc.
 ## Outfit colourways (models/tex/T_Ranger_3_BaseColor.jpg, T_Peasant_2_BaseColor.jpg)
 From **Quaternius**' Modular Character Outfits – Fantasy (Standard), https://quaternius.com, **CC0 1.0**.
 Converted from PNG to JPG at 1024×1024.
+
+## Sound effects (assets/sfx/)
+From **Kenney**'s RPG Audio and Impact Sounds packs (https://kenney.nl), **CC0 1.0**, converted to mono MP3: cut1-2
+(knifeSlice), clash1-3 (impactMetal), punch1-4 (impactPunch), fall1-2 (impactSoft), cloth1-2, coins, draw, wood, bell.
+The whooshes (swish*), the war drum, the gong, the chime and the shimmer are rendered by tools/audio/sfxsyn.py (original).
+
+## Music (assets/music/)
+Composed for this game and rendered by tools/audio/music.py (original, no samples): 江湖行 (jianghu), 刀光劍影 (battle),
+決戰 (boss), 市井 (town), and the win and lose stings.

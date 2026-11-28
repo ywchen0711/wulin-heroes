@@ -199,3 +199,10 @@ lamellar with a chest mirror, war skirts, helmets with a red plume, iron bamboo 
 shoulder plates, bracers, wide sleeves, capes, jade pendants. Each piece has its own colours (a unique's or a set's
 from its dye), and its trim shows its rarity: plain, blue, gold, and shining for uniques, sets and runewords. New bases:
 長衫, 道袍, 錦袍, 頭巾, 幞頭, 鐵盔, 束髮金冠, 披風, 廣袖. Enemies show the armour they carry.
+
+## Sound and music
+Battle sounds are recordings (Kenney's CC0 packs: blades, steel, blows, cloth, falls) plus whooshes, a war drum, a gong
+and a guzheng chime rendered for the game; several takes of each, pitched a little differently every time. The music
+was composed for the game and rendered offline with modelled Chinese instruments (tools/audio/music.py): 江湖行 on the
+map, 市井 in towns, 刀光劍影 in battle, 決戰 against bosses and legends, and stings for a win or a loss. M toggles all
+sound, N the music.
