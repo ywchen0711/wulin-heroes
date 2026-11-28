@@ -1,8 +1,8 @@
 // 寶物譜: a hundred more uniques, fifty more sets and a hundred more runewords, made from a seed so they are the same
 // every game. Each draws its affixes from a theme (blood, frost, thunder, poison, the thief, the iron wall...), so a
 // piece reads as one thing; the strong ones need a higher level. Added to the lists in items.js and loot.js.
-import { BASES, UNIQUES } from './items.js?v=30';
-import { SETS, RUNEWORDS, RUNES } from './loot.js?v=28';
+import { BASES, UNIQUES } from './items.js?v=32';
+import { SETS, RUNEWORDS, RUNES } from './loot.js?v=30';
 
 const rng = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const R = rng(80808), pick = (a) => a[Math.floor(R() * a.length)], ri = (a, b) => a + Math.floor(R() * (b - a + 1));

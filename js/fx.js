@@ -1,7 +1,7 @@
 // Effects: projectiles' looks (a crescent of sword-qi, a dart, a gust from a fan), rings and arcs where a skill lands,
 // dust trails, smoke, sparks where a blow strikes, rings under champions' feet. Each lives a set time and fades.
 import * as THREE from 'three';
-import { build } from './rig/weapons.js?v=31';
+import { build } from './rig/weapons.js?v=33';
 
 const add = (scene, o) => { scene.add(o); return o; };
 export class FX {
@@ -83,7 +83,7 @@ export class FX {
   fall(x, z, kind, color, size = 1) {
     let o;
     if (kind === 'sword' || kind === 'saber') { o = new THREE.Group(); const w = kind === 'sword' ? build.jian() : build.dao(); w.rotation.x = Math.PI; w.scale.setScalar(1.6); o.add(w);
-      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.09, 2.6, 6, 1, true), this.glow(color, 0.45)); st.position.y = 2.2; o.add(st); }
+      }
     else if (kind === 'needle' || kind === 'blade') { o = new THREE.Mesh(new THREE.ConeGeometry(kind === 'needle' ? 0.04 : kind === 'blade' ? 0.6 : 0.12, kind === 'needle' ? 0.8 : kind === 'blade' ? 3.4 : 1.6, 4), this.glow(color)); o.rotation.x = Math.PI; }
     else if (kind === 'palm') { o = this.bolt('palm', color); o.rotation.x = -Math.PI / 2; o.scale.setScalar(size * 2.4); }
     else if (kind === 'cloud') { this.dust(x, z, color, 5, 1.1); return; }
@@ -99,21 +99,75 @@ export class FX {
   missile(kind, color, big = false) {
     const g = new THREE.Group(), add = (o) => (g.add(o), o);
     if (kind === 'sword' || kind === 'saber') { const w = add(kind === 'sword' ? build.jian() : build.dao()); w.rotation.x = Math.PI / 2; w.position.z = -0.4; w.scale.setScalar(big ? 1.5 : 1.25);
-      const st = add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.01, 2.2, 6, 1, true), this.glow(big ? 0xffe6a0 : 0xd8e8ff, 0.5))); st.rotation.x = Math.PI / 2; st.position.z = -1.6; g.userData.kind = 'sword'; }
+      const st = add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.01, 0.7, 6, 1, true), this.glow(big ? 0xffe6a0 : 0xd8e8ff, 0.3))); st.rotation.x = Math.PI / 2; st.position.z = -0.9; g.userData.kind = 'sword'; }
     else if (kind === 'dart') { const d = add(build.dart()); d.rotation.x = Math.PI / 2; d.scale.setScalar(1.3); const st = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.005, 1.1, 5, 1, true), this.glow(0xffffff, 0.4))); st.rotation.x = Math.PI / 2; st.position.z = -0.7; g.userData.spin = d; }
     else if (kind === 'qi') { const core = add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), this.glow(0xffffff, 0.9))); const halo = add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), this.glow(color, 0.45)));
       const p = add(this.bolt('palm', color)); p.scale.setScalar(big ? 1.8 : 1.2); g.userData.grow = [core, halo, p]; g.userData.ripple = color; }
     else if (kind === 'crescent') { const m = add(new THREE.Mesh(new THREE.TorusGeometry(big ? 1.1 : 0.8, 0.08, 4, 20, Math.PI), this.glow(0xeef4ff, 0.8))); m.rotation.z = Math.PI / 2; m.rotation.y = Math.PI / 2;
       const m2 = add(new THREE.Mesh(new THREE.TorusGeometry(big ? 1.0 : 0.72, 0.16, 4, 20, Math.PI), new THREE.MeshBasicMaterial({ color: 0x0e1018, transparent: true, opacity: 0.55, depthWrite: false }))); m2.rotation.copy(m.rotation); }
     else if (kind === 'wind') { const m = add(new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.07, 5, 16, Math.PI * 1.4), this.glow(color, 0.75))); m.rotation.x = Math.PI / 2; g.userData.spin = m; }
+    else if (kind === 'fire') { add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), this.glow(0xfff0c0, 0.95))); add(new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), this.glow(color, 0.5))); g.userData.smoke = color; }
     else { add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), this.glow(color))); add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), this.glow(color, 0.35))); }
     return g;
   }
   // its flight, k from 0 to 1 (spin, growth, ripples left behind)
   fly(o, k, dt = 0.016) { const u = o.userData;
     if (u.spin) u.spin.rotation.z += 0.9;
+    if (u.smoke && Math.random() < 0.7) this.puff(o.position.x, o.position.y, o.position.z, Math.random() < 0.5 ? u.smoke : 0x40342c, 0.35);
     if (u.grow) { const s = 0.6 + k * 0.9; u.grow.forEach((m) => m.scale.setScalar(s * (m.userData.base || (m.userData.base = m.scale.x)))); }
     if (u.ripple && (u.rt = (u.rt || 0) + dt) > 0.05) { u.rt = 0; const r = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.45, 28), this.glow(u.ripple, 0.6)); r.position.copy(o.position); r.quaternion.copy(o.quaternion); this.spawn(r, 0.35, (m, q) => { m.scale.setScalar(1 + q * 2.2); m.material.opacity = 0.6 * (1 - q); }); }
+  }
+  // a puff of smoke or flame in the air, swelling and rising as it fades
+  puff(x, y, z, color, size = 0.4, life = 0.55) { const m = new THREE.Mesh(new THREE.SphereGeometry(size, 7, 5), this.glow(color, 0.55)); m.position.set(x, y, z);
+    return this.spawn(m, life, (o, k) => { o.scale.setScalar(1 + k * 1.4); o.position.y += 0.012; o.material.opacity = 0.55 * (1 - k); }); }
+  // a meteor of fire coming down at a slant, smoking, and the crater's flash
+  meteor(x, z, color = 0xff6020, big = false) {
+    const g = new THREE.Group(), a = Math.random() * Math.PI * 2, s = new THREE.Vector3(x + Math.cos(a) * 4, 7.5, z + Math.sin(a) * 4), e = new THREE.Vector3(x, 0.3, z);
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(big ? 0.45 : 0.3, 10, 8), this.glow(0xfff0c0, 0.95)), new THREE.Mesh(new THREE.SphereGeometry(big ? 0.8 : 0.55, 10, 8), this.glow(color, 0.5)));
+    this.spawn(g, 0.42, (o, k) => { o.position.lerpVectors(s, e, Math.min(1, k * 1.15)); if (Math.random() < 0.8) this.puff(o.position.x, o.position.y, o.position.z, Math.random() < 0.5 ? color : 0x3a302a, 0.3); });
+    setTimeout(() => { this.ring(x, z, big ? 3 : 2, color, 0.5); this.spark(x, 0.4, z, 0xffe0a0); this.dust(x, z, 0x4a3a30, big ? 10 : 6, 0.7); for (let i = 0; i < 5; i++) this.puff(x + (Math.random() - 0.5), 0.5 + Math.random() * 0.6, z + (Math.random() - 0.5), color, 0.45, 0.7); }, 360);
+  }
+  // spikes bursting from the ground (ice, stone), a ring of them or a cluster, then sinking back
+  spikes(x, z, color = 0xc8ecff, { n = 7, r = 1.0, h = 1.2 } = {}) {
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + Math.random() * 0.5, d = r * (0.4 + Math.random() * 0.7), hh = h * (0.6 + Math.random() * 0.7);
+      const m = new THREE.Mesh(new THREE.ConeGeometry(0.24 + Math.random() * 0.16, hh, 5), new THREE.MeshLambertMaterial({ color, transparent: true, emissive: color, emissiveIntensity: 0.25 }));
+      m.rotation.set((Math.random() - 0.5) * 0.6, 0, (Math.random() - 0.5) * 0.6); m.castShadow = true; const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+      this.spawn(m, 1.0, (o, k) => { const up = Math.min(1, k * 7), down = k > 0.7 ? (k - 0.7) / 0.3 : 0; o.position.set(px, -hh / 2 + hh * up * (1 - down) * 0.95, pz); o.material.opacity = 1 - down; }); }
+    this.dust(x, z, 0xd8d0c0, 6, 0.6);
+  }
+  // pillars of flame round a spot, flickering up and dying down
+  flames(x, z, color = 0xff6020, { n = 8, r = 1.6 } = {}) {
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, m = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.8, 7, 1, true), this.glow(i % 2 ? color : 0xffc040, 0.7));
+      this.spawn(m, 0.8, (o, k) => { const s = Math.sin(Math.min(1, k * 1.3) * Math.PI) * (0.85 + Math.random() * 0.3); o.scale.set(s, Math.max(0.01, s), s); o.position.set(px, 0.9 * s, pz); o.material.opacity = 0.7 * (1 - k * 0.6); });
+      if (i % 2 === 0) setTimeout(() => this.puff(px, 1.4, pz, 0x3a302a, 0.35, 0.8), 200); }
+  }
+  // a whirlwind: rings spinning up round a column
+  tornado(x, z, color = 0xe8f0e0, h = 3) {
+    for (let i = 0; i < 7; i++) { const t = i / 6, m = new THREE.Mesh(new THREE.TorusGeometry(0.35 + t * 0.9, 0.05, 4, 22, Math.PI * 1.5), this.glow(color, 0.55)); m.rotation.x = Math.PI / 2;
+      this.spawn(m, 1.0, (o, k) => { o.position.set(x, 0.2 + t * h * (0.6 + k * 0.4), z); o.rotation.z += 0.35 + t * 0.1; o.scale.setScalar(0.6 + k * 0.6); o.material.opacity = 0.55 * Math.sin(Math.min(1, k * 1.2) * Math.PI); }); }
+    this.dust(x, z, 0xd8c8a0, 8, 0.8);
+  }
+  // a mist (poison, smoke) creeping low over the ground
+  cloud(x, z, color = 0x70d050, r = 1.6) {
+    for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, d = Math.random() * r, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, s = 0.5 + Math.random() * 0.5;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(s, 8, 6), this.glow(i % 3 ? color : 0x2a3a20, 0.4)); m.scale.y = 0.55;
+      this.spawn(m, 1.6 + Math.random() * 0.6, (o, k) => { o.position.set(px + Math.cos(a) * k * 0.6, 0.35 + k * 0.25, pz + Math.sin(a) * k * 0.6); o.scale.set(1 + k, 0.55 + k * 0.4, 1 + k); o.material.opacity = 0.4 * Math.sin(Math.min(1, k * 1.4) * Math.PI); }); }
+  }
+  // one great blade of qi cleaving down, and the ground split along it
+  cleave(x, z, face, color = 0xeef4ff) {
+    const g = new THREE.Group(), m = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.3, 4, 24, Math.PI * 0.7), this.glow(color, 0.95)); g.add(m); g.position.set(x, 0.2, z); const inkB = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.42, 4, 24, Math.PI * 0.7), new THREE.MeshBasicMaterial({ color: 0x0e1018, transparent: true, opacity: 0.5, depthWrite: false })); m.add(inkB); g.rotation.y = face + Math.PI / 2;
+    this.spawn(g, 0.32, (o, k) => { m.rotation.z = Math.PI * 0.35 - k * Math.PI * 0.9; m.material.opacity = 0.85 * (1 - k * 0.5); });
+    setTimeout(() => { this.ink(x - Math.sin(face) * 1.6, z - Math.cos(face) * 1.6, face, { r: 0, w: 0.5, angle: 0, len: 3.4, y: 0.06, life: 1.4, big: true }); this.dust(x, z, 0x8a7a60, 12, 0.8); this.spark(x, 0.3, z, 0xffffff); }, 230);
+  }
+  // swords gathering in a ring in the air over a spot, turning, then plunging one after another (a sword formation)
+  swordRing(x, z, color = 0xd8e8ff, n = 8, spots = null) {
+    const ring = new THREE.Group(); ring.position.set(x, 3.4, z); this.scene.add(ring); const sw = [];
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, s = build.jian(); s.rotation.x = Math.PI; s.scale.setScalar(1.3); const h = new THREE.Group(); h.add(s); h.position.set(Math.cos(a) * 1.5, 0, Math.sin(a) * 1.5); ring.add(h); sw.push(h); }
+    this.spawn(new THREE.Group(), 0.5, (o, k) => { ring.rotation.y += 0.08; ring.scale.setScalar(Math.min(1, k * 3)); });
+    sw.forEach((h, i) => setTimeout(() => { const w = new THREE.Vector3(); h.getWorldPosition(w); ring.remove(h); this.scene.add(h); h.position.copy(w); const tgt = spots && spots[i % spots.length] || { x: x + (Math.random() - 0.5) * 2.4, z: z + (Math.random() - 0.5) * 2.4 };
+      this.spawn(h, 0.5, (o, k) => { const q = Math.min(1, k * 3.2); o.position.set(w.x + (tgt.x - w.x) * q, w.y + (0.15 - w.y) * q * q, w.z + (tgt.z - w.z) * q); if (k > 0.75) o.scale.setScalar(Math.max(0.01, (1 - k) * 4)); });
+      setTimeout(() => { this.spark(tgt.x, 0.3, tgt.z, color); this.dust(tgt.x, tgt.z, 0xc8b090, 3, 0.4); }, 160); }, 520 + i * 70));
+    setTimeout(() => this.scene.remove(ring), 520 + n * 70 + 100);
   }
   // where it lands: sparks, a shock ring standing up, dust for qi
   impact(x, y, z, kind, color, big = false) {
