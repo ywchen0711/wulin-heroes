@@ -4,25 +4,25 @@
 // against what lives there, js/tactics.js). You lead a party of up to eight: beaten heroes may join, hirelings come
 // from taverns. This file is the game: scene, input, the party, both modes, the shop, saving.
 import * as THREE from 'three';
-import { Library } from './rig/rig.js?v=4';
-import { FX } from './fx.js?v=6';
-import { UI } from './ui.js?v=17';
-import { Player } from './actors.js?v=12';
-import { Character } from './rig/rig.js?v=4';
-import { CLASSES, skillDef, prereq } from './data/classes.js?v=3';
-import { AFFIXES, ENEMIES } from './data/enemies.js?v=4';
-import { POTIONS, BASES, UNIQUES } from './data/items.js?v=4';
-import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=4';
-import { Auto } from './auto.js?v=15';
-import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=4';
-import { NODES, START, route } from './data/atlas.js?v=3';
-import { LEGENDS, legendsAt } from './data/legends.js?v=3';
-import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=3';
-import { sectFoes } from './data/fieldgen.js?v=3';
-import { randomLook } from './rig/looks.js?v=6';
-import { WorldMap } from './worldmap.js?v=4';
-import { Battle } from './tactics.js?v=6';
-import { newGiant, PANGU_BACK } from './data/pangu.js?v=2';
+import { Library } from './rig/rig.js?v=6';
+import { FX } from './fx.js?v=8';
+import { UI } from './ui.js?v=19';
+import { Player } from './actors.js?v=14';
+import { Character } from './rig/rig.js?v=6';
+import { CLASSES, skillDef, prereq } from './data/classes.js?v=5';
+import { AFFIXES, ENEMIES } from './data/enemies.js?v=6';
+import { POTIONS, BASES, UNIQUES } from './data/items.js?v=6';
+import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=6';
+import { Auto } from './auto.js?v=17';
+import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=6';
+import { NODES, START, route } from './data/atlas.js?v=5';
+import { LEGENDS, legendsAt } from './data/legends.js?v=5';
+import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=5';
+import { sectFoes } from './data/fieldgen.js?v=5';
+import { randomLook } from './rig/looks.js?v=8';
+import { WorldMap } from './worldmap.js?v=6';
+import { Battle } from './tactics.js?v=8';
+import { newGiant, PANGU_BACK } from './data/pangu.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wlhero_save', SLOTS = 6, slotKey = (i) => 'wlhero_slot_' + i;   // (several heroes, each in a slot; SAVE: the old single save)
@@ -84,7 +84,9 @@ class Game {
     if (this.party.length >= PARTY_MAX) { this.say('隊伍已滿（八人）'); return null; }
     const P = await this.member(s); this.party.push(P); this.news(`${P.name}（${P.C.name}）${why || '加入了隊伍'}`); this.ui.render(); this.save(); return P;
   }
-  leave(P) { if (P === this.leader) return; for (const s of Object.keys(P.equip)) if (P.equip[s]) { const i = this.leader.inv.indexOf(null); if (i >= 0) this.leader.inv[i] = P.equip[s]; } this.party = this.party.filter((x) => x !== P); if (this.player === P) this.player = this.leader; this.say(`${P.name} 離開了隊伍`); this.ui.render(); this.save(); }
+  // a hero who left the party (or could not join it) is back in the 江湖, a rival again
+  unjoin(i) { if (i == null) return; const st = this.jh.heroes[i]; if (!st) return; st.joined = false; st.down = Date.now() + 8 * 60000; st.node = this.leader.node; }
+  leave(P) { if (P === this.leader) return; this.unjoin(P.hero); for (const s of Object.keys(P.equip)) if (P.equip[s]) { const i = this.leader.inv.indexOf(null); if (i >= 0) this.leader.inv[i] = P.equip[s]; } this.party = this.party.filter((x) => x !== P); if (this.player === P) this.player = this.leader; this.say(`${P.name} 離開了隊伍`); this.ui.render(); this.save(); }
   select(P) { this.player = P; this.ui.buildSkills(); this.ui.render(); }
   // ---------------------------------------------------------------- a hero into the world
   async start(s) {
@@ -184,7 +186,7 @@ class Game {
       : [B.fled ? '<h3>撤退</h3>' : '<h3 class="red">全軍覆沒</h3>', B.fled ? '<p>你們退回了大地圖。</p>' : '<p>你們被抬回了最近的城鎮，銀兩少了一成。</p>'];
     if (this.recruitOffer) rows.push(`<p class="cg">${this.recruitOffer.name} 願意追隨你！</p>`);
     await this.ui.result(rows.join(''), this.auto.on ? 1500 : 0);
-    if (this.recruitOffer) { const s = this.recruitOffer; this.recruitOffer = null; await this.join(s, '敗而心服，加入了隊伍'); }
+    if (this.recruitOffer) { const s = this.recruitOffer; this.recruitOffer = null; if (!(await this.join(s, '敗而心服，加入了隊伍'))) this.unjoin(s.hero); }
     $('hud').hidden = false;
     if (!won && !B.fled && !gf) { let best = START, bd = 1e9; for (const id of P.visited) if (NODES[id].kind === 'town') { const r = route(P.node, id); if (r && r.length < bd) { bd = r.length; best = id; } } P.node = best; this.auto.need = true; }
     this.enterWorld();
@@ -195,7 +197,7 @@ class Game {
     if (what) this.news(`你擊敗了${what}，名聲 +${n}`);
     if (title(P.rep) !== before) this.say(`江湖稱號：${title(P.rep)}`);
   }
-  rank() { const r = this.leader.rep; return 1 + this.jh.heroes.filter((h) => h.rep > r).length; }
+  rank() { const r = this.leader.rep; return 1 + this.jh.heroes.filter((h) => !h.joined && h.rep > r).length; }   // (heroes in your party are not rivals)
   news(t) { this.jh && (this.jh.log.unshift(t), (this.jh.log.length = Math.min(this.jh.log.length, 40))); this.ui.news(t); }
   heroDown(o) {
     const h = HEROES.find((x) => x.i === o.heroIdx), st = this.jh.heroes[o.heroIdx], gain = Math.max(20, Math.round(st.rep * 0.12));
@@ -219,10 +221,10 @@ class Game {
   }
   jianghuTick() {
     const H = this.jh.heroes, now = Date.now();
-    for (let k = 0; k < 6; k++) { const i = Math.floor(Math.random() * H.length), st = H[i]; if (st.down > now) continue; st.rep += Math.round(st.lv * (0.3 + Math.random()) * 1.5); if (Math.random() < 0.02) st.lv++;
+    for (let k = 0; k < 6; k++) { const i = Math.floor(Math.random() * H.length), st = H[i]; if (st.down > now || st.joined) continue; st.rep += Math.round(st.lv * (0.3 + Math.random()) * 1.5); if (Math.random() < 0.02) st.lv++;
       if (Math.random() < 0.5) { const ls = NODES[st.node].links.filter((n) => NODES[n].kind !== 'town'); if (ls.length) st.node = ls[Math.floor(Math.random() * ls.length)]; } }
     if (Math.random() < 0.3) {
-      const top = HEROES.filter((h) => H[h.i].down < now).sort((a, b) => H[b.i].rep - H[a.i].rep).slice(0, 40), h = top[Math.floor(Math.random() * top.length)]; if (!h) return;
+      const top = HEROES.filter((h) => H[h.i].down < now && !H[h.i].joined).sort((a, b) => H[b.i].rep - H[a.i].rep).slice(0, 40), h = top[Math.floor(Math.random() * top.length)]; if (!h) return;
       const N = NODES[H[h.i].node], gain = Math.round(H[h.i].lv * (6 + Math.random() * 8)); H[h.i].rep += gain;
       const L = legendsAt(N.id)[0], deeds = [`在${N.name}挑了一座山寨`, `在${N.name}一連擊敗七名好手`, `在${N.name}與人比武，三招取勝`, `護送鏢車經過${N.name}`, L ? `在${N.name}與傳說魔物「${L.name}」大戰一場` : `在${N.name}除掉了一頭大妖`];
       this.news(`${heroName(h)}${deeds[Math.floor(Math.random() * deeds.length)]}，名聲 +${gain}`);
@@ -270,7 +272,12 @@ class Game {
   say(t) { const m = $('msg'); m.textContent = t; m.style.opacity = 1; clearTimeout(this.sayT); this.sayT = setTimeout(() => (m.style.opacity = 0), 2200); }
   num() {}
   // ---------------------------------------------------------------- the pack, the belt, gear
-  beltAdd(kind) { const P = this.leader; let s = P.belt.find((b) => b && b.kind === kind && b.n < 9); if (!s) s = P.belt.find((b) => !b || !b.n); if (!s) return false; if (!s.n) { s.kind = kind; s.n = 0; } s.n++; return true; }
+  // a potion onto the belt: onto a stack of its kind, else an empty slot - but no kind takes more than its share of slots
+  // (red three, blue two), so the belt never fills up with one kind and leaves nowhere for the other
+  beltRoom(kind) { const P = this.leader, max = { hp: 3, mp: 2, tp: 1 }[kind] || 2; return P.belt.some((b) => b && b.kind === kind && b.n > 0 && b.n < 9) || (P.belt.filter((b) => b && b.n && b.kind === kind).length < max && P.belt.some((b) => !b || !b.n)); }
+  beltAdd(kind) { const P = this.leader, max = { hp: 3, mp: 2, tp: 1 }[kind] || 2; let s = P.belt.find((b) => b && b.kind === kind && b.n < 9);
+    if (!s && P.belt.filter((b) => b && b.n && b.kind === kind).length < max) { const i = P.belt.findIndex((b) => !b || !b.n); if (i >= 0) { s = P.belt[i] = { kind, n: 0 }; } }
+    if (!s) return false; s.n++; return true; }
   // the belt: potions back into the pack, or sold (in a town)
   beltTake(i, all) { const P = this.leader, b = P.belt[i]; if (!b || !b.n) return; let n = all ? b.n : 1, moved = 0;
     while (n-- > 0) { const j = P.inv.indexOf(null); if (j < 0) { this.say('行囊滿了'); break; } P.inv[j] = potion(b.kind); b.n--; moved++; } if (moved) this.say(`取下 ${moved} 瓶`); this.ui.render(); this.ui.refresh(); this.save(); }

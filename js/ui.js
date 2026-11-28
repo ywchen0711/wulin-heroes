@@ -2,17 +2,17 @@
 // skills sheet, the shop and the smith, a person's words; tooltips, item labels on the ground, damage numbers, the
 // automap; and the screen where a new hero is made.
 import * as THREE from 'three';
-import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=3';
-import { SLOTS, POTIONS } from './data/items.js?v=4';
-import { describe, value, makeItem, potion } from './items.js?v=4';
-import { EFFECTS, EXPLAIN } from './data/effects.js?v=2';
-import { THEME_NAME } from './data/treasures.js?v=2';
-import { UNIQUES, BASES, STATS } from './data/items.js?v=4';
-import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=4';
-import { NODES, KIND_NAME, route } from './data/atlas.js?v=3';
-import { LEGENDS, legendsAt } from './data/legends.js?v=3';
-import { RUNEWORDS, SETS } from './data/loot.js?v=2';
-import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=6';
+import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=5';
+import { SLOTS, POTIONS } from './data/items.js?v=6';
+import { describe, value, makeItem, potion } from './items.js?v=6';
+import { EFFECTS, EXPLAIN } from './data/effects.js?v=4';
+import { THEME_NAME } from './data/treasures.js?v=4';
+import { UNIQUES, BASES, STATS } from './data/items.js?v=6';
+import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=6';
+import { NODES, KIND_NAME, route } from './data/atlas.js?v=5';
+import { LEGENDS, legendsAt } from './data/legends.js?v=5';
+import { RUNEWORDS, SETS } from './data/loot.js?v=4';
+import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -120,9 +120,11 @@ export class UI {
     const g = this.g, P = g.player, tab = this.jhTab || 'rank'; box.append(el('h3', null, '江湖'));
     const tabs = el('div', 'toggles'); for (const [k, t] of [['rank', '江湖榜'], ['sects', '門派'], ['news', '江湖傳聞'], ['lore', '符文之語與套裝']]) { const b = el('button', 'tg' + (k === tab ? ' on' : ''), t); b.onclick = () => { this.jhTab = k; this.render(); }; tabs.append(b); } box.append(tabs);
     if (tab === 'rank') {
-      const list = HEROES.map((h) => ({ name: heroName(h), sect: h.sect ? SECTS[h.sect].name : '散人', lv: g.jh.heroes[h.i].lv, rep: g.jh.heroes[h.i].rep, down: g.jh.heroes[h.i].down > Date.now() }));
-      list.push({ name: P.name, sect: P.C.name, lv: P.level, rep: P.rep, me: true }); list.sort((a, b) => b.rep - a.rep);
-      box.append(el('div', 'row2', `<span>你的名聲 <b class="cg">${P.rep}</b>（${title(P.rep)}）</span><span>第 ${g.rank()} 名</span>`));
+      const joined = HEROES.filter((h) => g.jh.heroes[h.i].joined);
+      const list = HEROES.filter((h) => !g.jh.heroes[h.i].joined).map((h) => ({ name: heroName(h), sect: h.sect ? SECTS[h.sect].name : '散人', lv: g.jh.heroes[h.i].lv, rep: g.jh.heroes[h.i].rep, down: g.jh.heroes[h.i].down > Date.now() }));
+      const ME = g.leader; list.push({ name: ME.name, sect: ME.C.name, lv: ME.level, rep: ME.rep, me: true }); list.sort((a, b) => b.rep - a.rep);   // (the board's "you" is the party's leader)
+      box.append(el('div', 'row2', `<span>你的名聲 <b class="cg">${ME.rep}</b>（${title(ME.rep)}）</span><span>第 ${g.rank()} 名（共 ${list.length} 人）</span>`));
+      if (joined.length) box.append(el('div', 'row2', `<span>已加入你的隊伍（不再上榜）</span><span class="cg">${joined.map(heroName).join('、')}</span>`));
       const t = el('div', 'ranks'); list.forEach((r, k) => t.append(el('div', 'rk' + (r.me ? ' me' : ''), `<span>${k + 1}</span><span>${r.name}${r.down ? '<i>（負傷）</i>' : ''}</span><span>${r.sect}</span><span>${r.lv} 級</span><span>${r.rep}</span>`))); box.append(t);
       setTimeout(() => { const me = t.querySelector('.me'); if (me) me.scrollIntoView({ block: 'center' }); }, 0);
     } else if (tab === 'sects') {

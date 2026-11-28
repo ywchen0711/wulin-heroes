@@ -2,9 +2,9 @@
 // takes the party's side too), comes out, and goes in again; after a set number of wins it walks on to a new place next to
 // those been to, not too far above its level. When the pack is full or the red potions are gone it walks to the nearest
 // town, sells, stores, restocks, and walks back.
-import { POTIONS } from './data/items.js?v=4';
-import { NODES, route } from './data/atlas.js?v=3';
-import { potion } from './items.js?v=4';
+import { POTIONS } from './data/items.js?v=6';
+import { NODES, route } from './data/atlas.js?v=5';
+import { potion } from './items.js?v=6';
 
 export const AUTO_DEFAULT = { ver: 2, range: 80, travel: true, gap: 2, repeat: 3, hp: 45, mp: 25, skills: [true, true, true, true], avoidBoss: true, advance: true, stash: true,
   loot: { gold: true, potion: true, r0: true, r1: true, r2: true, r3: true }, sellFull: true, refill: true, sell: { r0: true, r1: true } };
@@ -20,12 +20,12 @@ export class Auto {
   }
   // ---------------------------------------------------------------- on the world map
   worldArrive() { this.wait = 0.8; }
-  won(id) { this.clears[id] = (this.clears[id] || 0) + 1; this.home = id; }
+  won(id) { this.clears[id] = (this.clears[id] || 0) + 1; this.home = id; this.skipRed = false; }
   worldUpdate(dt) {
     const g = this.g, P = g.leader, S = this.set; if (!this.on || g.trip || !P) return;
     if ((this.wait -= dt) > 0) return; this.wait = 0.5;
     const here = NODES[P.node], full = P.inv.indexOf(null) < 0, noRed = !P.belt.some((b) => b && b.kind === 'hp' && b.n > 0);
-    if ((full && S.sellFull) || (noRed && S.refill)) this.need = true;
+    if ((full && S.sellFull) || (noRed && S.refill && !this.skipRed)) this.need = true;
     if (this.need) {
       if (here.kind === 'town') { this.services(); this.need = false; this.wait = 1.2; return; }
       let best = null, bd = 1e9; for (const id of P.visited) if (NODES[id].kind === 'town') { const r = route(P.node, id, (n) => P.visited.includes(n)); if (r && r.length < bd) { bd = r.length; best = id; } }
@@ -49,11 +49,17 @@ export class Auto {
     const g = this.g, P = g.leader, S = this.set;
     let sold = 0; P.inv.forEach((it, i) => { if (it && !it.potion && !it.rune && !it.sockets && it.rarity <= 1 && S.sell['r' + it.rarity]) { g.sell(i); sold++; } });
     const stored = S.stash ? g.stashRare() : 0;
+    // room on the belt for red: blue beyond one slot is sold off, red in the pack goes onto the belt first
+    const mpSlots = P.belt.map((b, i) => (b && b.n && b.kind === 'mp' ? i : -1)).filter((i) => i >= 0);
+    if (!this.beltRoom('hp')) for (const i of mpSlots.slice(1)) g.beltSell(i, true);
+    P.inv.forEach((it, i) => { if (it && it.potion === 'hp' && g.beltAdd('hp')) P.inv[i] = null; });
     let bought = 0; for (let k = 0; k < 24 && P.gold >= POTIONS.hp.value && this.beltRoom('hp') && P.belt.filter((b) => b && b.kind === 'hp').reduce((s, b) => s + b.n, 0) < 12; k++) { g.buy(potion('hp'), POTIONS.hp.value); bought++; }
     for (let k = 0; k < 12 && P.gold >= POTIONS.mp.value && this.beltRoom('mp') && P.belt.filter((b) => b && b.kind === 'mp').reduce((s, b) => s + b.n, 0) < 6; k++) { g.buy(potion('mp'), POTIONS.mp.value); bought++; }
     if (P.inv.indexOf(null) < 0) { P.inv.forEach((it, i) => { if (it && !it.potion && it.rarity <= 2 && !it.rune) g.sell(i); }); }   // (still full: the yellow go too)
     g.say(`自動補給：賣出 ${sold} 件，存入 ${stored} 件，買了 ${bought} 瓶藥`);
+    // still no red (no silver for it): carry on without, and don't come back for it until after the next fight
+    if (!P.belt.some((b) => b && b.kind === 'hp' && b.n > 0)) { this.skipRed = true; g.news('自動練功：買不起金創藥，先不補了'); }
   }
   stop(why) { if (!this.on) return; this.on = false; this.g.ui.autoState(false); if (why) this.g.say(why); }
-  beltRoom(kind) { return this.g.leader.belt.some((b) => !b || !b.n || (b.kind === kind && b.n < 9)); }
+  beltRoom(kind) { return this.g.beltRoom(kind); }   // (the belt's own rule: a stack with room, or a free slot within the kind's share)
 }

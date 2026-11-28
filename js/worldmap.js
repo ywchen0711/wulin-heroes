@@ -1,9 +1,9 @@
 // The world map screen: China, the roads, every place (town, sect, wild ground, cave, tomb) with its level; which
 // legendary monsters and heroes are where; your banner, walking the roads. Drag to look about, the wheel to zoom,
 // click a place to see it (and go there, or into it).
-import { NODES, KIND_NAME } from './data/atlas.js?v=3';
-import { SECTS, HEROES, heroName } from './data/jianghu.js?v=4';
-import { legendsAt } from './data/legends.js?v=3';
+import { NODES, KIND_NAME } from './data/atlas.js?v=5';
+import { SECTS, HEROES, heroName } from './data/jianghu.js?v=6';
+import { legendsAt } from './data/legends.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 // the art: the painted map and the place icons (open-source: see assets/LICENSES.md)
@@ -60,7 +60,7 @@ export class WorldMap {
         ink(N.name, px, py + s * 0.62, `bold ${Math.round(r * 1.1)}px serif`, b ? '#2a1408' : '#5a4a36'); ink(`${N.level}`, px + s * 0.5, py - s * 0.38, `bold ${Math.round(r * 0.95)}px serif`, '#8a2010'); }
       // legends here (a red mark), heroes here (blue)
       const L = legendsAt(id).filter((l) => !(g.lg.down[l.i] > now)); if (L.length && kn) { x.fillStyle = '#ff3030'; x.beginPath(); x.arc(px - r * 1.2, py - r * 1.1, r * 0.45, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `bold ${Math.round(r * 0.7)}px sans-serif`; x.fillText(L.length, px - r * 1.2, py - r * 1.05); }
-      const H = g.jh.heroes.filter((h) => h.node === id && h.down < now).length; if (H && kn) { x.fillStyle = '#4a90ff'; x.beginPath(); x.arc(px + r * 1.2, py + r * 1.1, r * 0.42, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `bold ${Math.round(r * 0.7)}px sans-serif`; x.fillText(H, px + r * 1.2, py + r * 1.15); }
+      const H = g.jh.heroes.filter((h) => h.node === id && h.down < now && !h.joined).length; if (H && kn) { x.fillStyle = '#4a90ff'; x.beginPath(); x.arc(px + r * 1.2, py + r * 1.1, r * 0.42, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `bold ${Math.round(r * 0.7)}px sans-serif`; x.fillText(H, px + r * 1.2, py + r * 1.15); }
       x.globalAlpha = 1;
     }
     // 盤古巨魔: a great mark where it stands, its life beneath
@@ -78,7 +78,7 @@ export class WorldMap {
       if (N.kind === 'sect') lines.push(`${SECTS[N.sect].name}・掌門 ${SECTS[N.sect].leader}`); else if (N.kind === 'town' && N.sects.length) lines.push('門派：' + N.sects.map((s) => SECTS[s].name).join('、'));
       if (g.giant && !g.giant.dead && g.giant.node === hover) lines.push(`盤古巨魔（${g.giant.level} 級）：剩 ${g.giant.hp.toLocaleString()} / ${g.giant.maxHp.toLocaleString()}`);
       if (L.length) lines.push('傳說魔物：' + L.map((l) => (g.lg.seen[l.i] ? l.name : '？？？') + (g.lg.down[l.i] > now ? '（已擊退）' : '')).join('、'));
-      const hs = HEROES.filter((h) => g.jh.heroes[h.i].node === hover && g.jh.heroes[h.i].down < now); if (hs.length) lines.push('在此的高手：' + hs.slice(0, 4).map(heroName).join('、') + (hs.length > 4 ? '…' : ''));
+      const hs = HEROES.filter((h) => g.jh.heroes[h.i].node === hover && g.jh.heroes[h.i].down < now && !g.jh.heroes[h.i].joined); if (hs.length) lines.push('在此的高手：' + hs.slice(0, 4).map(heroName).join('、') + (hs.length > 4 ? '…' : ''));
       lines.push(hover === P.node ? (N.kind === 'town' ? '你在這裡' : '雙擊或按 Enter 進去練功') : '雙擊前往');
       x.font = '14px serif'; const w = Math.max(...lines.map((l) => x.measureText(l).width)) + 20, hx = Math.min(this.mx + 16, innerWidth - w - 8), hy = this.my + 16;
       x.fillStyle = 'rgba(10,6,3,.92)'; x.fillRect(hx, hy, w, lines.length * 20 + 12); x.strokeStyle = '#7a5a30'; x.strokeRect(hx, hy, w, lines.length * 20 + 12);
