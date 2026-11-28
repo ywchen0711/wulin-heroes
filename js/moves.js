@@ -24,6 +24,7 @@ export const POSES = {
   sweepL: { upperarm_r: V(0.6, 0.25, 0.8), lowerarm_r: V(0.9, 0.3, 0.4) },  // (...swept across to the left)
   // calling down sword rain: the blade raised to the sky, the other hand pointing two fingers (劍指) at the target
   skyCall: { upperarm_r: V(-0.2, 1, 0.1), lowerarm_r: V(-0.1, 1, 0.15), upperarm_l: V(0.15, 0.15, 1), lowerarm_l: V(0.05, 0.25, 1), spine_02: V(0, 1, -0.1), Head: V(0, 0.35, 1) },
+  horse: { thigh_r: V(-0.55, -0.75, 0.35), calf_r: V(-0.1, -1, 0), thigh_l: V(0.55, -0.75, 0.35), calf_l: V(0.1, -1, 0), upperarm_r: V(-0.25, -0.85, -0.35), lowerarm_r: V(-0.05, 0.1, 1), upperarm_l: V(0.25, -0.85, -0.35), lowerarm_l: V(0.05, 0.1, 1), spine_02: V(0, 1, 0.05) },
   crouch: { thigh_r: V(0, -0.6, 0.8), calf_r: V(0, -1, -0.2), thigh_l: V(0, -0.6, 0.8), calf_l: V(0, -1, -0.2), spine_02: V(0, 1, 0.4), ...GUARD },
 };
 // a step: a clip (at a speed), for so long, maybe a pose laid over it (rising to full then falling away), the body carried
@@ -31,39 +32,44 @@ export const POSES = {
 const S = (clip, o = {}) => ({ clip, speed: 1, ...o });
 export const MOVES = {
   // swords and sabres
-  slashA: [S('Sword_Regular_A', { hit: 0.6, fwd: 0.3 }), S('Sword_Regular_A_Rec', { speed: 1.5 })], slashB: [S('Sword_Regular_B', { hit: 0.6, fwd: 0.3 }), S('Sword_Regular_B_Rec', { speed: 1.5 })], slashC: [S('Sword_Regular_C', { hit: 0.5, fwd: 0.4 })],
-  swordAttack: [S('Sword_Attack', { hit: 0.5, fwd: 0.2 })],
-  stab: [S('Sword_Regular_C', { pose: 'thrust', hit: 0.5, fwd: 0.6, speed: 1.15 })],
-  chop: [S('Sword_Idle', { pose: 'overhead', time: 0.3 }), S('Sword_Regular_B', { hit: 0.45, fwd: 0.45, speed: 1.3 }), S('Sword_Regular_B_Rec', { speed: 1.6 })],   // (raised high, cut down: not the library's wood-chopping)
-  heavyChop: [S('Sword_Heavy_Combo', { hit: 0.6, fwd: 0.5 })],
-  hookSlash: [S('Melee_Hook', { hit: 0.6, fwd: 0.3 }), S('Melee_Hook_Rec', { speed: 1.4 })],
+  slashA: [S('Sword_Regular_A', { hit: 0.6, fwd: 0.3, trail: 'arc' }), S('Sword_Regular_A_Rec', { speed: 1.5 })], slashB: [S('Sword_Regular_B', { hit: 0.6, fwd: 0.3, trail: 'arc' }), S('Sword_Regular_B_Rec', { speed: 1.5 })], slashC: [S('Sword_Regular_C', { hit: 0.5, fwd: 0.4, trail: 'arc', dust: true })],
+  swordAttack: [S('Sword_Attack', { hit: 0.5, fwd: 0.2, trail: 'arc' })],
+  stab: [S('Sword_Regular_C', { hit: 0.5, fwd: 0.6, speed: 1.15, trail: 'thrust', dust: true })],
+  chop: [S('Sword_Idle', { pose: 'overhead', time: 0.3 }), S('Sword_Regular_B', { hit: 0.45, fwd: 0.45, speed: 1.3, trail: 'arc', dust: true }), S('Sword_Regular_B_Rec', { speed: 1.6 })],   // (raised high, cut down: not the library's wood-chopping)
+  heavyChop: [S('Sword_Heavy_Combo', { hit: [0.35, 0.6], fwd: 0.5, trail: 'arc', dust: true })],
+  hookSlash: [S('Melee_Hook', { hit: 0.6, fwd: 0.3, trail: 'arc' }), S('Melee_Hook_Rec', { speed: 1.4 })],
   // spears
-  spearThrust: [S('Sword_Dash', { hit: 0.45, fwd: 0.9, back: true })],
-  spearDash: [S('Sword_Dash', { hit: 0.45, fwd: 1.3, back: true, speed: 1.2 })],
-  spearSweep: [S('Sword_Regular_B', { pose: 'armsOut', spin: 1, hit: 0.6, time: 0.8 })],
+  spearThrust: [S('Sword_Dash', { hit: 0.45, fwd: 0.9, back: true, trail: 'thrust', dust: true })],
+  spearDash: [S('Sword_Dash', { hit: 0.45, fwd: 1.3, back: true, speed: 1.2, trail: 'thrust', dust: true })],
+  spearSweep: [S('Sword_Regular_B', { pose: 'armsOut', spin: 1, hit: 0.6, time: 0.8, trail: 'ring', dust: true })],
   // darts and fans
-  throw: [S('OverhandThrow', { hit: 0.55 })], flick: [S('Pistol_Shoot', { hit: 0.4, speed: 1.2 })], tossBoth: [S('Spell_Simple_Shoot', { hit: 0.45, speed: 1.1 })],
-  fanWave: [S('Spell_Simple_Shoot', { hit: 0.45 })],
-  fanSweep: [S('Idle_Loop', { pose: 'sweepR', time: 0.25 }), S('Idle_Loop', { pose: 'sweepL', time: 0.35, hit: 0.5, spin: 0.15 })],
+  throw: [S('OverhandThrow', { hit: 0.55 })], flick: [S('Pistol_Shoot', { hit: 0.4, speed: 1.2 })], tossBoth: [S('OverhandThrow', { hit: 0.5, speed: 1.4 }), S('Pistol_Shoot', { hit: 0.4, speed: 1.4 })],
+  dartFan: [S('OverhandThrow', { hit: 0.5, speed: 1.4, spin: -0.1 }), S('OverhandThrow', { hit: 0.5, speed: 1.4, spin: 0.2 })],   // (darts flung left, then right)
+  // the fan used as the short blade it is: cuts and sweeps
+  fanSlash: [S('Sword_Regular_A', { hit: 0.6, fwd: 0.3, trail: 'arc' }), S('Sword_Regular_A_Rec', { speed: 1.6 })],
+  fanSweep: [S('Sword_Regular_B', { hit: 0.55, fwd: 0.3, spin: 0.1, trail: 'arc' }), S('Sword_Regular_B_Rec', { speed: 1.6 })],
   // fists and feet
   jab: [S('Punch_Jab', { hit: 0.4, fwd: 0.2, speed: 1.2 })], cross: [S('Punch_Cross', { hit: 0.45, fwd: 0.3 })], hook: [S('Melee_Hook', { hit: 0.6, fwd: 0.2 }), S('Melee_Hook_Rec', { speed: 1.4 })],
   frontKick: [S('Idle_Loop', { pose: 'kickChamber', time: 0.22 }), S('Idle_Loop', { pose: 'kickFront', time: 0.4, hit: 0.35, fwd: 0.3 })],
   roundKick: [S('Idle_Loop', { pose: 'kickChamber', time: 0.22, spin: -0.08 }), S('Idle_Loop', { pose: 'kickRound', time: 0.45, hit: 0.45, spin: 0.2 })],
-  palm: [S('Spell_Simple_Shoot', { pose: 'palm', hit: 0.45, fwd: 0.5 })],
+  palm: [S('Punch_Cross', { pose: 'palm', hit: 0.45, fwd: 0.45, dust: true })],   // (a real push from the hips, the hands open)
   zombie: [S('Zombie_Scratch', { hit: 0.5, fwd: 0.2 })],
   // shield
   shieldBash: [S('Shield_OneShot', { hit: 0.5, fwd: 0.5 })],
   // skills: area, line, rain, buff, heal, summon, the big shots
-  whirlwind: [S('Sword_Heavy_Combo', { pose: 'armsOut', spin: 2, hit: [0.35, 0.7], time: 1.0 })],
+  whirlwind: [S('Sword_Heavy_Combo', { pose: 'armsOut', spin: 2, hit: [0.35, 0.7], time: 1.0, trail: 'ring', dust: true })],
   spinThrow: [S('OverhandThrow', { pose: 'armsOut', spin: 1, hit: 0.6, time: 0.8 })],
   legSweep: [S('Idle_Loop', { pose: 'crouch', time: 0.25 }), S('Idle_Loop', { pose: 'crouch', spin: 1, time: 0.55, hit: 0.5 })],
   slam: [S('NinjaJump_Start', { up: 1.4, time: 0.45, speed: 1.3 }), S('Melee_Hook', { hit: 0.45, time: 0.55 }), S('Melee_Hook_Rec', { speed: 1.5 })],
-  lunge: [S('Sword_Dash', { fwd: 1.4, hit: 0.45, back: true })],
+  lunge: [S('Sword_Dash', { fwd: 1.4, hit: 0.45, back: true, trail: 'thrust', dust: true })],
   // (the sword-rain moves stay on the ground: a leap that hangs in the air looks like nothing at all)
+  swordFlurry: [S('Sword_Regular_Combo', { speed: 1.5, hit: [0.25, 0.5, 0.78], fwd: 0.5, trail: 'arc', dust: true })],   // (劍氣縱橫: three cuts, the qi flying from each)
+  guardStance: [S('Sword_Block', { time: 0.8, hit: 0.55 })], horseStance: [S('Idle_Loop', { pose: 'horse', time: 0.85, hit: 0.6, dust: true })],
+  evade: [S('Roll', { time: 0.75, hit: 0.6 })], meditate: [S('Crouch_Idle_Loop', { pose: 'pray', time: 0.9, hit: 0.6 })], beastCall: [S('Sword_Regular_B', { speed: 1.3, trail: 'arc' }), S('Idle_FoldArms_Loop', { time: 0.6, hit: 0.3 })],
   skyRain: [S('Spell_Simple_Enter', { pose: 'skyCall', time: 0.35 }), S('Spell_Simple_Idle_Loop', { pose: 'skyCall', time: 0.65, hit: [0.25, 0.55, 0.85] }), S('Spell_Simple_Exit', { time: 0.3 })],
   leapRain: [S('NinjaJump_Start', { up: 2.4, time: 0.5 }), S('NinjaJump_Idle_Loop', { up: 2.4, hold: true, time: 0.6, hit: [0.2, 0.5, 0.8] }), S('NinjaJump_Land', { time: 0.45 })],
-  swordQi: [S('Sword_Regular_B', { hit: 0.45, fwd: 0.4 })],
-  palmBlast: [S('Idle_Loop', { pose: 'crouch', time: 0.25 }), S('Spell_Simple_Shoot', { pose: 'palm', hit: 0.4, fwd: 0.3 })],
+  swordQi: [S('Sword_Regular_B', { hit: 0.55, fwd: 0.4, trail: 'arc' }), S('Sword_Regular_B_Rec', { speed: 1.6 })],
+  palmBlast: [S('Idle_Loop', { pose: 'horse', time: 0.3 }), S('Punch_Cross', { pose: 'palm', hit: 0.45, fwd: 0.55, dust: true })],
   spellShot: [S('Spell_Simple_Enter', { time: 0.3 }), S('Spell_Simple_Shoot', { hit: 0.4 })],
   powerUp: [S('Idle_Loop', { pose: 'powerUp', time: 0.9, hit: 0.6 })],
   pray: [S('Idle_Loop', { pose: 'pray', time: 0.8, hit: 0.6 })],
@@ -76,22 +82,21 @@ export const MOVES = {
 // plain attacks by weapon (a different one each time)
 export const BASIC = {
   jian: ['slashA', 'slashB', 'slashC', 'stab', 'swordAttack'], dao: ['slashB', 'chop', 'heavyChop', 'hookSlash'], daopai: ['shieldBash', 'slashA', 'slashC'],
-  qiang: ['spearThrust', 'spearDash', 'spearSweep'], anqi: ['throw', 'flick', 'tossBoth'], shan: ['fanWave', 'fanSweep'], gong: ['flick'],
+  qiang: ['spearThrust', 'spearDash', 'spearSweep'], anqi: ['throw', 'flick', 'tossBoth'], shan: ['fanSlash', 'fanSweep'], gong: ['flick'],
   none: ['jab', 'cross', 'hook', 'frontKick', 'roundKick', 'palm'], fist: ['jab', 'cross', 'hook', 'frontKick', 'roundKick', 'palm'],
 };
 // a skill's move, by what it does and what it is done with; 絕招 for the greatest
 export function skillMove(a, kind) {
-  const melee = !['anqi', 'shan', 'gong'].includes(kind), fist = kind === 'none' || kind === 'fist', spear = kind === 'qiang';
-  let m;
-  switch (a.kind) {
-    case 'area': m = a.self ? (fist ? (a.radius >= 2 ? 'slam' : 'legSweep') : spear ? 'spearSweep' : melee ? 'whirlwind' : 'spinThrow') : (melee && !fist ? 'skyRain' : fist ? 'palmBlast' : 'spellShot'); break;
-    case 'line': m = fist ? 'palmBlast' : 'lunge'; break;
-    case 'single': m = fist ? (Math.random() < 0.5 ? 'palmBlast' : 'kickHighShot') : spear ? 'spearThrust' : kind === 'anqi' ? 'throw' : kind === 'shan' ? 'fanSweep' : 'swordQi'; break;
-    case 'buff': m = 'powerUp'; break; case 'heal': m = 'pray'; break; case 'summon': m = 'summonCall'; break;
-    default: m = 'swordQi';
-  }
+  const W = kind === 'none' || kind === 'fist' ? 'fist' : kind === 'daopai' ? 'dao' : kind;
+  const T = { jian: { single: 'swordQi', line: 'lunge', self: 'whirlwind', area: 'swordFlurry', buff: 'guardStance' },
+    dao: { single: 'chop', line: 'lunge', self: 'whirlwind', area: 'heavyChop', buff: 'guardStance' },
+    qiang: { single: 'spearThrust', line: 'spearDash', self: 'spearSweep', area: 'spearDash', buff: 'guardStance' },
+    anqi: { single: 'throw', line: 'flick', self: 'spinThrow', area: 'dartFan', buff: 'evade' },
+    shan: { single: 'fanSlash', line: 'fanSlash', self: 'whirlwind', area: 'fanSweep', buff: 'guardStance' },
+    fist: { single: Math.random() < 0.5 ? 'palm' : 'kickHighShot', line: 'palmBlast', self: a.radius >= 2 ? 'slam' : 'legSweep', area: 'slam', buff: 'horseStance' } }[W] || {};
+  const m = a.kind === 'buff' ? T.buff : a.kind === 'heal' ? 'meditate' : a.kind === 'summon' ? 'beastCall' : a.kind === 'area' ? (a.self ? T.self : T.area) : a.kind === 'line' ? T.line : T.single;
   if (m === 'kickHighShot') return [S('Idle_Loop', { pose: 'kickChamber', time: 0.22 }), S('Idle_Loop', { pose: 'kickHigh', time: 0.45, hit: 0.4, fwd: 0.3 })];
-  return MOVES[m];
+  return MOVES[m] || MOVES.slashA;
 }
 // the greatest skills: three blows of the weapon, then the skill's own move, slower and closer
 export function ultimate(a, kind) {
@@ -114,6 +119,10 @@ export async function perform(B, u, steps, onHit, { slow = 1 } = {}) {
   const hits = steps.flatMap((s, i) => (s.hit == null ? [] : (Array.isArray(s.hit) ? s.hit : [s.hit]).map((h) => [i, h])));
   if (!hits.length) hits.push([steps.length - 1, 0.5]);
   let done = 0, carried = 0, height = 0, spun = 0; const n = hits.length;
+  // a blade's trail where the blow falls: an arc for a cut, a streak for a thrust, a ring for a sweep all round
+  const steel = 0xeef4ff, trail = (s) => { const p = root.position, f = root.rotation.y, fx = B.g.fx; if (!s.trail) return;
+    if (s.trail === 'arc') fx.arc(p.x + Math.sin(face) * 0.6, p.z + Math.cos(face) * 0.6, face, 1.35, Math.PI * 0.8, steel, 0.28);
+    else if (s.trail === 'thrust') fx.thrust(p.x, p.z, face, 2.4, steel); else if (s.trail === 'ring') fx.ring(p.x, p.z, 1.8, steel, 0.3, 1.0); };
   u.spinning = true;
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i], clip = B.g.lib.clips[s.clip], loop = /_Loop$/.test(s.clip), T = s.time || (clip ? clip.duration / (s.speed || 1) : 0.6);
@@ -123,7 +132,7 @@ export async function perform(B, u, steps, onHit, { slow = 1 } = {}) {
     // a pose eases in from the clip (or from the pose before it) and out to the clip (unless another pose follows)
     const Pp = i > 0 && steps[i - 1].pose && POSES[steps[i - 1].pose], Pn = i + 1 < steps.length && steps[i + 1].pose;
     let fromK = 0; ch.onPose = P || Pp ? () => { if (Pp && fromK > 0) for (const [bn, d] of Object.entries(Pp)) ch.aim(bn, d, fromK); if (P) for (const [bn, d] of Object.entries(P)) ch.aim(bn, d, poseK); } : u.basePose || null;
-    let poseK = 0, fired = 0;
+    let poseK = 0, fired = 0; if (s.dust) B.g.fx.dust(root.position.x, root.position.z, 0xc8b090, 5, 0.45);
     await B.tween(T / slow, (k) => {
       poseK = P ? ease(Math.min(1, Pp ? k * 3 : k * 2.6, Pn ? 1 : (1 - k) * 2.2 + 0.15)) : 0; fromK = Pp ? ease(Math.max(0, 1 - k * 3)) : 0;
       if (s.fwd) carried = c0 + s.fwd * ease(Math.min(1, k * 1.6)) * (s.back ? 1 - ease(Math.max(0, Math.min(1, (k - 0.6) * 2.5))) : 1);
@@ -133,7 +142,7 @@ export async function perform(B, u, steps, onHit, { slow = 1 } = {}) {
       else { // the clips turn the hips a long way (they expect a way back): a little twist is the blow, more is turned back
         const yr = hipYaw(); yAcc += wrap(yr - yPrev); yPrev = yr; const ex = yAcc - Math.max(-TWIST, Math.min(TWIST, yAcc)); corr += (ex - corr) * 0.3; root.rotation.y = face + spun - corr; }
       root.position.copy(home).addScaledVector(fwd, carried); root.position.y = home.y + height;
-      while (fired < mine.length && k >= mine[fired]) { fired++; done++; onHit && onHit(done - 1, n, s.big); }
+      while (fired < mine.length && k >= mine[fired]) { fired++; done++; trail(s); onHit && onHit(done - 1, n, s.big); }
     });
   }
   while (done < n) { done++; onHit && onHit(done - 1, n, false); }
