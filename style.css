@@ -130,3 +130,31 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 .beasts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-height: 60vh; overflow-y: auto; }
 .beast { border: 1px solid #3a2e20; padding: 4px; font-size: 12px; display: flex; flex-direction: column; gap: 1px; cursor: pointer; background: rgba(0,0,0,.25); color: #8a7a62; }
 .beast.seen { border-color: #6a5030; } .beast.won { border-color: #c8963a; background: rgba(200,150,58,.08); } .beast b { font-size: 13px; }
+
+/* 戰場 (tactics) */
+#bui { position: absolute; inset: 0; pointer-events: none; }
+#bui .bpanel { pointer-events: auto; }
+.utag { position: absolute; transform: translate(-50%, -100%); pointer-events: none; text-align: center; font-size: 11px; color: #f0e0c0; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+.utag b { font-weight: 400; } .utag.enemy b { color: #ffb0a0; } .utag.big b { font-size: 13px; color: #ffd060; }
+.utag i { display: block; width: 46px; height: 4px; margin: 1px auto 0; background: #300; border: 1px solid #000; } .utag i s { display: block; height: 100%; background: #e03020; }
+.utag.ally i s { background: #40c040; } .utag i.mp s { background: #3070e0; } .utag.big i { width: 80px; }
+.btop { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); }
+.border { display: flex; gap: 3px; } .oc { padding: 3px 6px; font-size: 12px; background: rgba(10,6,3,.85); border: 1px solid #4a3a28; color: #cbbfa8; }
+.oc.ally { border-color: #3a7a3a; } .oc.enemy { border-color: #7a3a2a; } .oc.now { background: #5a3010; color: #fff3c0; border-color: var(--gold); }
+.binfo { position: absolute; left: 10px; bottom: 70px; min-width: 200px; background: rgba(10,6,3,.88); border: 1px solid #5a4630; padding: 8px 10px; font-size: 13px; line-height: 1.6; color: #d8ccb4; }
+.binfo b.ally { color: #90e090; } .binfo b.enemy { color: #ffa090; }
+.bmenu { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; max-width: 92vw; }
+.act { font: inherit; font-size: 14px; padding: 7px 12px; background: rgba(26,18,12,.95); color: var(--gold); border: 1px solid #6a5030; cursor: pointer; }
+.act:hover:not(:disabled) { border-color: var(--gold); background: #3a2410; } .act:disabled { opacity: .35; cursor: default; } .act small { margin-left: 4px; font-size: 11px; color: #8ab0ff; }
+.bside { position: absolute; right: 10px; top: 48px; display: flex; flex-direction: column; gap: 5px; }
+.sbtn { font: inherit; font-size: 13px; padding: 6px 10px; background: rgba(26,18,12,.92); color: #d8c8a8; border: 1px solid #5a4630; cursor: pointer; } .sbtn.on { background: #5a3010; color: #fff3c0; border-color: var(--gold); }
+#result { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.45); pointer-events: auto; z-index: 20; }
+#result .rbox { min-width: 300px; max-width: 420px; max-height: 70vh; overflow-y: auto; background: var(--panel); border: 2px solid var(--line); padding: 14px 18px; color: #d8ccb4; font-size: 14px; line-height: 1.7; }
+#result h3 { text-align: center; color: var(--gold); letter-spacing: .4em; margin: 0 0 8px; } #result h3.red { color: #e05040; }
+.member { border: 1px solid #3a2e20; padding: 6px 8px; margin: 4px 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: #cbbfa8; cursor: pointer; background: rgba(0,0,0,.2); }
+.member b { color: #f0e0c0; font-size: 15px; } .member.on { border-color: var(--gold); background: rgba(200,150,58,.1); }
+
+.credits { font-size: 11px; color: #8a7a62; max-width: 640px; margin: 10px auto 0; line-height: 1.6; }
+/* SLG: no action-game orbs, skill bar or experience bar; the belt and the system buttons stay */
+#hud .orb, #skills, #xp { display: none !important; }
+#hud { height: 64px; } #hud #mid { width: auto; }

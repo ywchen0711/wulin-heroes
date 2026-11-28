@@ -7,7 +7,7 @@ import { becomeMonster, MONSTERS } from './rig/monsters.js?v=4';
 import { dressAny, applyLook } from './rig/looks.js?v=5';
 import { CLASSES, xpFor, skillDef, passiveMods } from './data/classes.js?v=2';
 import { ENEMIES, AFFIXES } from './data/enemies.js?v=3';
-import { profKind, profBonus } from './data/jianghu.js?v=2';
+import { profKind, profBonus } from './data/jianghu.js?v=3';
 import { totals, rollDrops } from './items.js?v=3';
 
 export const RANGED = new Set(['anqi', 'shan']);

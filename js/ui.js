@@ -5,9 +5,9 @@ import * as THREE from 'three';
 import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=2';
 import { SLOTS, POTIONS } from './data/items.js?v=3';
 import { describe, value, makeItem, potion } from './items.js?v=3';
-import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=2';
-import { NODES, KIND_NAME, route } from './data/atlas.js?v=1';
-import { LEGENDS, legendsAt } from './data/legends.js?v=1';
+import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=3';
+import { NODES, KIND_NAME, route } from './data/atlas.js?v=2';
+import { LEGENDS, legendsAt } from './data/legends.js?v=2';
 import { RUNEWORDS, SETS } from './data/loot.js?v=1';
 import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=5';
 
@@ -133,23 +133,45 @@ export class UI {
   }
   // ---------------------------------------------------------------- a place on the world map: what is there, and what to do
   node(box) {
-    const g = this.g, P = g.player, id = g.map.sel || P.node, N = NODES[id], here = id === P.node && !g.trip, now = Date.now();
+    const g = this.g, P = g.leader, id = g.map.sel || P.node, N = NODES[id], here = id === P.node && !g.trip, now = Date.now();
     box.append(el('h3', null, N.name)); box.append(el('div', 'row2', `<span>${KIND_NAME[N.kind]}・${REGIONS[N.region].name}</span><span>等級 ${N.level}</span>`));
     const btn = (t, fn, on = true) => { const b = el('button', 'btn wide', t); b.disabled = !on; b.onclick = fn; box.append(b); return b; };
     if (!here) { const r = route(P.node, id, (n) => P.visited.includes(n)); btn(r ? `前往（${r.length - 1} 段路）` : '到不了：先走到它旁邊的地方', () => g.travel(id), !!r && !g.trip); }
-    else if (N.kind !== 'town') btn('進去練功（Enter）', () => g.enterNode());
+    else if (N.kind !== 'town') { btn('開戰（Enter）', () => g.enterNode());
+      for (const l of legendsAt(id)) if (!(g.lg.down[l.i] > now)) btn(`挑戰傳說魔物「${g.lg.seen[l.i] ? l.name : '？？？'}」（${l.level} 級）`, () => g.enterNode(id, { legend: l.i }));
+      for (const h of HEROES.filter((h) => g.jh.heroes[h.i].node === id && g.jh.heroes[h.i].down < now && !g.jh.heroes[h.i].joined).slice(0, 3)) btn(`挑戰 ${heroName(h)}（${g.jh.heroes[h.i].lv} 級）`, () => g.enterNode(id, { hero: h.i })); }
     if (N.kind === 'town') { box.append(el('h4', null, '城中'));
-      if (here) { btn('雜貨鋪（藥、回城符）', () => g.useNpc({ role: 'shop', name: N.name + '雜貨鋪' })); btn('鐵匠（兵器、護具）', () => g.useNpc({ role: 'smith', name: N.name + '鐵匠鋪' })); btn('倉庫', () => g.useNpc({ role: 'stash' })); }
+      if (here) { btn('雜貨鋪（藥、回城符）', () => g.useNpc({ role: 'shop', name: N.name + '雜貨鋪' })); btn('鐵匠（兵器、護具）', () => g.useNpc({ role: 'smith', name: N.name + '鐵匠鋪' })); btn('倉庫', () => g.useNpc({ role: 'stash' })); btn('酒館（招募同伴）', () => g.useNpc({ role: 'tavern' })); }
       else box.append(el('p', 'row2', '<span>到了城裡才能買賣、存東西。</span>'));
       if (N.sects.length) box.append(el('div', 'row2', `<span>門派</span><span>${N.sects.map((s) => SECTS[s].name).join('、')}</span>`)); }
     if (N.kind === 'sect') { const S = SECTS[N.sect]; box.append(el('div', 'row2', `<span>${S.rank === 'major' ? '十六大派' : '八小派'}</span><span>掌門 ${S.leader}</span>`)); box.append(el('div', 'row2', `<span>武功</span><span>${S.art}</span>`));
-      box.append(el('p', 'row2', `<span>在這裡練功，是跟${S.name}的弟子、長老切磋，最後是掌門${S.leader}。</span>`)); }
+      box.append(el('p', 'row2', `<span>在這裡開戰，是跟${S.name}的弟子、長老切磋，有時掌門${S.leader}也會出手。</span>`)); }
     if (N.kind === 'wild') { const gs = smallSchools(N.region); box.append(el('div', 'row2', `<span>小門派</span><span>${gs[N.gang % gs.length].name}</span>`)); }
     const L = legendsAt(id); if (L.length) { box.append(el('h4', null, '傳說魔物'));
       for (const l of L) box.append(el('div', 'row2', `<span style="color:${l.tint}">${g.lg.seen[l.i] ? l.name : '？？？'}</span><span>${g.lg.down[l.i] > now ? `已擊退（${Math.ceil((g.lg.down[l.i] - now) / 60000)} 分後再現）` : `等級 ${l.level}`}${g.lg.kills[l.i] ? `・擊敗 ${g.lg.kills[l.i]} 次` : ''}</span>`)); }
-    const hs = HEROES.filter((h) => g.jh.heroes[h.i].node === id && g.jh.heroes[h.i].down < now); if (hs.length) { box.append(el('h4', null, '在此的高手'));
+    const hs = HEROES.filter((h) => g.jh.heroes[h.i].node === id && g.jh.heroes[h.i].down < now && !g.jh.heroes[h.i].joined); if (hs.length) { box.append(el('h4', null, '在此的高手'));
       for (const h of hs) box.append(el('div', 'row2', `<span>${heroName(h)}</span><span>${h.sect ? SECTS[h.sect].name : '散人'}・${g.jh.heroes[h.i].lv} 級</span>`)); }
-    box.append(el('p', 'row2', '<span>大地圖：拖曳移動、滾輪縮放、雙擊地點前往或進入。紅點：傳說魔物．藍點：高手．B：傳說魔物圖鑑．J：江湖榜。</span>'));
+    box.append(el('p', 'row2', '<span>大地圖：拖曳移動、滾輪縮放、雙擊地點前往，到了按 Enter 開戰。紅點：傳說魔物．藍點：高手．P：隊伍．B：傳說魔物圖鑑．J：江湖榜．Z：自動練功。</span>'));
+  }
+  // ---------------------------------------------------------------- the party: who is in it; choose one to dress, equip and train
+  party(box) {
+    const g = this.g; box.append(el('h3', null, `隊伍（${g.party.length} / 8）`));
+    for (const P of g.party) { P.recalc(); const r = el('div', 'member' + (P === g.player ? ' on' : ''), `<b>${P.name}</b><span>${P.C.name}・${P.level} 級${P === g.leader ? '・隊長' : ''}</span><span>生命 ${P.maxLife}　內力 ${P.maxMana}　${P.wdmg ? `攻 ${P.wdmg[0]}–${P.wdmg[1]}` : ''}　防 ${P.def}</span>${P.points || P.spoints ? `<span class="cg">可分配：屬性 ${P.points}　武學 ${P.spoints}</span>` : ''}`);
+      r.onclick = () => g.select(P); box.append(r);
+      if (P !== g.leader && P === g.player) { const b = el('button', 'btn', `讓 ${P.name} 離隊`); b.onclick = () => { if (confirm(`讓 ${P.name} 離開隊伍？身上的裝備會放回行囊。`)) g.leave(P); }; box.append(b); } }
+    box.append(el('p', 'row2', '<span>點一位同伴選中他，再用 I（裝備）、C（屬性）、K（武學）、V（外觀）調整。行囊、銀兩、腰帶裡的藥是全隊共用的。打敗的高手有時願意追隨你，城鎮的酒館可以雇人。</span>'));
+  }
+  tavern(box) {
+    const g = this.g; box.append(el('h3', null, '酒館'));
+    if (!g.tavern || !g.tavern.length) box.append(el('p', 'row2', '<span>今天沒有人想找事做。</span>'));
+    (g.tavern || []).forEach((s, i) => { const C = CLASSES[s.cls], c = g.hireCost(s); const r = el('div', 'member', `<b>${s.name}</b><span>${C.name}・${s.level} 級・${s.sex === 'female' ? '女' : '男'}</span><span>${Object.keys(s.skills).map((id) => skillDef(s.cls, id).name).join('、')}</span>`);
+      const b = el('button', 'btn', `雇用（${c} 兩）`); b.disabled = g.leader.gold < c || g.party.length >= 8; b.onclick = () => g.hire(i); r.append(b); box.append(r); });
+    box.append(el('div', 'row2', `<span>銀兩</span><span class="cg">${g.leader.gold} 兩</span>`));
+  }
+  result(html, autoMs = 0) {
+    return new Promise((done) => { let d = $('result'); if (!d) { d = el('div'); d.id = 'result'; document.getElementById('ui').append(d); }
+      d.innerHTML = `<div class="rbox">${html}<button class="btn wide">繼續</button></div>`; d.hidden = false; const fin = () => { d.hidden = true; done(); };
+      d.querySelector('button').onclick = fin; if (autoMs) setTimeout(() => !d.hidden && fin(), autoMs); });
   }
   // ---------------------------------------------------------------- the book of the 108 legends
   bestiary(box) {
@@ -284,6 +306,7 @@ export class UI {
     box.append(opts);
     const name = el('input'); name.placeholder = '名號'; name.maxLength = 8; name.value = ['無名', '寒江', '孤鴻', '青衫', '燕雲'][Math.floor(Math.random() * 5)]; box.append(name);
     const go = el('button', null, '踏入江湖'); go.onclick = () => onStart({ fresh: true, cls, sex, hair, name: name.value.trim() || '無名' }); box.append(go);
-    box.append(el('p', null, '大地圖：雙擊地點前往，到了按 Enter 進去練功．拖曳、滾輪看地圖<br>野外：左鍵移動、攻擊、撿東西．Q W E R 或右鍵施展武學．1–4 喝藥．T 回大地圖<br>I 行囊．C 角色．K 武學樹．V 外觀．J 江湖榜．B 傳說魔物圖鑑．Z 自動練功．O 自動設定'));
+    box.append(el('p', null, '大地圖：雙擊地點前往，到了按 Enter 開戰．拖曳、滾輪看地圖<br>戰場：選指令再點格子；右鍵返回．A 自動戰鬥．S 速度．[ ] 轉視角<br>P 隊伍．I 行囊．C 屬性．K 武學．V 外觀．J 江湖榜．B 傳說魔物圖鑑．Z 自動練功．O 自動設定'));
+    box.append(el('p', 'credits', '地圖圖示：Delapouite、Lorc（game-icons.net，CC BY 3.0，重新上色）．地形資料：Mapzen Terrain Tiles（SRTM、GMTED2010、ETOPO1）．河流海岸：Natural Earth．人物模型與動作：Quaternius（CC0）'));
   }
 }

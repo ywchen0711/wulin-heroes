@@ -1,7 +1,7 @@
 # 武林群英傳 Wulin Heroes
 
-A Diablo II-style wuxia action RPG on a world map in the manner of Tactics Ogre (皇家騎士團), playable in the browser
-(three.js). It is built on the engine of 龍門武林 (Longmen Wulin).
+A wuxia tactical RPG (SLG) on a world map in the manner of Tactics Ogre (皇家騎士團), with Diablo II's loot, playable in
+the browser (three.js). It is built on the engine of 龍門武林 (Longmen Wulin).
 
 ## The world map
 
@@ -12,12 +12,30 @@ A Diablo II-style wuxia action RPG on a world map in the manner of Tactics Ogre 
   - 20 caves and old tombs.
 - A place's level is how many roads it is from 龍門, from 1 to about 30.
 - Double-click a place to walk there. You can go anywhere you have been, and one step beyond.
-- **Grind anywhere:** at any place you have reached, press Enter to go in. Each time you enter you get a new battle
-  map at that place's level:
-  - wild ground has the land's monsters and the local small school, with its chief or a big monster at the far end;
-  - a sect has sparring with its disciples and elders, and finally the master;
-  - a cave or tomb gets harder the further in you go, with a monster boss in the depths.
-  - T takes you back to the world map.
+- **Grind anywhere:** at any place you have reached, press Enter to fight there. Each battle is new, at that place's
+  level. Wild ground brings the land's monsters and the local small school (sometimes its chief). A sect brings its
+  disciples, elders and sometimes the master. Caves and tombs bring their creatures and sometimes a monster boss. You
+  can also challenge a legend or a hero who is at the place.
+
+## Battles (SLG)
+
+- **The board:** a grid with heights, in the land's colours, with rocks, trees and coffins in the way. Your party
+  starts on the left and the foes on the right.
+- **Turns:** units act in order of speed (the strip at the top shows the next ten). On a unit's turn it can **move**
+  (up to its move, climbing no more than its jump) and **act**: attack, use one of its school's skills, or give a
+  potion to itself or a neighbour. Then it waits.
+- **Facing and height:** a hit from the side does 15% more damage, and from behind 35% more and is easier to land. A
+  hit from higher ground is stronger too.
+- **Skills on the grid:** every school's skills work on the grid. Darts and sword-qi are ranged. Whirlwinds hit the
+  tiles around you. Sword rain hits an area you aim at. Thrusts hit a line, a dash rushes through a line, and there
+  are buffs, heals and summons. Frost slows, freezing and stunning cost a turn, and burning and poison hurt every turn.
+- **AI:** the enemies think for themselves (where to stand, whom to hit, when to use a big move or heal). **Auto
+  battle** (A) gives your side to the same AI, and you can set the speed to ×1, ×2 or ×4 (S).
+- **The party:** up to eight. You start with two friends from the road. Towns have taverns where you can hire more,
+  and heroes you beat may ask to join. Each member has their own level, stats, skill tree, gear and paper doll. The
+  pack, gold and potion belt are shared. Everyone is rested after each battle.
+- **Results:** experience goes to the one who strikes the blow, with a share for the rest. Loot (gold, gear, runes, a
+  legend's unique) is counted at the end. Lose, and you wake in the nearest town.
 
 ## The 108 heroes and the 108 legends
 
@@ -53,21 +71,23 @@ A Diablo II-style wuxia action RPG on a world map in the manner of Tactics Ogre 
 
 - **Weapon proficiency** with no cap; renown and titles; the **paper doll** (V) for build, face, hair, beard, skin
   and accessories. Everyone you meet looks different.
-- **Auto-play** (Z on the world map or in the field):
-  - it grinds a place, comes out and goes back in, and after a set number of clears walks on to a new place within
-    the level limit;
+- **Auto-play** (Z on the world map):
+  - it fights at a place with auto battle, comes out and goes back in, and after a set number of wins walks on to a new
+    place within the level limit;
   - when the pack is full or the potions run out, it walks to the nearest town to sell, store and restock, then walks
     back;
-  - if it dies, it gets up in town and carries on.
+  - after a defeat it restocks and carries on.
 
-**Controls:** world map: drag, wheel, double-click; Enter to go in. Field: left click to move, attack and pick up;
-Q W E R or right click for skills; 1–4 potions; T back to the world map. I pack, C character, K skills, V paper doll,
-J 江湖, B bestiary, Z auto, O auto settings.
+**Controls:** World map: drag to look, wheel to zoom, double-click to travel, Enter to fight. In battle: choose from the
+menu, click a tile; right click or Esc to go back; A auto battle; S speed; [ ] to turn the view; wheel to zoom.
+Anywhere: P party, I pack and gear, C stats, K skills, V paper doll, J 江湖, B bestiary, Z auto-play, O auto settings.
 
 ## Files
 
-- `js/main.js`: the game, in two modes (world map and field), travel, entering places, the heroes and legends, saving.
+- `js/main.js`: the game: world map and battle modes, the party, travel, who you fight where, heroes and legends, saving.
+- `js/tactics.js`: the tactical battle: the board, turns, moves, skills read as tactical ones, damage, the AI, its UI.
 - `js/worldmap.js`: the world map screen.
+- `assets/`: the painted world map (built by `tools/build_worldmap.py` from open elevation and Natural Earth data) and the place icons.
 - `js/data/atlas.js`: the places and roads (seeded).
 - `js/data/fieldgen.js`: a place's battle map. `js/data/gen.js`: the biomes.
 - `js/data/legends.js`: the 108 legends and their uniques.
@@ -78,5 +98,11 @@ J 江湖, B bestiary, Z auto, O auto settings.
 
 ## Licences
 
-The 3D characters and animations are Quaternius's Universal Base Characters, Modular Character Outfits – Fantasy and
-Universal Animation Library 1 & 2 (CC0). Everything else is original. The code is MIT licensed.
+- **3D characters and animations:** Quaternius's Universal Base Characters, Modular Character Outfits – Fantasy and
+  Universal Animation Library 1 & 2 (CC0).
+- **Map icons:** by Delapouite and Lorc, from game-icons.net, licensed under CC BY 3.0
+  (https://creativecommons.org/licenses/by/3.0/). Recoloured.
+- **Elevation data:** Mapzen Terrain Tiles (AWS Open Data), including SRTM, GMTED2010 and ETOPO1; see
+  https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+- **Rivers, lakes, coasts and borders:** made with Natural Earth (public domain).
+- **Everything else** is original. The code is MIT licensed. Details are in `assets/LICENSES.md`.

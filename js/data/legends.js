@@ -3,8 +3,8 @@
 // Seeded: the same 108 every game.
 import { ENEMIES } from './enemies.js?v=3';
 import { UNIQUES } from './items.js?v=3';
-import { NODES } from './atlas.js?v=1';
-import { rng } from './jianghu.js?v=2';
+import { NODES } from './atlas.js?v=2';
+import { rng } from './jianghu.js?v=3';
 
 // body: [rig preset, the enemy it fights like, its titles, the lesser kind it calls up]
 const BODIES = [

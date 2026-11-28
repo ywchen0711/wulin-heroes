@@ -7,7 +7,7 @@ import { GRAD } from './rig/rig.js?v=3';
 
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // smooth value noise
-function noise2(seed) {
+export function noise2(seed) {
   const R = rng(seed), P = new Float32Array(512); for (let i = 0; i < 512; i++) P[i] = R();
   const h = (x, y) => P[((x * 73856093) ^ (y * 19349663)) & 511];
   return (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
@@ -20,7 +20,7 @@ const at = (g, x, y, z, rx = 0, ry = 0, rz = 0) => { g.rotateX(rx); g.rotateY(ry
 
 // ---------------------------------------------------------------- the things scattered on a map
 // each: a geometry (merged, vertex-coloured), how big a footprint it blocks (cells radius, 0 = none), size range
-const PROPS = {
+export const PROPS = {
   rock: { r: 0.6, size: [0.6, 1.3], geo: () => painted(at(new THREE.DodecahedronGeometry(0.6, 0).scale(1, 0.6, 0.9), 0, 0.25, 0), 0x8a7a64) },
   boulder: { r: 1.8, size: [1.2, 2], geo: () => mergeGeometries([painted(at(new THREE.DodecahedronGeometry(1.4, 0).scale(1.1, 0.75, 1), 0, 0.7, 0), 0x7a6a56), painted(at(new THREE.DodecahedronGeometry(0.8, 0), 0.9, 0.4, 0.5), 0x8a7a64)]) },
   deadtree: { r: 0.5, size: [0.8, 1.4], geo: () => { const p = [painted(at(new THREE.CylinderGeometry(0.12, 0.22, 2.6, 6), 0, 1.3, 0), 0x5a4030)];
@@ -41,8 +41,8 @@ const PROPS = {
   shroom: { r: 0, size: [0.6, 1.2], glow: true, geo: () => mergeGeometries([0, 1, 2].map((i) => painted(at(new THREE.SphereGeometry(0.14, 6, 5, 0, Math.PI * 2, 0, Math.PI / 2), Math.cos(i * 2.1) * 0.22, 0.14 + i * 0.05, Math.sin(i * 2.1) * 0.22), 0x60e0c0))) },
   cliff: { r: 2.4, size: [1.6, 2.6], geo: () => mergeGeometries([painted(at(new THREE.DodecahedronGeometry(2, 0).scale(1, 1.4, 1), 0, 1.4, 0), 0x6a5844), painted(at(new THREE.DodecahedronGeometry(1.4, 0).scale(1, 1.2, 1), 1.2, 0.8, 0.8), 0x7a6650)]) },
 };
-const PROP_MAT = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: GRAD });
-const GLOW_MAT = new THREE.MeshBasicMaterial({ vertexColors: true });
+export const PROP_MAT = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: GRAD });
+export const GLOW_MAT = new THREE.MeshBasicMaterial({ vertexColors: true });
 
 export class World {
   constructor(scene, def) { this.scene = scene; this.def = def; this.group = new THREE.Group(); scene.add(this.group); }
