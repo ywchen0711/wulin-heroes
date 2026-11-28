@@ -2,9 +2,9 @@
 // takes the party's side too), comes out, and goes in again; after a set number of wins it walks on to a new place next to
 // those been to, not too far above its level. When the pack is full or the red potions are gone it walks to the nearest
 // town, sells, stores, restocks, and walks back.
-import { POTIONS } from './data/items.js?v=6';
-import { NODES, route } from './data/atlas.js?v=5';
-import { potion } from './items.js?v=6';
+import { POTIONS } from './data/items.js?v=8';
+import { NODES, route } from './data/atlas.js?v=7';
+import { potion } from './items.js?v=8';
 
 export const AUTO_DEFAULT = { ver: 2, range: 80, travel: true, gap: 2, repeat: 3, hp: 45, mp: 25, skills: [true, true, true, true], avoidBoss: true, advance: true, stash: true,
   loot: { gold: true, potion: true, r0: true, r1: true, r2: true, r3: true }, sellFull: true, refill: true, sell: { r0: true, r1: true } };

@@ -22,6 +22,8 @@ export const POSES = {
   pray: { upperarm_r: V(-0.25, -0.2, 1), lowerarm_r: V(0.2, 0.55, 0.8), upperarm_l: V(0.25, -0.2, 1), lowerarm_l: V(-0.2, 0.55, 0.8) },
   sweepR: { upperarm_r: V(-1, 0.2, 0.4), lowerarm_r: V(-0.8, 0.3, 0.5) },   // (the fan or blade held out to the right...)
   sweepL: { upperarm_r: V(0.6, 0.25, 0.8), lowerarm_r: V(0.9, 0.3, 0.4) },  // (...swept across to the left)
+  // calling down sword rain: the blade raised to the sky, the other hand pointing two fingers (劍指) at the target
+  skyCall: { upperarm_r: V(-0.2, 1, 0.1), lowerarm_r: V(-0.1, 1, 0.15), upperarm_l: V(0.15, 0.15, 1), lowerarm_l: V(0.05, 0.25, 1), spine_02: V(0, 1, -0.1), Head: V(0, 0.35, 1) },
   crouch: { thigh_r: V(0, -0.6, 0.8), calf_r: V(0, -1, -0.2), thigh_l: V(0, -0.6, 0.8), calf_l: V(0, -1, -0.2), spine_02: V(0, 1, 0.4), ...GUARD },
 };
 // a step: a clip (at a speed), for so long, maybe a pose laid over it (rising to full then falling away), the body carried
@@ -32,7 +34,7 @@ export const MOVES = {
   slashA: [S('Sword_Regular_A', { hit: 0.6, fwd: 0.3 }), S('Sword_Regular_A_Rec', { speed: 1.5 })], slashB: [S('Sword_Regular_B', { hit: 0.6, fwd: 0.3 }), S('Sword_Regular_B_Rec', { speed: 1.5 })], slashC: [S('Sword_Regular_C', { hit: 0.5, fwd: 0.4 })],
   swordAttack: [S('Sword_Attack', { hit: 0.5, fwd: 0.2 })],
   stab: [S('Sword_Regular_C', { pose: 'thrust', hit: 0.5, fwd: 0.6, speed: 1.15 })],
-  chop: [S('TreeChopping_Loop', { time: 0.9, hit: 0.55, fwd: 0.3, speed: 1.3 })],
+  chop: [S('Sword_Idle', { pose: 'overhead', time: 0.3 }), S('Sword_Regular_B', { hit: 0.45, fwd: 0.45, speed: 1.3 }), S('Sword_Regular_B_Rec', { speed: 1.6 })],   // (raised high, cut down: not the library's wood-chopping)
   heavyChop: [S('Sword_Heavy_Combo', { hit: 0.6, fwd: 0.5 })],
   hookSlash: [S('Melee_Hook', { hit: 0.6, fwd: 0.3 }), S('Melee_Hook_Rec', { speed: 1.4 })],
   // spears
@@ -57,6 +59,8 @@ export const MOVES = {
   legSweep: [S('Idle_Loop', { pose: 'crouch', time: 0.25 }), S('Idle_Loop', { pose: 'crouch', spin: 1, time: 0.55, hit: 0.5 })],
   slam: [S('NinjaJump_Start', { up: 1.4, time: 0.45, speed: 1.3 }), S('Melee_Hook', { hit: 0.45, time: 0.55 }), S('Melee_Hook_Rec', { speed: 1.5 })],
   lunge: [S('Sword_Dash', { fwd: 1.4, hit: 0.45, back: true })],
+  // (the sword-rain moves stay on the ground: a leap that hangs in the air looks like nothing at all)
+  skyRain: [S('Spell_Simple_Enter', { pose: 'skyCall', time: 0.35 }), S('Spell_Simple_Idle_Loop', { pose: 'skyCall', time: 0.65, hit: [0.25, 0.55, 0.85] }), S('Spell_Simple_Exit', { time: 0.3 })],
   leapRain: [S('NinjaJump_Start', { up: 2.4, time: 0.5 }), S('NinjaJump_Idle_Loop', { up: 2.4, hold: true, time: 0.6, hit: [0.2, 0.5, 0.8] }), S('NinjaJump_Land', { time: 0.45 })],
   swordQi: [S('Sword_Regular_B', { hit: 0.45, fwd: 0.4 })],
   palmBlast: [S('Idle_Loop', { pose: 'crouch', time: 0.25 }), S('Spell_Simple_Shoot', { pose: 'palm', hit: 0.4, fwd: 0.3 })],
@@ -80,7 +84,7 @@ export function skillMove(a, kind) {
   const melee = !['anqi', 'shan', 'gong'].includes(kind), fist = kind === 'none' || kind === 'fist', spear = kind === 'qiang';
   let m;
   switch (a.kind) {
-    case 'area': m = a.self ? (fist ? (a.radius >= 2 ? 'slam' : 'legSweep') : spear ? 'spearSweep' : melee ? 'whirlwind' : 'spinThrow') : (melee && !fist ? 'leapRain' : fist ? 'palmBlast' : 'spellShot'); break;
+    case 'area': m = a.self ? (fist ? (a.radius >= 2 ? 'slam' : 'legSweep') : spear ? 'spearSweep' : melee ? 'whirlwind' : 'spinThrow') : (melee && !fist ? 'skyRain' : fist ? 'palmBlast' : 'spellShot'); break;
     case 'line': m = fist ? 'palmBlast' : 'lunge'; break;
     case 'single': m = fist ? (Math.random() < 0.5 ? 'palmBlast' : 'kickHighShot') : spear ? 'spearThrust' : kind === 'anqi' ? 'throw' : kind === 'shan' ? 'fanSweep' : 'swordQi'; break;
     case 'buff': m = 'powerUp'; break; case 'heal': m = 'pray'; break; case 'summon': m = 'summonCall'; break;
@@ -102,9 +106,11 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // u: the unit (its ch, its face); B: the battle (for tweens and speed); onHit(i, n): called as each blow lands
 export async function perform(B, u, steps, onHit, { slow = 1 } = {}) {
   const ch = u.ch, root = ch.root, home = root.position.clone(), face = u.face, fwd = V(Math.sin(face), 0, Math.cos(face));
-  const hq = new THREE.Quaternion(), rq = new THREE.Quaternion(), hv = new THREE.Vector3();
-  const hipYaw = () => { const pel = ch.bones.pelvis; if (!pel) return 0; pel.getWorldQuaternion(hq); root.getWorldQuaternion(rq); hq.premultiply(rq.invert()); hv.set(0, 0, 1).applyQuaternion(hq); return Math.atan2(hv.x, hv.z); };
-  const y0 = hipYaw();
+  // which way the hips face: from the line between the two hip joints (it stays level whatever the pose; a bone's own
+  // axis does not - in a leap or a crouch it tips toward upright and its heading turns to noise)
+  const ha = new THREE.Vector3(), hb = new THREE.Vector3(), tl = ch.bones.thigh_l, tr = ch.bones.thigh_r;
+  const hipYaw = () => { if (!tl || !tr) return 0; tl.getWorldPosition(ha); tr.getWorldPosition(hb); root.worldToLocal(ha); root.worldToLocal(hb); return Math.atan2(ha.x - hb.x, ha.z - hb.z); };
+  let yPrev = hipYaw(), yAcc = 0, corr = 0;   // (the hips' turn, followed round without wrapping at half a turn; the turn-back, eased so it never snaps)
   const hits = steps.flatMap((s, i) => (s.hit == null ? [] : (Array.isArray(s.hit) ? s.hit : [s.hit]).map((h) => [i, h])));
   if (!hits.length) hits.push([steps.length - 1, 0.5]);
   let done = 0, carried = 0, height = 0, spun = 0; const n = hits.length;
@@ -125,7 +131,7 @@ export async function perform(B, u, steps, onHit, { slow = 1 } = {}) {
       else if (h0 > 0) height = h0 * (1 - k);
       if (s.spin) { spun = sp0 + s.spin * Math.PI * 2 * ease(k); root.rotation.y = face + spun; }
       else { // the clips turn the hips a long way (they expect a way back): a little twist is the blow, more is turned back
-        const y = wrap(hipYaw() - y0), ex = y - Math.max(-TWIST, Math.min(TWIST, y)); root.rotation.y = face + spun - ex; }
+        const yr = hipYaw(); yAcc += wrap(yr - yPrev); yPrev = yr; const ex = yAcc - Math.max(-TWIST, Math.min(TWIST, yAcc)); corr += (ex - corr) * 0.3; root.rotation.y = face + spun - corr; }
       root.position.copy(home).addScaledVector(fwd, carried); root.position.y = home.y + height;
       while (fired < mine.length && k >= mine[fired]) { fired++; done++; onHit && onHit(done - 1, n, s.big); }
     });

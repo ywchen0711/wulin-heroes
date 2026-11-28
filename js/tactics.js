@@ -4,16 +4,16 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { noise2, rng } from './world.js?v=13';
+import { noise2, rng } from './world.js?v=15';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIOMES } from './data/gen.js?v=5';
-import { skillDef } from './data/classes.js?v=5';
-import { ENEMIES } from './data/enemies.js?v=6';
-import { POTIONS, BASES } from './data/items.js?v=6';
-import { makeItem, totals } from './items.js?v=6';
-import { makeEnemy, makeAlly } from './actors.js?v=14';
-import { WEAPONS } from './rig/weapons.js?v=7';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=5';
+import { BIOMES } from './data/gen.js?v=7';
+import { skillDef } from './data/classes.js?v=7';
+import { ENEMIES } from './data/enemies.js?v=8';
+import { POTIONS, BASES } from './data/items.js?v=8';
+import { makeItem, totals } from './items.js?v=8';
+import { makeEnemy, makeAlly } from './actors.js?v=16';
+import { WEAPONS } from './rig/weapons.js?v=9';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=10';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -354,7 +354,7 @@ export class Battle {
       if (ranged && a.kind === 'single') this.shot(from, at, color);
       if ((a.kind === 'area' || a.kind === 'line') && i === n - 1) this.fx('ring', a.self ? from : at, a.color || 0xffb060, a.radius || 1);
       for (const o of foes) if (o.alive) this.strike(u, o, a, rolls.get(o), 1 / n, i === n - 1, i === 0);
-      if (foes.length) { this.freeze = big && i === n - 1 ? 0.18 : 0.05; this.g.fx && this.shake(big && i === n - 1 ? 0.5 : 0.15); if (big && i === n - 1) this.flash(0.35, 0xffffff); }
+      if (foes.length && i === n - 1) { this.freeze = big ? 0.16 : 0.05; this.shake(big ? 0.45 : 0.12); if (big) this.flash(0.35, 0xffffff); }   // (only the last blow stops time and shakes the view)
     }, { slow });
     this.zoom = zoom0; if (u.alive) u.ch.play(u.stance);
   }
