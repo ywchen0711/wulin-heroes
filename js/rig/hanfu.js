@@ -1,0 +1,92 @@
+// 漢服: Chinese clothes made on the body. A robe's skirt (長袍下擺) of four panels skinned to the hips and thighs - joined
+// at the waist, each lower down following its own leg, so the slits at the sides open on a stride and the front swings
+// with a kick; wide bell sleeves (寬袖); a crossed collar, right lapel over left (交領右衽); a broad waist band (腰封)
+// with a jade pendant; a monk's kasaya (袈裟); bracers (護腕). Each is measured from the body's bind pose, so it fits
+// any build; all are props (cleared and remade when the look changes).
+import * as THREE from 'three';
+import { GRAD } from './rig.js?v=30';
+
+const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// the body at rest, in its own terms (+x the body's left, +y up, +z ahead): where the hips, knees and ankles are
+function measure(ch) {
+  ch.body.skeleton.pose(); ch.root.updateMatrixWorld(true);
+  const v = (bn) => ch.root.worldToLocal(ch.bones[bn].getWorldPosition(new THREE.Vector3()));
+  return { pel: v('pelvis'), tl: v('thigh_l'), tr: v('thigh_r'), kl: v('calf_l'), al: v('foot_l'), sp: v('spine_02') };
+}
+function skinned(ch, geo, mat, boneNames) {
+  const bones = boneNames.map((n) => ch.bones[n]), m = new THREE.SkinnedMesh(geo, mat);
+  m.castShadow = true; m.frustumCulled = false; ch.root.add(m); ch.root.updateMatrixWorld(true);
+  m.bind(new THREE.Skeleton(bones), m.matrixWorld); ch.props.push(m); return m;
+}
+
+// the skirt: len, how far from the waist toward the ankle the hem falls (0.5 above the knee, 0.75 mid-calf, 0.95 the floor)
+export function robe(ch, { len = 0.8, color = 0x3a4a6a, trim = 0x1a1a22, flare = 1.3 } = {}) {
+  const M = measure(ch), b = Math.sqrt(ch.shape.build || 1), waistY = M.pel.y + 0.1, ankleY = M.al.y, hemY = waistY - (waistY - ankleY) * len;
+  const hipR = (Math.abs(M.tl.x - M.tr.x) * 0.5 + 0.1) * b, rz = 0.14 * b, cx = M.pel.x, cz = M.pel.z + 0.01;
+  // four panels: ahead, the left side, behind, the right side; [centre angle, weight on the left thigh, on the right]
+  const PANELS = [[0, 0.5, 0.5], [Math.PI / 2, 1, 0], [Math.PI, 0.5, 0.5], [-Math.PI / 2, 0, 1]], SEG = 7, ROWS = 9;
+  const pos = [], col = [], si = [], sw = [], idx = [], cA = new THREE.Color(color), cT = new THREE.Color(trim);
+  for (const [a0, wl, wr] of PANELS) {
+    const base = pos.length / 3;
+    for (let r = 0; r <= ROWS; r++) {
+      const t = r / ROWS, y = waistY + (hemY - waistY) * t, grow = 1 + (flare - 1) * Math.pow(t, 1.4), legs = smooth(0.12, 0.55, t), c = t > 0.88 ? cT : cA;
+      for (let s = 0; s <= SEG; s++) {
+        const a = a0 - Math.PI / 4 + (Math.PI / 2) * (s / SEG);
+        pos.push(cx + Math.sin(a) * hipR * grow, y, cz + Math.cos(a) * rz * grow * (1 + 0.25 * t)); col.push(c.r, c.g, c.b);
+        si.push(0, 1, 2, 0); sw.push(1 - legs, legs * wl, legs * wr, 0);
+      }
+    }
+    for (let r = 0; r < ROWS; r++) for (let s = 0; s < SEG; s++) { const i = base + r * (SEG + 1) + s, j = i + SEG + 1; idx.push(i, j, i + 1, i + 1, j, j + 1); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals();
+  return skinned(ch, g, toon(0xffffff, { vertexColors: true, side: THREE.DoubleSide }), ['pelvis', 'thigh_l', 'thigh_r']);
+}
+// on a bone, along its length: obj's +y runs from the bone toward its child, starting `at` of the way down it
+function alongBone(ch, bn, obj, at = 0) {
+  const b = ch.bones[bn], ax = ch.axis[bn], kid = b.children.find((c) => c.isBone), len = kid ? kid.position.length() : 0.25;
+  obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax); obj.position.copy(ax).multiplyScalar(len * at);
+  const s = new THREE.Vector3(); b.getWorldScale(s); const k = ch.root.scale.x / (s.x || 1); obj.scale.multiplyScalar(k);
+  b.add(obj); ch.props.push(obj); return len;
+}
+// wide sleeves: a bell from the elbow, past the wrist, the trim at its mouth
+export function sleeves(ch, { color = 0x3a4a6a, trim = 0x1a1a22, wide = 0.17 } = {}) {
+  for (const s of ['l', 'r']) {
+    const kid = ch.bones['lowerarm_' + s].children.find((c) => c.isBone), len = kid ? kid.position.length() : 0.25, h = len * 1.05;
+    const g = new THREE.Group(), bell = new THREE.Mesh(new THREE.CylinderGeometry(wide, 0.06, h, 18, 1, true), toon(color, { side: THREE.DoubleSide })); bell.position.y = h / 2 + len * 0.05; bell.castShadow = true;
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(wide + 0.004, wide + 0.006, 0.05, 18, 1, true), toon(trim, { side: THREE.DoubleSide })); cuff.position.y = h + len * 0.05 - 0.02;
+    g.add(bell, cuff); alongBone(ch, 'lowerarm_' + s, g, 0);
+  }
+}
+export function bracers(ch, color = 0x3a2a1c) {
+  for (const s of ['l', 'r']) { const g = new THREE.Group(), m = toon(color); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.12, 12), m); c.castShadow = true; g.add(c);
+    for (const y of [-0.04, 0.04]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.005, 4, 14), toon(0x8a7040)); r.rotation.x = Math.PI / 2; r.position.y = y; g.add(r); }
+    const len = alongBone(ch, 'lowerarm_' + s, g, 0); g.position.multiplyScalar(0).addScaledVector(ch.axis['lowerarm_' + s], len * 0.72); }
+}
+// the crossed collar: two bands from the neck, the right lapel over the left, meeting under the right arm
+export function collar(ch, trim = 0x1a1a22) {
+  const b = Math.sqrt(ch.shape.build || 1), g = new THREE.Group(), m = toon(trim), f = 0.125 * b;
+  const band = (a, z0, c, w = 0.045) => { const d = new THREE.Vector3().subVectors(c, a), o = new THREE.Mesh(new THREE.BoxGeometry(w, d.length(), 0.012), m); o.position.copy(a).addScaledVector(d, 0.5).setZ(z0); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); o.castShadow = true; g.add(o); };
+  band(new THREE.Vector3(-0.07, 0.16, 0), f - 0.004, new THREE.Vector3(0.04, -0.06, 0));   // (the left lapel, underneath)
+  band(new THREE.Vector3(0.07, 0.16, 0), f + 0.004, new THREE.Vector3(-0.1, -0.12, 0));    // (the right lapel over it, down toward the right side)
+  const back = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.02, 5, 16, Math.PI), m); back.position.set(0, 0.17, -0.01); back.rotation.set(-Math.PI / 2 + 0.25, 0, Math.PI); g.add(back);
+  ch.attach('spine_03', g, { u: 0, f: 0 });
+}
+// the broad waist band, maybe with a jade pendant on a red cord
+export function waistband(ch, { color = 0x1a1a22, jade = false } = {}) {
+  const M = measure(ch), b = Math.sqrt(ch.shape.build || 1), g = new THREE.Group();
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.09, 24, 1, true), toon(color, { side: THREE.DoubleSide })); band.scale.set((Math.abs(M.tl.x - M.tr.x) * 0.5 + 0.11) * b, 1, 0.155 * b); band.castShadow = true; g.add(band);
+  if (jade) { const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 4), toon(0xb02020)); cord.position.set(-0.06, -0.1, 0.16 * b); g.add(cord);
+    const j = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.012, 6, 14), toon(0x6ac8a0)); j.position.set(-0.06, -0.19, 0.16 * b); g.add(j);
+    const tas = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.08, 6), toon(0xb02020)); tas.position.set(-0.06, -0.25, 0.16 * b); tas.rotation.x = Math.PI; g.add(tas); }
+  ch.attach('pelvis', g, { u: 0.1, f: 0.01 });
+}
+// a monk's kasaya: a broad band over the left shoulder and under the right arm, saffron with a darker border
+export function kasaya(ch, color = 0xc8741c) {
+  const b = Math.sqrt(ch.shape.build || 1), g = new THREE.Group();
+  const k = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 4, 28), toon(color)); k.scale.set(1.05 * b, 1.25, 0.72 * b); k.rotation.z = -0.62; k.castShadow = true; g.add(k);
+  const e = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.066, 4, 28), toon(0x7a2a10, { side: THREE.BackSide })); e.scale.copy(k.scale); e.rotation.copy(k.rotation); g.add(e);
+  ch.attach('spine_02', g, { u: 0.06, f: 0.0 });
+}

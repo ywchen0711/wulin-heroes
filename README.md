@@ -186,3 +186,9 @@ Real animated animals and monsters (Quaternius, CC0) on their own models (js/rig
 spirits, wild horses, yaks, spider spirits, snake demons, toad spirits, ghosts, skull ghosts, imps, red demons, yetis and
 yaksha, plus the black dragon, the white dragon horse and the wolf king. They live in each land's battles and in caves
 and tombs, and legendary monsters can grow from them.
+
+## Chinese clothes
+Made on the body (js/rig/hanfu.js): a robe skirt of four panels skinned to the hips and thighs (its slits open on a stride,
+its front swings with a kick) in three lengths, wide bell sleeves, a crossed collar (right over left), a broad waist band
+with a jade pendant, a monk's kasaya, bracers and the official's 幞頭 cap. People wear them by kind (heroes in long robes,
+scholars in floor-length ones with wide sleeves, bandits in short ones), and the 紙娃娃 panel offers them all.

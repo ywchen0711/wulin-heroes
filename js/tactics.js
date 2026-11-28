@@ -4,16 +4,16 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { noise2, rng } from './world.js?v=34';
+import { noise2, rng } from './world.js?v=37';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIOMES } from './data/gen.js?v=26';
-import { skillDef } from './data/classes.js?v=26';
-import { ENEMIES } from './data/enemies.js?v=27';
-import { POTIONS, BASES } from './data/items.js?v=27';
-import { makeItem, totals } from './items.js?v=27';
-import { makeEnemy, makeAlly } from './actors.js?v=35';
-import { WEAPONS } from './rig/weapons.js?v=28';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=30';
+import { BIOMES } from './data/gen.js?v=29';
+import { skillDef } from './data/classes.js?v=29';
+import { ENEMIES } from './data/enemies.js?v=30';
+import { POTIONS, BASES } from './data/items.js?v=30';
+import { makeItem, totals } from './items.js?v=30';
+import { makeEnemy, makeAlly } from './actors.js?v=38';
+import { WEAPONS } from './rig/weapons.js?v=31';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=33';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
