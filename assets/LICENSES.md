@@ -101,3 +101,8 @@ Attribution text required (CC BY 3.0):
 ## Motion capture (assets/mocap.json)
 Martial arts motions from the CMU Graphics Lab Motion Capture Database, http://mocap.cs.cmu.edu (created with funding
 from NSF EIA-0196217), retargeted to the Quaternius rig with tools/mocap. The raw data is not redistributed.
+
+## Animals and monsters (models/beasts/)
+Animated models by **Quaternius** (https://quaternius.com), downloaded from Poly Pizza (https://poly.pizza), **CC0 1.0**.
+They are unmodified. Wolf, Fox, Stag, Deer, Horse, White Horse, Bull, Spider, Snake, Frog, Dragon, Ghost, Ghost Skull,
+Demon (two), Yeti and Orc.

@@ -1,14 +1,15 @@
 // The living things: the player, the enemies (with their AI), the player's summoned allies and the townsfolk, each a
 // rig Character with a body and a mind. Also the skills (what each type of skill does when cast) and taking damage.
 import * as THREE from 'three';
-import { Character } from './rig/rig.js?v=22';
-import { weaponDef, WEAPONS } from './rig/weapons.js?v=23';
-import { becomeMonster, MONSTERS } from './rig/monsters.js?v=23';
-import { dressAny, applyLook } from './rig/looks.js?v=24';
-import { CLASSES, xpFor, skillDef, passiveMods } from './data/classes.js?v=21';
-import { ENEMIES, AFFIXES } from './data/enemies.js?v=22';
-import { profKind, profBonus } from './data/jianghu.js?v=22';
-import { totals, rollDrops } from './items.js?v=22';
+import { Character } from './rig/rig.js?v=24';
+import { weaponDef, WEAPONS } from './rig/weapons.js?v=25';
+import { becomeMonster, MONSTERS } from './rig/monsters.js?v=25';
+import { makeBeast } from './rig/beasts.js?v=3';
+import { dressAny, applyLook } from './rig/looks.js?v=26';
+import { CLASSES, xpFor, skillDef, passiveMods } from './data/classes.js?v=23';
+import { ENEMIES, AFFIXES } from './data/enemies.js?v=24';
+import { profKind, profBonus } from './data/jianghu.js?v=24';
+import { totals, rollDrops } from './items.js?v=24';
 
 export const RANGED = new Set(['anqi', 'shan']);
 const dur = (g, clip) => (g.lib.clips[clip] || g.lib.clips.Idle_Loop).duration;
@@ -229,8 +230,9 @@ const LOOKHUE = [0.02, 0.06, 0.1, 0.55, 0.62];
 // a person: build, face, hair, skin, clothes and the little things they wear, all varied (rig/looks.js)
 const dressPerson = (ch, D) => dressAny(ch, { looks: D.looks, weapon: D.weapon, role: D.role || (D.ai === 'boss' || D.boss ? 'hero' : 'bandit'), seed: D.seed, bald: D.bald, age: D.age, shape: D.shape }, weaponDef);
 export async function makeEnemy(g, id, level, { champion = 0, boss = false, x, z }) {
-  const D = ENEMIES[id], M = D.monster ? MONSTERS[D.monster] : null, ch = new Character(g.lib, M ? M.sex : D.sex || (Math.random() < 0.85 ? 'male' : 'female'));
-  if (M) { await becomeMonster(ch, D.monster, weaponDef); if (D.tint) ch.setSkin(D.tint); if (D.scale) ch.shape.height *= D.scale; }
+  const D = ENEMIES[id], M = D.monster ? MONSTERS[D.monster] : null, ch = D.beast ? await makeBeast(g.lib, D.beast) : new Character(g.lib, M ? M.sex : D.sex || (Math.random() < 0.85 ? 'male' : 'female'));
+  if (D.beast) { if (D.tint) ch.setSkin(D.tint); if (D.scale) ch.shape.height *= D.scale; }   // (a real animal or monster: its own model)
+  else if (M) { await becomeMonster(ch, D.monster, weaponDef); if (D.tint) ch.setSkin(D.tint); if (D.scale) ch.shape.height *= D.scale; }
   else await dressPerson(ch, D);
   const e = new Enemy(g, ch, id, level, { champion, boss });
   e.p.set(x, 0, z); e.home = { x, z }; e.face = Math.random() * 6.28; e.root.rotation.y = e.face;
@@ -252,7 +254,7 @@ export class Enemy extends Actor {
     if (D.hero != null) { this.hero = D.hero; this.maxLife *= 3; this.life = this.maxLife; this.aura = g.fx.aura(0xff4060, 1.2); this.radius = 0.5; }
     this.special = D.special ? 3 + Math.random() * 3 : 1e9; if (D.monster === 'troll') this.radius = 0.75;
     this.maxLife = Math.round(this.maxLife); this.life = this.maxLife; this.state = 'idle'; this.think = Math.random(); this.atkCd = 0;
-    const M = D.monster ? MONSTERS[D.monster] : null; this.stance = M ? M.stance : (WEAPONS[D.weapon] || WEAPONS.none).stance; this.walkClip = M ? M.walk : 'Walk_Loop'; this.runClip = M ? M.walk : 'Jog_Fwd_Loop';
+    const M = D.monster ? MONSTERS[D.monster] : null; this.stance = D.beast ? 'Idle_Loop' : M ? M.stance : (WEAPONS[D.weapon] || WEAPONS.none).stance; this.walkClip = M ? M.walk : 'Walk_Loop'; this.runClip = M ? M.walk : 'Jog_Fwd_Loop';
     this.anim(this.stance);
   }
   get speed() { return this.speedBase * (this.slowT > 0 ? 0.5 : 1); }
@@ -354,8 +356,8 @@ export class Enemy extends Actor {
 const SHADOW = { name: '分身', life: 18, dmg: [3, 6], speed: 5, range: 9, attack: ['OverhandThrow'], proj: { speed: 20, fx: 'dart', color: 0xa080ff } };
 export async function makeAlly(g, kind, lvl, x, z) {
   const P = g.player, D = kind === 'shadow' ? SHADOW : ENEMIES[kind], M = kind === 'shadow' ? null : MONSTERS[ENEMIES[kind].monster];
-  const ch = new Character(g.lib, M ? M.sex : P.sex);
-  if (M) await becomeMonster(ch, ENEMIES[kind].monster, weaponDef);
+  const ch = D.beast ? await makeBeast(g.lib, D.beast) : new Character(g.lib, M ? M.sex : P.sex);
+  if (D.beast) { /* its own model */ } else if (M) await becomeMonster(ch, ENEMIES[kind].monster, weaponDef);
   else { await dressPerson(ch, { body: ['Ranger_Body'], legs: ['Ranger_Legs'], feet: ['Ranger_Feet_Boots'], head: ['Ranger_Head_Hood'], arms: ['Ranger_Arms'], dark: true, hue: [0.75] }, 'anqi'); }
   if (kind === 'bull') ch.shape.height *= 0.85;
   const a = new Ally(g, ch, kind, D, lvl, M);

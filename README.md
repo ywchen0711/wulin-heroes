@@ -180,3 +180,9 @@ Anywhere: P party, I pack and gear, C stats, K skills, V paper doll, J 江湖, B
   camera and slow motion.
 - Sounds are synthesised in the browser (no audio files); M mutes them.
 - Auto-play equips anything better that it picks up, for the whole party; 一鍵換裝 in the pack does the same.
+
+## Beasts
+Real animated animals and monsters (Quaternius, CC0) on their own models (js/rig/beasts.js): wolves, red foxes, deer
+spirits, wild horses, yaks, spider spirits, snake demons, toad spirits, ghosts, skull ghosts, imps, red demons, yetis and
+yaksha, plus the black dragon, the white dragon horse and the wolf king. They live in each land's battles and in caves
+and tombs, and legendary monsters can grow from them.

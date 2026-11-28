@@ -4,16 +4,16 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { noise2, rng } from './world.js?v=29';
+import { noise2, rng } from './world.js?v=31';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIOMES } from './data/gen.js?v=21';
-import { skillDef } from './data/classes.js?v=21';
-import { ENEMIES } from './data/enemies.js?v=22';
-import { POTIONS, BASES } from './data/items.js?v=22';
-import { makeItem, totals } from './items.js?v=22';
-import { makeEnemy, makeAlly } from './actors.js?v=30';
-import { WEAPONS } from './rig/weapons.js?v=23';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=25';
+import { BIOMES } from './data/gen.js?v=23';
+import { skillDef } from './data/classes.js?v=23';
+import { ENEMIES } from './data/enemies.js?v=24';
+import { POTIONS, BASES } from './data/items.js?v=24';
+import { makeItem, totals } from './items.js?v=24';
+import { makeEnemy, makeAlly } from './actors.js?v=32';
+import { WEAPONS } from './rig/weapons.js?v=25';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=27';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -78,7 +78,7 @@ const STATUS_NAME = { slow: '遲緩', stun: '定身', burn: '灼燒', poison: '�
 // an ink outline: the body again, a little larger, inside out, in dark ink (skinned, so it moves with it)
 const INK = new THREE.MeshBasicMaterial({ color: 0x160d06, side: THREE.BackSide });
 INK.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  transformed += normalize(objectNormal) * 0.014;'); };
-function outline(root) { const made = []; root.traverse((m) => { if (!m.isSkinnedMesh || m.userData.ink || m.userData.isInk) return; const o = new THREE.SkinnedMesh(m.geometry, INK); o.bind(m.skeleton, m.bindMatrix); o.frustumCulled = false; o.userData.isInk = true; m.userData.ink = o; m.parent.add(o); made.push([m, o]); }); return made; }
+function outline(root) { const made = []; root.traverse((m) => { if (!m.isSkinnedMesh || m.userData.ink || m.userData.isInk || m.userData.noInk) return; const o = new THREE.SkinnedMesh(m.geometry, INK); o.bind(m.skeleton, m.bindMatrix); o.frustumCulled = false; o.userData.isInk = true; m.userData.ink = o; m.parent.add(o); made.push([m, o]); }); return made; }
 
 // ---------------------------------------------------------------- a school skill, read as a tactical one
 export function tac(S, lvl) {
@@ -323,6 +323,7 @@ export class Battle {
     const pick = (l) => l[Math.floor(Math.random() * l.length)];
     if (u.hero) { const k = u.hero.kind; if (a.id === 'basic') return { steps: MOVES[pick(BASIC[k] || BASIC.none)] }; const big = a.S && a.S.req >= 12; return { steps: big ? ultimate(a, k) : skillMove(a, k), big }; }
     if (MOVES[a.id]) return { steps: MOVES[a.id] };   // (a beast's big moves: stomp, charge, roar...)
+    if (u.ch.isBeast) { const T_ = u.ch.dur('attack'); return { steps: a.id === 'charge' ? MOVES.charge : [{ clip: 'Attack', time: Math.max(0.5, Math.min(1.4, T_)), hit: 0.55, dust: u.ch.S.h > 1.6 }] }; }   // (a beast bites, kicks, butts or claws with its own clip)
     if (a.id === 'nova') return { steps: u.D && u.D.human ? (u.D.ai === 'ranged' ? MOVES.spinThrow : MOVES.whirlwind) : MOVES.roar }; if (a.kind === 'summon') return { steps: u.D && u.D.human ? MOVES.beastCall : MOVES.summonCall };
     const BY = { Sword_Regular_A: 'slashA', Sword_Regular_B: 'slashB', Sword_Regular_C: 'slashC', Sword_Heavy_Combo: 'heavyChop', Sword_Dash: 'spearDash', Zombie_Scratch: 'zombie', Punch_Jab: 'jab', Punch_Cross: 'cross', Melee_Hook: 'hook', OverhandThrow: 'throw', Spell_Simple_Shoot: 'spellShot' };
     const clips = (u.D && u.D.attack) || ['Punch_Jab'], m0 = BY[pick(clips)], m = m0 === 'jab' || m0 === 'cross' ? pick(['jab', 'cross', 'mcStepPunch', 'mcFrontKick', 'mcLungePunch', 'mcCombo', 'mcSideKick']) : m0;   // (bandits fight with real punches and kicks too)

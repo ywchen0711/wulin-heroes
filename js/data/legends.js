@@ -1,13 +1,16 @@
 // The 108 legendary monsters (傳說魔物): each a monster body from rig/monsters.js, grown big, in the colour of its
 // element, with that element's big moves, a name of its own, a lair on the world map, and a unique only it drops.
 // Seeded: the same 108 every game.
-import { ENEMIES } from './enemies.js?v=22';
-import { UNIQUES } from './items.js?v=22';
-import { NODES } from './atlas.js?v=21';
-import { rng } from './jianghu.js?v=22';
+import { ENEMIES } from './enemies.js?v=24';
+import { UNIQUES } from './items.js?v=24';
+import { NODES } from './atlas.js?v=23';
+import { rng } from './jianghu.js?v=24';
 
 // body: [rig preset, the enemy it fights like, its titles, the lesser kind it calls up]
 const BODIES = [
+  ['wolfking', 'wolfking', ['嘯月狼', '蒼狼', '狼神'], 'wolf'], ['spider', 'spider', ['蛛后', '千絲魔', '蜘蛛精'], 'spider'], ['snake', 'snake', ['蛇母', '蛇王', '白蛇'], 'snake'],
+  ['yeti', 'yeti', ['雪魔', '冰猿', '雪山王'], 'yeti'], ['dragon', 'dragon', ['孽龍', '惡蛟', '龍君'], 'imp'], ['whitehorse', 'whitehorse', ['天馬', '龍駒', '神駒'], 'wildhorse'],
+  ['stag', 'stag', ['白鹿', '鹿王', '仙鹿'], 'stag'], ['demon', 'demon', ['魔君', '血魔', '赤魔王'], 'imp'], ['ghost', 'ghost', ['鬼王', '厲鬼', '幽靈'], 'skullghost'], ['yak', 'yak', ['犀魔', '蠻牛王', '鐵角'], 'yak'],
   ['wolf', 'wolf', ['狼王', '天狼', '狼神'], 'wolf'], ['bat', 'bat', ['蝠妖', '血蝠', '夜蝠'], 'bat'], ['bone', 'bone', ['骨魔', '骨仙', '白骨精'], 'bonelet'],
   ['troll', 'troll', ['山魅王', '巨魅', '山鬼'], 'shanxiao'], ['bull', 'bull', ['牛魔', '魔牛', '牛頭將軍'], 'bandit_spear'], ['fox', 'fox', ['狐仙', '妖狐', '九尾狐'], 'fox'],
   ['shanxiao', 'shanxiao', ['山魈王', '猿魔', '猴王'], 'shanxiao'], ['jiangshi', 'jiangshi', ['屍將', '屍魔', '殭屍王'], 'jiangshi'], ['batking', 'batking', ['蝠王', '翼魔', '夜叉'], 'bat'],
