@@ -109,6 +109,9 @@ life). **寶物譜** (G) lists them all, can be searched, and marks the ones you
 **The interface:**
 - 說明 (H) explains controls, the map, combat, properties and loot.
 - Click a belt slot to take potions off or sell them.
+- The pack holds 200 and the storehouse 1000. Both have filters (kind, rarity, with sockets, words in the name or
+  affixes) and act on what is filtered: store it all, take it all back, or sell it all (never uniques, sets or
+  runewords).
 - 整理 sorts the pack.
 - Tooltips compare an item with what the chosen companion wears.
 - The character sheet lists the gear's properties.

@@ -2,17 +2,17 @@
 // skills sheet, the shop and the smith, a person's words; tooltips, item labels on the ground, damage numbers, the
 // automap; and the screen where a new hero is made.
 import * as THREE from 'three';
-import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=7';
-import { SLOTS, POTIONS } from './data/items.js?v=8';
-import { describe, value, makeItem, potion } from './items.js?v=8';
-import { EFFECTS, EXPLAIN } from './data/effects.js?v=6';
-import { THEME_NAME } from './data/treasures.js?v=6';
-import { UNIQUES, BASES, STATS } from './data/items.js?v=8';
-import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=8';
-import { NODES, KIND_NAME, route } from './data/atlas.js?v=7';
-import { LEGENDS, legendsAt } from './data/legends.js?v=7';
-import { RUNEWORDS, SETS } from './data/loot.js?v=6';
-import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=10';
+import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=8';
+import { SLOTS, POTIONS } from './data/items.js?v=9';
+import { describe, value, makeItem, potion } from './items.js?v=9';
+import { EFFECTS, EXPLAIN } from './data/effects.js?v=7';
+import { THEME_NAME } from './data/treasures.js?v=7';
+import { UNIQUES, BASES, STATS } from './data/items.js?v=9';
+import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=9';
+import { NODES, KIND_NAME, route } from './data/atlas.js?v=8';
+import { LEGENDS, legendsAt } from './data/legends.js?v=8';
+import { RUNEWORDS, SETS } from './data/loot.js?v=7';
+import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=11';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -62,15 +62,20 @@ export class UI {
     for (const s of EQ_ORDER) { const it = P.equip[s], c = el('div', 'eq', it ? `<b class="c${it.rarity}">${it.icon}</b>${it.name}` : `${SLOTS[s]}`);
       c.onclick = () => { if (this.socketing != null) { if (it) this.g.socket(this.socketing, { equip: s }); this.socketing = null; this.render(); return; } if (it) { this.g.unequip(s); } }; this.hoverItem(c, it, () => (it ? (this.socketing != null ? '點一下鑲入符文' : '點一下卸下') : '')); eq.append(c); }
     box.append(eq);
-    const grid = el('div', 'grid');
-    for (let i = 0; i < P.inv.length; i++) { const it = P.inv[i], c = el('div', 'cell', it ? `<span class="c${it.rarity}">${it.icon}</span>` : '');
+    const shown = this.filterBar(box, 'inv', P.inv), grid = el('div', 'grid bag');
+    for (const i of shown) { const it = P.inv[i], c = el('div', 'cell', it ? `<span class="c${it.rarity}">${it.icon}</span>` : '');
       if (it) { c.prepend(el('div', 'q', '')); c.firstChild.style.background = QBG[it.rarity] || ''; if (this.socketing === i) c.classList.add('sel'); if (this.socketing != null && it.sockets > (it.socketed || []).length) c.classList.add('canSock'); }
       c.onclick = (e) => { if (!it) return;
         if (this.socketing != null && this.open.R !== 'shopPane' && this.open.R !== 'stashPane') { if (i !== this.socketing) this.g.socket(this.socketing, { inv: i }); this.socketing = null; this.render(); return; }
         if (it.rune && this.open.R !== 'shopPane' && this.open.R !== 'stashPane' && !e.shiftKey) { this.socketing = i; this.render(); this.g.say('再點一件有孔的裝備（行囊或身上），把符文鑲進去'); return; } if (this.open.R === 'shopPane') this.g.sell(i); else if (this.open.R === 'stashPane') this.g.toStash(i); else if (e.shiftKey) this.g.dropFromInv(i); else if (it.potion) this.g.beltPotion(i); else this.g.equip(i); };
       c.oncontextmenu = (e) => { e.preventDefault(); if (it && this.open.R === 'shopPane') this.g.sell(i); };
       this.hoverItem(c, it, () => (this.open.R === 'shopPane' ? `點一下賣出：${value(it)} 兩` : this.open.R === 'stashPane' ? '點一下存進倉庫' : it && it.potion ? '點一下放進腰帶' : '點一下裝備．Shift＋點一下丟棄'), true); grid.append(c); }
-    box.append(grid); const foot = el('div', 'gold', `行囊 ${P.inv.filter(Boolean).length} / ${P.inv.length}　銀兩 ${P.gold}　`); const so = el('button', 'tg', '整理'); so.onclick = () => this.g.sortInv(); foot.append(so); box.append(foot);
+    box.append(grid); const foot = el('div', 'gold', `行囊 ${P.inv.filter(Boolean).length} / ${P.inv.length}　銀兩 ${P.gold}　`); const so = el('button', 'tg', '整理'); so.onclick = () => this.g.sortInv('inv'); foot.append(so); box.append(foot);
+    // the filtered ones all at once: into the storehouse, or sold (never the gold, set or runeword ones)
+    const picked = shown.filter((i) => P.inv[i]), act = el('div', 'toggles');
+    if (this.open.R === 'stashPane' && picked.length) { const b = el('button', 'tg', `存入篩選出的 ${picked.length} 件`); b.onclick = () => this.g.stashMany(picked); act.append(b); }
+    if (this.open.R === 'shopPane') { const sel = picked.filter((i) => P.inv[i].rarity < 3 || P.inv[i].rune); if (sel.length) { const b = el('button', 'tg', `賣出篩選出的 ${sel.length} 件（傳說、套裝、符文之語除外）`); b.onclick = () => { if (confirm(`賣出 ${sel.length} 件？`)) this.g.sellMany(sel); }; act.append(b); } }
+    if (act.children.length) box.append(act);
   }
   char(box) {
     const P = this.g.player; box.append(el('h3', null, P.name));
@@ -166,6 +171,28 @@ export class UI {
     const hs = HEROES.filter((h) => g.jh.heroes[h.i].node === id && g.jh.heroes[h.i].down < now && !g.jh.heroes[h.i].joined); if (hs.length) { box.append(el('h4', null, '在此的高手'));
       for (const h of hs) box.append(el('div', 'row2', `<span>${heroName(h)}</span><span>${h.sect ? SECTS[h.sect].name : '散人'}・${g.jh.heroes[h.i].lv} 級</span>`)); }
     box.append(el('p', 'row2', '<span>大地圖：拖曳移動、滾輪縮放、雙擊地點前往，到了按 Enter 開戰。紅點：傳說魔物．藍點：高手．P：隊伍．B：傳說魔物圖鑑．J：江湖榜．Z：自動練功。</span>'));
+  }
+  // ---------------------------------------------------------------- filters for the pack and the storehouse
+  // a bar of filters (kind, rarity, sockets, words); returns the slots to show: every slot when nothing is filtered (the
+  // pack keeps its empty cells), else just the matching things
+  filterBar(box, key, arr, compact = false) {
+    const F = (this.filters = this.filters || {})[key] = (this.filters[key] || { cat: 'all', r: -1, sock: false, q: '' });
+    const bar = el('div', 'fbar'), set = (k, v) => { F[k] = v; this.render(); };
+    const chips = (list, k) => { const w = el('div', 'chips'); for (const [v, t] of list) { const b = el('button', 'chip' + (F[k] === v ? ' on' : ''), t); b.onclick = () => set(k, v); w.append(b); } return w; };
+    bar.append(chips([['all', '全部'], ['weapon', '兵器'], ['armor', '護具'], ['jewel', '飾品'], ['rune', '符文'], ['potion', '藥品']], 'cat'));
+    const rw = chips([[-1, '各色'], [0, '白'], [1, '藍'], [2, '黃'], [3, '傳說'], [4, '套裝'], [5, '符文之語']], 'r'); [...rw.children].forEach((b, k) => k && b.classList.add('c' + (k - 1))); bar.append(rw);
+    const sk = el('button', 'chip' + (F.sock ? ' on' : ''), '有孔'); sk.onclick = () => set('sock', !F.sock); rw.append(sk);
+    const q = el('input', 'fsearch'); q.placeholder = '搜尋名稱或詞綴（如：流血、劍）'; q.value = F.q;
+    q.oninput = () => { F.q = q.value; clearTimeout(this.fqT); this.fqT = setTimeout(() => { this.render(); const s2 = document.querySelector(`.fsearch[data-k="${key}"]`); if (s2) { s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); } }, 250); };
+    q.dataset.k = key; bar.append(q); box.append(bar);
+    const ARMOR = ['body', 'head', 'acc', 'arms', 'legs', 'feet'];
+    const text = (it) => it.name + (it.sub || '') + Object.entries(it.mods || {}).map(([k, v]) => (STATS[k] || k).replace('{v}', v)).join('');
+    const ok = (it) => (F.cat === 'all' || (F.cat === 'weapon' && it.slot === 'weapon') || (F.cat === 'armor' && ARMOR.includes(it.slot)) || (F.cat === 'jewel' && (it.slot === 'amulet' || it.slot === 'ring')) || (F.cat === 'rune' && it.rune) || (F.cat === 'potion' && it.potion))
+      && (F.r < 0 || it.rarity === F.r) && (!F.sock || (it.sockets && (it.socketed || []).length < it.sockets)) && (!F.q.trim() || text(it).includes(F.q.trim()));
+    const plain = F.cat === 'all' && F.r < 0 && !F.sock && !F.q.trim(), idx = [];
+    arr.forEach((it, i) => { if (plain ? !compact || it : it && ok(it)) idx.push(i); });
+    if (!plain) bar.append(el('span', 'fcount', `符合 ${idx.length} 件`));
+    return idx;
   }
   // ---------------------------------------------------------------- the belt's little menu
   beltMenu(i, at) {
@@ -313,11 +340,11 @@ export class UI {
   }
   stashPane(box) {
     const g = this.g, P = g.player; box.append(el('h3', null, '倉庫'));
-    const grid = el('div', 'grid stash');
-    P.stash.forEach((it, j) => { const c = el('div', 'cell', it ? `<span class="c${it.rarity}">${it.icon}</span>` : '');
-      if (it) { c.prepend(el('div', 'q', '')); c.firstChild.style.background = QBG[it.rarity] || ''; c.onclick = () => g.fromStash(j); this.hoverItem(c, it, () => '點一下取回行囊'); }
-      grid.append(c); });
-    box.append(grid);
+    const shown = this.filterBar(box, 'stash', P.stash, true), grid = el('div', 'grid stash bag');   // (the storehouse shows only what is in it)
+    for (const j of shown) { const it = P.stash[j], c = el('div', 'cell', `<span class="c${it.rarity}">${it.icon}</span>`);
+      c.prepend(el('div', 'q', '')); c.firstChild.style.background = QBG[it.rarity] || ''; c.onclick = () => g.fromStash(j); this.hoverItem(c, it, () => '點一下取回行囊', true); grid.append(c); }
+    if (!shown.length) grid.append(el('p', 'dim', '（沒有符合的東西）')); box.append(grid);
+    const row = el('div', 'toggles'); if (shown.length) { const b = el('button', 'tg', `取回篩選出的 ${shown.length} 件`); b.onclick = () => g.fetchMany(shown); row.append(b); } const so = el('button', 'tg', '整理倉庫'); so.onclick = () => g.sortInv('stash'); row.append(so); box.append(row);
     const b = el('button', 'btn', '把稀有、傳說、套裝、符文和有孔的裝備全部存入'); b.onclick = () => { const n = g.stashRare(); g.say(`存入 ${n} 件`); }; box.append(b);
     box.append(el('div', 'gold', `倉庫 ${P.stash.filter(Boolean).length} / ${P.stash.length}．點行囊裡的東西就能存進來`));
   }

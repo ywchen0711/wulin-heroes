@@ -4,29 +4,29 @@
 // against what lives there, js/tactics.js). You lead a party of up to eight: beaten heroes may join, hirelings come
 // from taverns. This file is the game: scene, input, the party, both modes, the shop, saving.
 import * as THREE from 'three';
-import { Library } from './rig/rig.js?v=8';
-import { FX } from './fx.js?v=10';
-import { UI } from './ui.js?v=21';
-import { Player } from './actors.js?v=16';
-import { Character } from './rig/rig.js?v=8';
-import { CLASSES, skillDef, prereq } from './data/classes.js?v=7';
-import { AFFIXES, ENEMIES } from './data/enemies.js?v=8';
-import { POTIONS, BASES, UNIQUES } from './data/items.js?v=8';
-import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=8';
-import { Auto } from './auto.js?v=19';
-import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=8';
-import { NODES, START, route } from './data/atlas.js?v=7';
-import { LEGENDS, legendsAt } from './data/legends.js?v=7';
-import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=7';
-import { sectFoes } from './data/fieldgen.js?v=7';
-import { randomLook } from './rig/looks.js?v=10';
-import { WorldMap } from './worldmap.js?v=8';
-import { Battle } from './tactics.js?v=10';
-import { newGiant, PANGU_BACK } from './data/pangu.js?v=6';
+import { Library } from './rig/rig.js?v=9';
+import { FX } from './fx.js?v=11';
+import { UI } from './ui.js?v=22';
+import { Player } from './actors.js?v=17';
+import { Character } from './rig/rig.js?v=9';
+import { CLASSES, skillDef, prereq } from './data/classes.js?v=8';
+import { AFFIXES, ENEMIES } from './data/enemies.js?v=9';
+import { POTIONS, BASES, UNIQUES } from './data/items.js?v=9';
+import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=9';
+import { Auto } from './auto.js?v=20';
+import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=9';
+import { NODES, START, route } from './data/atlas.js?v=8';
+import { LEGENDS, legendsAt } from './data/legends.js?v=8';
+import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=8';
+import { sectFoes } from './data/fieldgen.js?v=8';
+import { randomLook } from './rig/looks.js?v=11';
+import { WorldMap } from './worldmap.js?v=9';
+import { Battle } from './tactics.js?v=11';
+import { newGiant, PANGU_BACK } from './data/pangu.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wlhero_save', SLOTS = 6, slotKey = (i) => 'wlhero_slot_' + i;   // (several heroes, each in a slot; SAVE: the old single save)
-export const INV = 60, STASH = 120;   // pack and storehouse slots (shared by the party)
+export const INV = 200, STASH = 1000;   // pack and storehouse slots (shared by the party)
 const PARTY_MAX = 8, LEGEND_BACK = 5 * 60000;
 const SHARED = ['inv', 'stash', 'belt', 'gold', 'tp', 'rep', 'node', 'visited'];   // what the party holds in common (on the leader)
 const CLASS_OF = { jian: 'jian', qiang: 'qiang', anqi: 'anqi', dao: 'dao', daopai: 'dao', none: 'quan', fist: 'quan', shan: 'yao' };
@@ -284,9 +284,13 @@ class Game {
   beltSell(i, all) { const P = this.leader, b = P.belt[i]; if (!b || !b.n) return; if (!this.inTown || this.mode !== 'world') { this.say('要在城鎮裡才能賣'); return; }
     const n = all ? b.n : 1, g = POTIONS[b.kind].value * n; b.n -= n; P.gold += g; this.say(`賣出 ${n} 瓶，得 ${g} 兩`); this.ui.render(); this.ui.refresh(); this.save(); }
   // the pack in order: best first, then by kind of thing, potions and runes last
-  sortInv() { const P = this.leader, w = (it) => (it.potion ? -2 : it.rune ? -1 : it.rarity * 10) * 1000 + (it.level || 0);
-    const order = ['weapon', 'body', 'head', 'acc', 'arms', 'legs', 'feet', 'amulet', 'ring']; const list = P.inv.filter(Boolean).sort((a, b) => w(b) - w(a) || order.indexOf(a.slot) - order.indexOf(b.slot));
-    P.inv = [...list, ...Array(INV - list.length).fill(null)]; this.ui.render(); }
+  sortInv(which = 'inv') { const P = this.leader, size = which === 'inv' ? INV : STASH, w = (it) => (it.potion ? -2 : it.rune ? -1 : it.rarity * 10) * 1000 + (it.level || 0);
+    const order = ['weapon', 'body', 'head', 'acc', 'arms', 'legs', 'feet', 'amulet', 'ring']; const list = P[which].filter(Boolean).sort((a, b) => w(b) - w(a) || order.indexOf(a.slot) - order.indexOf(b.slot) || (a.rune && b.rune ? b.k - a.k : 0));
+    P[which] = [...list, ...Array(size - list.length).fill(null)]; this.ui.render(); }
+  // many at once (the filtered ones): into the storehouse, back to the pack, sold
+  stashMany(idx) { let n = 0; for (const i of idx) if (this.leader.inv[i] && this.toStash(i)) n++; this.say(`存入 ${n} 件`); this.ui.render(); }
+  fetchMany(idx) { const P = this.leader; let n = 0; for (const j of idx) { if (!P.stash[j]) continue; const i = P.inv.indexOf(null); if (i < 0) { this.say('行囊滿了'); break; } P.inv[i] = P.stash[j]; P.stash[j] = null; n++; } this.say(`取回 ${n} 件`); this.ui.render(); }
+  sellMany(idx) { const P = this.leader; let n = 0, g = 0; for (const i of idx) { const it = P.inv[i]; if (!it || it.rarity >= 3 && !it.rune) continue; g += value(it); P.inv[i] = null; n++; } P.gold += g; this.say(`賣出 ${n} 件，得 ${g} 兩`); this.ui.render(); }
   // the 寶物譜: which uniques, set pieces and runewords have been had
   found(it) { if (!it || it.potion || it.rune) return; const C = this.codex; if (it.rarity === 3) C.u[it.name] = 1; if (it.set) (C.s[it.set] = C.s[it.set] || {})[it.piece] = 1; if (it.rw) C.r[it.rw] = 1; }
   beltPotion(i) { const P = this.leader, it = P.inv[i]; if (this.beltAdd(it.potion)) { P.inv[i] = null; this.ui.render(); } else this.say('腰帶滿了'); }

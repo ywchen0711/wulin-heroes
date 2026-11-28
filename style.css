@@ -185,3 +185,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 .codex { max-height: 58vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
 .cx { border: 1px solid #2e2418; padding: 6px 8px; font-size: 12.5px; line-height: 1.55; color: #9a8a70; display: flex; flex-direction: column; background: rgba(0,0,0,.2); }
 .cx.got { border-color: #6a5030; color: #d8ccb4; background: rgba(200,150,58,.06); } .cx b { font-size: 14px; } .cx i { font-style: normal; color: #8a7a62; } .cx em { font-style: normal; } .cx .bonus { color: #8ad08a; margin-top: 3px; }
+
+/* the bigger pack and storehouse, and their filters */
+.grid.bag { max-height: 34vh; overflow-y: auto; padding-right: 4px; align-content: start; }
+.grid.stash.bag { max-height: 46vh; }
+.fbar { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.chip { font: inherit; font-size: 12px; padding: 2px 8px; background: #1a120c; color: #a89878; border: 1px solid #3a2e20; cursor: pointer; }
+.chip.on { background: #5a3010; color: #ffe8b0; border-color: var(--gold); }
+.fsearch { font: inherit; font-size: 13px; padding: 4px 8px; background: #120c06; color: #f0e0c0; border: 1px solid #4a3a28; }
+.fcount { font-size: 12px; color: var(--gold); }
