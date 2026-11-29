@@ -50,6 +50,7 @@ export class Beast {
     if (!c) return Promise.resolve();
     const loop = !once && (kind === 'idle' || kind === 'walk'), a = this.mixer.clipAction(c);
     a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !loop; a.timeScale = speed; a.fadeIn(fade).play();
+    if (loop) { this.tempo = this.tempo || 0.88 + Math.random() * 0.24; a.time = Math.random() * c.duration; a.timeScale = speed * this.tempo; }
     if (this.cur && this.cur !== a) this.cur.fadeOut(fade); this.cur = a; this.curName = name;
     return new Promise((res) => setTimeout(res, (c.duration / speed) * 1000 - fade * 500));
   }

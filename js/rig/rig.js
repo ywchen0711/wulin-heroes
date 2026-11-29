@@ -227,6 +227,7 @@ export class Character {
   play(name, { once = false, fade = 0.2, speed = 1 } = {}) {
     const c = this.lib.clips[name] || this.lib.clips.Idle_Loop; const a = this.mixer.clipAction(c);
     a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once; a.timeScale = speed; a.fadeIn(fade).play();
+    if (!once) { this.tempo = this.tempo || 0.88 + Math.random() * 0.24; a.time = Math.random() * c.duration; a.timeScale = speed * this.tempo; }   // (a loop starts anywhere in it, at the person's own pace: a crowd never sways together)
     if (this.cur && this.cur !== a) this.cur.fadeOut(fade); this.cur = a; this.curName = name;
     return new Promise((res) => setTimeout(res, (c.duration / speed) * 1000 - fade * 500));
   }

@@ -8,8 +8,8 @@
 // A set's pieces share one style; the trim tells the rarity (plain, blue, gold, and shining for uniques, sets and
 // runewords). Enemies show the armour they carry (what a thief could take).
 import * as THREE from 'three';
-import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine, scaleTex, costume } from './hanfu.js?v=27';
-import { wear } from './looks.js?v=55';
+import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine, scaleTex, costume, cuirass } from './hanfu.js?v=29';
+import { wear } from './looks.js?v=57';
 
 // by base: what it puts on, and what it is made of (cloth, silk, leather, steel, iron, black lacquer)
 export const VIS = {
@@ -88,7 +88,7 @@ export function dressGear(ch, equip, { enemy = false, look = null } = {}) {
   for (const slot of ['body', 'legs', 'head', 'acc', 'arms', 'amulet']) {
     const it = equip[slot], V = it && VIS[it.base]; if (!V) continue;
     const st = style(it, V.mat), cloth = V.mat === 'cloth' || V.mat === 'silk', n0 = ch.props.length;
-    if (V.vest) { vest(ch, { color: st.main, edge: 0x1a1612, mirror: V.vest.mirror || st.mirror, rim: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim }); covers.add('collar'); }
+    if (V.vest) { cuirass(ch, { color: st.main, edge: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, mirror: V.vest.mirror || st.mirror, tassets: Math.min(0.62, (V.robe || 0.5) + st.len * 0.5) }); skirt = true; covers.add('collar'); }
     if (!enemy && slot === 'body' && (V.mat === 'cloth' || V.mat === 'silk')) continue;   // (its gown is the costume, put on above)
     if (V.robe && !skirt && !(enemy && !V.vest && slot === 'body')) {
       robe(ch, { len: V.robe + st.len, flare: st.flare, color: V.vest || !cloth ? new THREE.Color(V.vest && V.mat === 'leather' ? st.main : st.main).multiplyScalar(V.vest ? 0.85 : 1).getHex() : st.main, trim: st.trim, map: cloth ? pattern(st) : V.vest || V.mat === 'steel' ? scaleTex(st.main, 0x1a1612) : null, top: cloth && slot === 'body' }); skirt = true; covers.add('robe'); }

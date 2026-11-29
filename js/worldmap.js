@@ -1,9 +1,9 @@
 // The world map screen: China, the roads, every place (town, sect, wild ground, cave, tomb) with its level; which
 // legendary monsters and heroes are where; your banner, walking the roads. Drag to look about, the wheel to zoom,
 // click a place to see it (and go there, or into it).
-import { NODES, KIND_NAME } from './data/atlas.js?v=52';
-import { SECTS, HEROES, heroName } from './data/jianghu.js?v=53';
-import { legendsAt } from './data/legends.js?v=52';
+import { NODES, KIND_NAME } from './data/atlas.js?v=54';
+import { SECTS, HEROES, heroName } from './data/jianghu.js?v=55';
+import { legendsAt } from './data/legends.js?v=54';
 
 const $ = (id) => document.getElementById(id);
 // the art: the painted map and the place icons (open-source: see assets/LICENSES.md)

@@ -4,7 +4,7 @@
 // with a jade pendant; a monk's kasaya (袈裟); bracers (護腕). Each is measured from the body's bind pose, so it fits
 // any build; all are props (cleared and remade when the look changes).
 import * as THREE from 'three';
-import { GRAD } from './rig.js?v=53';
+import { GRAD } from './rig.js?v=55';
 
 const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -138,8 +138,12 @@ export function vest(ch, { color = 0x6a4a2c, edge = 0x2a1c10, mirror = false, ri
 export function pibo(ch, { color = 0x5a5e66, edge = 0xc8a050, layers = 3 } = {}) {
   const out = [];
   for (const s of ['l', 'r']) { const g = new THREE.Group();
-    for (let i = 0; i < layers; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.075 + i * 0.008, 0.08 + i * 0.008, 0.07, 14, 1, true, -Math.PI * 0.7, Math.PI * 1.4), toon(i === layers - 1 ? edge : color, { side: THREE.DoubleSide })); p.position.y = 0.02 + i * 0.055; p.castShadow = true; g.add(p); }
-    alongBone(ch, 'upperarm_' + s, g, 0.02); out.push(g); }
+    for (let i = 0; i < layers; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.1 + i * 0.01, 0.112 + i * 0.01, 0.075, 14, 1, true, -Math.PI * 0.75, Math.PI * 1.5), toon(i === layers - 1 ? edge : color, { side: THREE.DoubleSide })); p.position.y = 0.02 + i * 0.055; p.castShadow = true; g.add(p); }
+    const head = new THREE.Group(), hm = toon(edge); const skull = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), hm); skull.scale.set(1.1, 0.8, 1.2); head.add(skull);   // (吞肩: a beast's head over the shoulder)
+    for (const e of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 4), toon(0xb02020)); eye.position.set(0.025 * e, 0.025, 0.05); head.add(eye); }
+    const jaw = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 4, 10, Math.PI), hm); jaw.position.set(0, -0.03, 0.03); jaw.rotation.x = Math.PI / 2; head.add(jaw);
+    head.position.y = 0.02 + layers * 0.075; g.add(head);
+    alongBone(ch, 'upperarm_' + s, g, 0.0); out.push(g); }
   return out;
 }
 // a helmet: a dome, a gilt brim, a neck guard, and on top a spike, two wings, two horns or a long plume, in its colour
@@ -187,26 +191,44 @@ function armTube(ch, s, { color, map, cuff = 'arrow' }) {
   let m2 = null; if (map) { m2 = map.clone(); m2.repeat.set(1, 1); m2.needsUpdate = true; }
   return skinned(ch, g, toon(map ? 0xffffff : color, { map: m2, side: THREE.DoubleSide }), ['upperarm_' + s, 'lowerarm_' + s]);
 }
-// the body of the costume, from the waist over the shoulders to the base of the neck
-function costumeTop(ch, { color, map }) {
+// the body's outline from the waist to the neck: a shell round it between two heights (as fractions, waist 0 to neck
+// 1), grown outward by `grow`; skinned up the spine. The costume's body is one, a breastplate another, its edges others.
+function torsoShell(ch, { color = 0xffffff, map = null, grow = 0, from = 0, to = 1, rows = 12, vrep = 1 } = {}) {
   const M = measure(ch), v = (bn) => ch.root.worldToLocal(ch.bones[bn].getWorldPosition(new THREE.Vector3())), b = Math.pow(ch.shape.build || 1, 0.75), fem = ch.sex === 'female' ? 0.88 : 1;
   const shY = v('upperarm_l').y, shX = Math.abs(v('upperarm_l').x - v('upperarm_r').x) / 2, neckY = v('neck_01').y, y0 = M.pel.y + 0.06, hipR = (Math.abs(M.tl.x - M.tr.x) * 0.5 + 0.1) * b;
-  // the outline up the body: [height, half-width, half-depth, forward]
-  // (deep enough front to back for the broad-backed bodies: centred near the spine, out past the shoulder blades)
+  // [height, half-width, half-depth, forward]: deep enough front to back for the broad-backed bodies, centred near the spine
   const prof = [[y0, hipR, 0.17 * b, 0.015], [M.s1.y, 0.18 * b * fem, 0.17 * b, 0.015], [M.sp.y, 0.195 * b * fem, 0.185 * b, 0.015], [M.s3.y, 0.22 * b * fem, 0.215 * b, 0.0],
     [shY - 0.03, (shX + 0.09) * fem, 0.2 * b, -0.01], [shY + 0.035, (shX + 0.055) * fem, 0.16 * b, -0.01], [shY + 0.075, (shX * 0.65) * fem, 0.11 * b, -0.005], [neckY + 0.025, 0.085, 0.08, 0.0]];
-  const hs = [M.pel.y, M.s1.y, M.sp.y, M.s3.y, v('neck_01').y], SEG = 28, pos = [], uv = [], si = [], sw = [], idx = []; let rows = 0;
-  for (let pi = 0; pi < prof.length - 1; pi++) for (let k = 0; k < (pi === prof.length - 2 ? 3 : 2); k++) {
-    const f = k / (pi === prof.length - 2 ? 2 : 2), A = prof[pi], B = prof[pi + 1], y = A[0] + (B[0] - A[0]) * f, rx = A[1] + (B[1] - A[1]) * f, rz = A[2] + (B[2] - A[2]) * f, fz = A[3] + (B[3] - A[3]) * f;
+  const at = (y) => { let k = 0; while (k < prof.length - 2 && y > prof[k + 1][0]) k++; const A = prof[k], B = prof[k + 1], f = Math.max(0, Math.min(1, (y - A[0]) / (B[0] - A[0]))); return [A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f, A[3] + (B[3] - A[3]) * f]; };
+  const top = neckY + 0.025, ya = y0 + (top - y0) * from, yb = y0 + (top - y0) * to;
+  const hs = [M.pel.y, M.s1.y, M.sp.y, M.s3.y, neckY], SEG = 28, pos = [], uv = [], si = [], sw = [], idx = [];
+  for (let r = 0; r <= rows; r++) {
+    const y = ya + (yb - ya) * (r / rows), [rx, rz, fz] = at(y);
     let bi = 0; while (bi < 3 && y > hs[bi + 1]) bi++; const wf = Math.max(0, Math.min(1, (y - hs[bi]) / Math.max(0.01, hs[bi + 1] - hs[bi])));
-    for (let q = 0; q <= SEG; q++) { const a = (q / SEG) * Math.PI * 2; pos.push(M.pel.x + Math.sin(a) * rx, y, M.pel.z + fz + Math.cos(a) * rz); uv.push((q / SEG) * 2, (y - y0) / (neckY - y0) * 0.8); si.push(bi, Math.min(4, bi + 1), 0, 0); sw.push(1 - wf, wf, 0, 0); }
-    rows++;
+    for (let q = 0; q <= SEG; q++) { const a = (q / SEG) * Math.PI * 2; pos.push(M.pel.x + Math.sin(a) * (rx + grow), y, M.pel.z + fz + Math.cos(a) * (rz + grow)); uv.push((q / SEG) * 2, (r / rows) * vrep); si.push(bi, Math.min(4, bi + 1), 0, 0); sw.push(1 - wf, wf, 0, 0); }
   }
-  for (let r = 0; r < rows - 1; r++) for (let q = 0; q < SEG; q++) { const i = r * (SEG + 1) + q, j = i + SEG + 1; idx.push(i, i + 1, j, i + 1, j + 1, j); }
+  for (let r = 0; r < rows; r++) for (let q = 0; q < SEG; q++) { const i = r * (SEG + 1) + q, j = i + SEG + 1; idx.push(i, i + 1, j, i + 1, j + 1, j); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals();
-  let m2 = null; if (map) { m2 = map.clone(); m2.repeat.set(1, 1); m2.needsUpdate = true; }
+  let m2 = null; if (map) { m2 = map.clone(); m2.needsUpdate = true; }
   return skinned(ch, g, toon(map ? 0xffffff : color, { map: m2, side: THREE.DoubleSide }), ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01']);
+}
+function costumeTop(ch, { color, map }) { let m = null; if (map) { m = map.clone(); m.repeat.set(1, 0.8); } return torsoShell(ch, { color, map: m, rows: 14, vrep: 1 }); }
+// armour (札甲, 明光鎧): a breastplate of small scales shaped to the body from the waist to under the arms, bound at its top
+// and foot in a gilt or dark edge; a round mirror on the chest in its rim; a belt with a buckle; three scaled tassets
+// hanging at the front and the sides
+export function cuirass(ch, { color = 0x8a8e96, edge = 0xc8a050, mirror = true, tassets = 0.5 } = {}) {
+  const sc = scaleTex(color, 0x1a1612).clone(); sc.repeat.set(9, 4); sc.needsUpdate = true;
+  torsoShell(ch, { map: sc, grow: 0.022, from: 0.02, to: 0.7, rows: 10 });
+  torsoShell(ch, { color: edge, grow: 0.03, from: 0.66, to: 0.72, rows: 1 }); torsoShell(ch, { color: edge, grow: 0.03, from: 0.0, to: 0.06, rows: 1 });
+  torsoShell(ch, { color: 0x2a1c12, grow: 0.034, from: 0.1, to: 0.16, rows: 1 });   // (the belt)
+  const b = Math.pow(ch.shape.build || 1, 0.75), g = new THREE.Group(), r = mirror ? 0.065 : 0.045;
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.012, 22), toon(0xd8dce4, { emissive: 0x30343a })); m.rotation.x = Math.PI / 2; g.add(m);
+  const rr = new THREE.Mesh(new THREE.TorusGeometry(r + 0.004, 0.01, 6, 22), toon(edge)); g.add(rr);
+  ch.attach('spine_03', g, { u: -0.02, f: 0.235 * b });
+  const bk = new THREE.Group(), buckle = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.015), toon(edge)); bk.add(buckle); ch.attach('spine_01', bk, { u: -0.02, f: 0.2 * b });
+  // the tassets: a skirt of scales in three panels (the robe's four, the back one left off by the length of the coat)
+  robe(ch, { len: tassets, color, trim: edge, map: scaleTex(color, 0x1a1612), flare: 1.35 });
 }
 // the crossed collar, right over left (右衽): the outer lapel from the left of the neck down to the right underarm, a
 // white inner collar showing above it, the band round the back of the neck
@@ -246,7 +268,7 @@ const at = (ch, bn) => ch.root.worldToLocal(ch.bones[bn].getWorldPosition(new TH
 // loose trousers, each leg from the hip to the ankle, gathered at the ankle into the boot
 export function trousers(ch, { color = 0x22202a } = {}) {
   ch.body.skeleton.pose(); ch.root.updateMatrixWorld(true);
-  const b = Math.pow(ch.shape.build || 1, 0.75), fem = ch.sex === 'female' ? 0.9 : 1, mat = toon(color, { side: THREE.DoubleSide }), pel = at(ch, 'pelvis'), Z = new THREE.Vector3(0, 0, 1);
+  const b = Math.pow(ch.shape.build || 1, 0.75), fem = 1, mat = toon(color, { side: THREE.DoubleSide }), pel = at(ch, 'pelvis'), Z = new THREE.Vector3(0, 0, 1);
   for (const s of ['l', 'r']) {
     const hip = at(ch, 'thigh_' + s), knee = at(ch, 'calf_' + s), ank = at(ch, 'foot_' + s), st = [];
     // [centre, the leg's direction there, half-width, front, back (the muscle is behind the bone), bones, weights]
