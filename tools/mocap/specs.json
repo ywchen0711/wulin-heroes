@@ -187,7 +187,7 @@
   "to": 400,
   "face_at": 300,
   "hands": "fist",
-  "move": 0,
+  "move": 1,
   "loop": true
  },
  {
@@ -197,7 +197,7 @@
   "to": 600,
   "face_at": 500,
   "hands": "fist",
-  "move": 0,
+  "move": 1,
   "loop": true
  },
  {
@@ -207,7 +207,7 @@
   "to": 600,
   "face_at": 0,
   "hands": "open",
-  "move": 0,
+  "move": 1,
   "loop": true
  },
  {

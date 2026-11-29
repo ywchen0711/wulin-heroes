@@ -204,7 +204,7 @@ from its dye), and its trim shows its rarity: plain, blue, gold, and shining for
 Nothing synthesised: battle sounds are recordings (CC0 sword swings and clashes from StarNinjas and artisticdude on
 OpenGameArt, Kenney's punches and falls) and a war drum, cymbal and koto chime played from a sound font's recorded
 instruments, several takes of each, pitched a little differently every time. The music was composed for the game and
-played by sampled koto, shamisen, shakuhachi, flute, fiddle, harp, strings, choir, taiko and timpani (GeneralUser GS,
+played by sampled koto, flute, pan flute, fiddle, harp, strings, choir, brass and timpani (no Japanese instruments) (GeneralUser GS,
 rendered by tools/audio/music3.py with a small SoundFont player, sf2.py): 江湖行, 山水 and 俠客行 on the map, 市井 and 茶樓 in
 towns, 刀光劍影 and 風雲 in battle, 幽冥 in caves and tombs, 決戰 against the great ones, 盤古 against the giant, one
 after another within a scene, and stings for a win or a loss. The 聲 panel (U) sets the music's and the sounds' volumes;

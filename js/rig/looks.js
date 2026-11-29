@@ -4,8 +4,8 @@
 // topknot, a scholar's cap, a mask, an eye patch, a cape, a sash, a gourd, a bundle, prayer beads, a hairpin.
 // Every part is placed by where it goes on the body (rig.js attach), so it fits any build.
 import * as THREE from 'three';
-import { GRAD } from './rig.js?v=42';
-import { robe, sleeves, bracers, collar, waistband, kasaya } from './hanfu.js?v=16';
+import { GRAD } from './rig.js?v=48';
+import { robe, sleeves, bracers, collar, waistband, kasaya, costume } from './hanfu.js?v=22';
 
 const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
 const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
@@ -46,11 +46,14 @@ export const GEAR = {
     const plume = mesh(new THREE.ConeGeometry(0.035, 0.12, 8), toon(0xb02020)); plume.position.y = 0.13; plume.rotation.x = Math.PI; g.add(plume); return g; },   // (鐵盔: a steel helmet, a gilt brim, a red plume)
   pendant: (c) => { const g = new THREE.Group(); const cord = mesh(new THREE.TorusGeometry(0.075, 0.004, 3, 18, Math.PI), toon(0xa02020)); cord.rotation.z = Math.PI; g.add(cord);
     const j = mesh(new THREE.TorusGeometry(0.022, 0.009, 6, 14), toon(c || 0x6ac8a0)); j.position.y = -0.085; g.add(j); return g; },
+  hairtail: (c) => { const sh = new THREE.Shape(); sh.moveTo(-0.075, 0); sh.lineTo(0.075, 0); sh.quadraticCurveTo(0.08, -0.25, 0.04, -0.46); sh.lineTo(0, -0.5); sh.lineTo(-0.04, -0.46); sh.quadraticCurveTo(-0.08, -0.25, -0.075, 0);
+    const geo = new THREE.ShapeGeometry(sh, 8), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -Math.pow(-p.getY(i), 1.4) * 0.35 - p.getX(i) * p.getX(i) * 2.5); geo.computeVertexNormals();
+    const g = new THREE.Group(), m = mesh(geo, toon(c || 0x141010, { side: THREE.DoubleSide })); g.add(m); return g; },   // (long hair falling down the back)
   scar: () => { const s = mesh(new THREE.BoxGeometry(0.006, 0.07, 0.004), toon(0x8a3a30)); s.rotation.z = 0.5; return s; },
 };
 // where each sits: [bone, place]
 const AT = {
-  douli: ['Head', { u: 0.2, f: 0.01 }], futou: ['Head', { u: 0.15, f: -0.01 }], helmet: ['Head', { u: 0.14, f: -0.01 }], pendant: ['neck_01', { u: -0.03, f: 0.1 }], headband: ['Head', { u: 0.13, f: 0.0 }], topknot: ['Head', { u: 0.23, f: -0.02 }], crown: ['Head', { u: 0.24, f: -0.02 }], scholar: ['Head', { u: 0.2, f: -0.01 }],
+  douli: ['Head', { u: 0.2, f: 0.01 }], hairtail: ['Head', { u: 0.09, f: -0.1 }], futou: ['Head', { u: 0.15, f: -0.01 }], helmet: ['Head', { u: 0.14, f: -0.01 }], pendant: ['neck_01', { u: -0.03, f: 0.1 }], headband: ['Head', { u: 0.13, f: 0.0 }], topknot: ['Head', { u: 0.23, f: -0.02 }], crown: ['Head', { u: 0.24, f: -0.02 }], scholar: ['Head', { u: 0.2, f: -0.01 }],
   mask: ['Head', { u: 0.02, f: 0.0 }], eyepatch: ['Head', { u: 0.1, f: 0.105, r: 0.035 }], mustache: ['Head', { u: 0.035, f: 0.115 }], goatee: ['Head', { u: -0.01, f: 0.105 }], longbeard: ['Head', { u: 0.0, f: 0.09 }],
   cape: ['spine_03', { u: 0.12, f: -0.15 }], sash: ['pelvis', { u: 0.08, f: 0.0 }], gourd: ['pelvis', { u: -0.02, f: 0.04, r: -0.2 }], bundle: ['spine_03', { u: 0.0, f: -0.2 }],
   beads: ['neck_01', { u: -0.02, f: 0.03 }], hairpin: ['Head', { u: 0.2, f: -0.08 }], scar: ['Head', { u: 0.07, f: 0.11, r: -0.05 }],
@@ -66,9 +69,9 @@ const BUILDS = {
   youth: (R) => ({ height: 0.9 + R() * 0.05, build: 0.82 + R() * 0.1, head: 1.06 + R() * 0.04, shoulders: 0.95 }),
 };
 const SKINS = ['#f2d0b0', '#e8bc98', '#d8a880', '#c89470', '#b47c58', '#946044'];
-const HAIR_M = ['Hair_Buzzed', 'Hair_SimpleParted', 'Hair_SimpleParted', 'Hair_Long', null], HAIR_F = ['Hair_Long', 'Hair_Buns', 'Hair_SimpleParted', 'Hair_BuzzedFemale'];
+const HAIR_M = ['Hair_Long', 'Hair_Long', 'Hair_SimpleParted', 'Hair_SimpleParted', 'Hair_Buzzed'], HAIR_F = ['Hair_Long', 'Hair_Buns', 'Hair_SimpleParted', 'Hair_BuzzedFemale'];
 const HAIR_DYES = { black: [2, 0, 1], brown: [1, 0.07, 0.45], auburn: [1, 0.03, 0.65], grey: [3, 0.6, 1], white: [3, 0, 1] };
-const HAIR_RGB = { black: 0x141010, brown: 0x4a3020, auburn: 0x5a2416, grey: 0x8a8884, white: 0xe0dcd4 };
+export const HAIR_RGB = { black: 0x141010, brown: 0x4a3020, auburn: 0x5a2416, grey: 0x8a8884, white: 0xe0dcd4 };
 // a colour scheme: the top in the main hue, the trousers darker or a neighbour, sleeves one or the other, now and then black
 function scheme(R, hues, dark) {
   const h = hues[Math.floor(R() * hues.length)], alt = (h + (R() < 0.5 ? 0.5 : 0.08 * (R() < 0.5 ? -1 : 1)) + 1) % 1, sat = 0.45 + R() * 0.5;
@@ -107,7 +110,7 @@ export async function dressAny(ch, o = {}, weaponDef) {
   Object.assign(ch.shape, o.shape || {});
   // hair: style, colour (grey and white with age), a beard for some men
   const hc = age === 'old' ? pick(['grey', 'white', 'white']) : R() < 0.75 ? 'black' : pick(['brown', 'auburn', 'grey']);
-  const style = o.bald ? null : o.hair !== undefined ? o.hair : pick(female ? HAIR_F : HAIR_M); await ch.setHair(style); ch.hairDye.value.set(...HAIR_DYES[hc]);
+  const style = o.bald || (o.role === 'monk' && R() < 0.85) ? null : o.hair !== undefined ? o.hair : pick(female ? HAIR_F : HAIR_M); await ch.setHair(style); ch.hairDye.value.set(...HAIR_DYES[hc]);
   const beard = !female && !o.noBeard && (age === 'old' ? R() < 0.8 : R() < 0.4);
   if (beard) { const b = pick(['full', 'mustache', 'goatee', 'both', 'long']); if (b === 'full') await ch.addHair('Hair_Beard');
     else for (const g of b === 'both' ? ['mustache', 'goatee'] : b === 'long' ? ['mustache', 'longbeard'] : [b]) wear(ch, g, HAIR_RGB[hc]); }
@@ -115,19 +118,18 @@ export async function dressAny(ch, o = {}, weaponDef) {
   // accessories (no hat over a hood; one hat at most)
   let hat = !!(ch.worn.head && ch.worn.head.length);   // (a hood counts as a hat)
   for (const [g, p] of ROLE_GEAR[o.role || 'fighter'] || []) { if (R() > p) continue; const isHat = ['douli', 'headband', 'topknot', 'crown', 'scholar', 'futou'].includes(g); if (isHat && hat) continue; if (isHat) hat = true;
-    if (g === 'topknot' && style === 'Hair_Buns') continue;
+    if ((g === 'topknot' || g === 'crown') && (style === 'Hair_Buns' || !style)) continue;   // (never a topknot on a shaved head)
     wear(ch, g, g === 'cape' || g === 'sash' || g === 'headband' || g === 'mask' ? hsl(sc.acc[1], 0.5, g === 'mask' ? 0.12 : 0.35).getHex() : g === 'topknot' ? HAIR_RGB[hc] : undefined); }
   if (female && !hat && R() < 0.5) wear(ch, 'hairpin', hsl(R(), 0.7, 0.55).getHex());
-  // Chinese clothes over the outfit, by kind of person: [robe chance, its length, wide sleeves, crossed collar, waist band, bracers]
-  const H = { hero: [0.75, 0.88, 0.45, 0.8, 0.7, 0.2], fighter: [0.5, 0.62, 0.1, 0.55, 0.5, 0.45], bandit: [0.25, 0.5, 0, 0.3, 0.3, 0.35], monk: [0.9, 0.92, 0.5, 0, 0.3, 0],
-    scholar: [0.95, 0.95, 0.85, 0.9, 0.6, 0], townsfolk: [0.4, 0.72, 0.2, 0.5, 0.3, 0] }[o.role || 'fighter'] || [0.5, 0.7, 0.2, 0.5, 0.4, 0.2];
+  // the costume (古裝) in place of the outfit's shirt: a long gown or a short martial jacket, sleeves narrow-cuffed for
+  // fighters and loose for scholars; [chance of the long gown, its length, cuffs]
+  const H = { hero: [0.8, 0.86, 'mid'], fighter: [0.35, 0.68, 'arrow'], bandit: [0.15, 0.6, 'arrow'], monk: [1, 0.92, 'mid'], scholar: [1, 0.95, 'wide'], townsfolk: [0.6, 0.75, 'mid'] }[o.role || 'fighter'] || [0.5, 0.75, 'arrow'];
   const top = sc.body, cloth = top[0] === 2 ? 0x1c1a20 : top[0] === 3 ? 0xb8b4ac : hsl(top[1], top[2] * 0.6, 0.34).getHex(), trim = R() < 0.25 ? 0xc8a050 : top[0] === 2 ? 0x8a2020 : hsl((top[1] + (R() < 0.5 ? 0.5 : 0)) % 1, 0.35, 0.16).getHex();
-  if (R() < H[0]) robe(ch, { len: female ? Math.max(H[1], 0.85) : H[1] + (R() - 0.5) * 0.1, color: cloth, trim, top: true });
-  if (R() < (female ? Math.max(H[2], 0.35) : H[2])) sleeves(ch, { color: cloth, trim, wide: 0.13 + R() * 0.03 });
-  if (R() < H[3]) collar(ch, trim);
+  const long = female || R() < H[0];
+  costume(ch, { len: long ? (female ? Math.max(0.88, H[1]) : H[1] + (R() - 0.5) * 0.1) : 0.36, color: cloth, trim, cuff: female && H[2] === 'arrow' ? 'mid' : H[2], belt: R() < 0.5 ? trim : 0x1a1a22 });
   if (o.role === 'monk' && R() < 0.8) kasaya(ch);
-  else if (R() < H[4]) waistband(ch, { color: R() < 0.5 ? trim : 0x1a1a22, jade: o.role === 'hero' || o.role === 'scholar' ? R() < 0.6 : R() < 0.15 });
-  if (R() < H[5]) bracers(ch);
+  // hair worn long down the back with the topknot or the crown (bald heads are left to the monks: a topknot on a shaved head reads as a samurai)
+  if (style && o.role !== 'monk' && (female ? style === 'Hair_Long' : R() < 0.75)) wear(ch, 'hairtail', HAIR_RGB[hc]);
   if (o.weapon !== undefined && weaponDef) ch.setWeapon(weaponDef(o.weapon));
   return { build: bk, age, hair: style, hc, beard };
 }

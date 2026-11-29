@@ -1,7 +1,7 @@
 // Effects: projectiles' looks (a crescent of sword-qi, a dart, a gust from a fan), rings and arcs where a skill lands,
 // dust trails, smoke, sparks where a blow strikes, rings under champions' feet. Each lives a set time and fades.
 import * as THREE from 'three';
-import { build } from './rig/weapons.js?v=43';
+import { build } from './rig/weapons.js?v=49';
 
 const add = (scene, o) => { scene.add(o); return o; };
 export class FX {

@@ -4,7 +4,7 @@
 // with a jade pendant; a monk's kasaya (袈裟); bracers (護腕). Each is measured from the body's bind pose, so it fits
 // any build; all are props (cleared and remade when the look changes).
 import * as THREE from 'three';
-import { GRAD } from './rig.js?v=42';
+import { GRAD } from './rig.js?v=48';
 
 const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -97,8 +97,8 @@ export function collar(ch, trim = 0x1a1a22) {
 export function waistband(ch, { color = 0x1a1a22, jade = false } = {}) {
   const M = measure(ch), b = Math.sqrt(ch.shape.build || 1), g = new THREE.Group();
   const band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.05, 24, 1, true), toon(color, { side: THREE.DoubleSide })); band.scale.set((Math.abs(M.tl.x - M.tr.x) * 0.5 + 0.11) * b, 1, 0.155 * b); band.castShadow = true; g.add(band);
-  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.03), toon(color)); knot.position.set(0.02, 0, 0.158 * b); g.add(knot);   // (the knot, and its two ribbons hanging)
-  for (const [x, rz, len] of [[0.0, 0.08, 0.34], [0.045, -0.1, 0.28]]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.03, len, 0.006), toon(color, { side: THREE.DoubleSide })); r.position.set(x, -len / 2, 0.165 * b); r.rotation.z = rz; r.castShadow = true; g.add(r); }
+  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.03), toon(color)); knot.position.set(-0.075, 0, 0.15 * b); g.add(knot);   // (the knot, and its two ribbons hanging)
+  for (const [x, rz, len] of [[-0.09, 0.12, 0.2], [-0.06, -0.06, 0.16]]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.03, len, 0.006), toon(color, { side: THREE.DoubleSide })); r.position.set(x, -len / 2, 0.165 * b); r.rotation.z = rz; r.castShadow = true; g.add(r); }
   if (jade) { const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 4), toon(0xb02020)); cord.position.set(-0.06, -0.1, 0.16 * b); g.add(cord);
     const j = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.012, 6, 14), toon(0x6ac8a0)); j.position.set(-0.06, -0.19, 0.16 * b); g.add(j);
     const tas = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.08, 6), toon(0xb02020)); tas.position.set(-0.06, -0.25, 0.16 * b); tas.rotation.x = Math.PI; g.add(tas); }
@@ -125,10 +125,10 @@ export function scaleTex(color, edge) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return (SCALE_CACHE[key] = t);
 }
 export function vest(ch, { color = 0x6a4a2c, edge = 0x2a1c10, mirror = false, rim = 0xc8a050 } = {}) {
-  const b = Math.sqrt(ch.shape.build || 1), g = new THREE.Group(), rx = 0.2 * b, rz = 0.155 * b, H = 0.38;
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 0.96, H, 28, 1, true), toon(0xffffff, { map: scaleTex(color, edge), side: THREE.DoubleSide })); body.scale.set(rx, 1, rz); body.position.set(0, 0.02, 0.025); body.castShadow = true; g.add(body);
+  const b = Math.pow(ch.shape.build || 1, 0.75), g = new THREE.Group(), rx = 0.235 * b, rz = 0.215 * b, H = 0.4;   // (over the costume's body)
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 0.96, H, 28, 1, true), toon(0xffffff, { map: scaleTex(color, edge), side: THREE.DoubleSide })); body.scale.set(rx, 1, rz); body.position.set(0, 0.02, 0.01); body.castShadow = true; g.add(body);
   for (const y of [0.02 + H / 2, 0.02 - H / 2]) { const e = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 4, 28), toon(rim)); e.rotation.x = Math.PI / 2; e.scale.set(rx + 0.006, rz + 0.006, 1); e.position.set(0, y, 0.025); g.add(e); }
-  const discs = mirror ? [-0.075, 0.075] : [0];   // (two round mirrors on the chest for the finest, a small one for the rest)
+  const discs = [0];   // (one round mirror on the chest, larger on the finest)
   for (const dx of discs) { const r = mirror ? 0.06 : 0.04, m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.012, 20), toon(0xd0d4dc, { emissive: 0x30343a })); m.rotation.x = Math.PI / 2; m.position.set(dx, 0.11, rz + 0.032); g.add(m);
     const rr = new THREE.Mesh(new THREE.TorusGeometry(r + 0.003, 0.009, 5, 20), toon(rim)); rr.position.copy(m.position); g.add(rr); }
   const strap = new THREE.Mesh(new THREE.TorusGeometry(1, 0.016, 4, 28), toon(rim)); strap.rotation.x = Math.PI / 2; strap.scale.set(rx + 0.012, rz + 0.012, 1); strap.position.set(0, -0.1, 0.025); g.add(strap);   // (the belt round the armour)
@@ -157,4 +157,74 @@ export function helmet(ch, { color = 0x8a8e96, trim = 0xc8a050, crest = 'spike',
 export function shine(objs, trim, k = 0.5) {
   const want = new THREE.Color(trim).getHex();
   for (const o of objs) o.traverse((m) => { if (m.isMesh && m.material && m.material.color && m.material.color.getHex() === want && 'emissive' in m.material) { m.material.emissive = new THREE.Color(trim).multiplyScalar(k); } });
+}
+
+// ---------------------------------------------------------------- the whole costume (古裝): no western shirt under it
+// A long gown (長袍) or a short martial jacket (短打) over the trousers: its body from the waist up over the shoulders to
+// the neck, skinned up the spine; sleeves round each arm from the shoulder to the wrist, skinned to the upper and lower
+// arm - narrow cuffs (箭袖) for fighters, loose hanging sleeves for scholars; a crossed collar the Chinese way (右衽: one
+// lapel from the left of the neck down to the right underarm) over a white inner collar; a belt with its knot and
+// ribbons. The outfit's own shirt and sleeves are taken off first.
+function armTube(ch, s, { color, map, cuff = 'arrow' }) {
+  ch.body.skeleton.pose(); ch.root.updateMatrixWorld(true);
+  const v = (bn) => ch.root.worldToLocal(ch.bones[bn].getWorldPosition(new THREE.Vector3()));
+  const sh = v('upperarm_' + s), el = v('lowerarm_' + s), wr = v('hand_' + s), b = Math.pow(ch.shape.build || 1, 0.75), fem = ch.sex === 'female' ? 0.88 : 1;
+  const RINGS = 12, SEG = 14, pos = [], uv = [], si = [], sw = [], idx = [], up = new THREE.Vector3(0, 1, 0);
+  const endR = cuff === 'wide' ? 0.15 : cuff === 'mid' ? 0.085 : 0.047;
+  for (let r = 0; r <= RINGS; r++) {
+    const t = r / RINGS, upper = t <= 0.5, k = upper ? t * 2 : (t - 0.5) * 2;
+    const a = upper ? sh.clone().addScaledVector(el.clone().sub(sh).normalize(), -0.07) : el, z = upper ? el : wr.clone().addScaledVector(wr.clone().sub(el).normalize(), 0.03);
+    const c = a.clone().lerp(z, k), d = z.clone().sub(a).normalize(), u = new THREE.Vector3().crossVectors(d, up).normalize(), w = new THREE.Vector3().crossVectors(u, d).normalize();
+    let rad = (upper ? 0.1 - 0.036 * Math.min(1, k * 1.5) : 0.062 + (endR - 0.062) * Math.pow(k, cuff === 'arrow' ? 1 : 2.2)) * b * fem;
+    if (cuff === 'wide' && !upper) c.y -= (rad - 0.06) * 0.7 * k;   // (a loose sleeve hangs)
+    const wu = upper ? (r === RINGS / 2 ? 0.5 : 1) : (r === RINGS / 2 ? 0.5 : 0);
+    for (let q = 0; q <= SEG; q++) { const ang = (q / SEG) * Math.PI * 2, p = c.clone().addScaledVector(u, Math.cos(ang) * rad).addScaledVector(w, Math.sin(ang) * rad);
+      pos.push(p.x, p.y, p.z); uv.push(q / SEG, t * 0.8); si.push(0, 1, 0, 0); sw.push(wu, 1 - wu, 0, 0); }
+  }
+  for (let r = 0; r < RINGS; r++) for (let q = 0; q < SEG; q++) { const i = r * (SEG + 1) + q, j = i + SEG + 1; idx.push(i, j, i + 1, i + 1, j, j + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals();
+  let m2 = null; if (map) { m2 = map.clone(); m2.repeat.set(1, 1); m2.needsUpdate = true; }
+  return skinned(ch, g, toon(map ? 0xffffff : color, { map: m2, side: THREE.DoubleSide }), ['upperarm_' + s, 'lowerarm_' + s]);
+}
+// the body of the costume, from the waist over the shoulders to the base of the neck
+function costumeTop(ch, { color, map }) {
+  const M = measure(ch), v = (bn) => ch.root.worldToLocal(ch.bones[bn].getWorldPosition(new THREE.Vector3())), b = Math.pow(ch.shape.build || 1, 0.75), fem = ch.sex === 'female' ? 0.88 : 1;
+  const shY = v('upperarm_l').y, shX = Math.abs(v('upperarm_l').x - v('upperarm_r').x) / 2, neckY = v('neck_01').y, y0 = M.pel.y + 0.06, hipR = (Math.abs(M.tl.x - M.tr.x) * 0.5 + 0.1) * b;
+  // the outline up the body: [height, half-width, half-depth, forward]
+  // (deep enough front to back for the broad-backed bodies: centred near the spine, out past the shoulder blades)
+  const prof = [[y0, hipR, 0.17 * b, 0.015], [M.s1.y, 0.18 * b * fem, 0.17 * b, 0.015], [M.sp.y, 0.195 * b * fem, 0.185 * b, 0.015], [M.s3.y, 0.215 * b * fem, 0.19 * b, 0.01],
+    [shY - 0.03, (shX + 0.085) * fem, 0.17 * b, 0.0], [shY + 0.035, (shX + 0.05) * fem, 0.14 * b, -0.005], [shY + 0.075, (shX * 0.65) * fem, 0.11 * b, -0.005], [neckY + 0.025, 0.085, 0.08, 0.0]];
+  const hs = [M.pel.y, M.s1.y, M.sp.y, M.s3.y, v('neck_01').y], SEG = 28, pos = [], uv = [], si = [], sw = [], idx = []; let rows = 0;
+  for (let pi = 0; pi < prof.length - 1; pi++) for (let k = 0; k < (pi === prof.length - 2 ? 3 : 2); k++) {
+    const f = k / (pi === prof.length - 2 ? 2 : 2), A = prof[pi], B = prof[pi + 1], y = A[0] + (B[0] - A[0]) * f, rx = A[1] + (B[1] - A[1]) * f, rz = A[2] + (B[2] - A[2]) * f, fz = A[3] + (B[3] - A[3]) * f;
+    let bi = 0; while (bi < 3 && y > hs[bi + 1]) bi++; const wf = Math.max(0, Math.min(1, (y - hs[bi]) / Math.max(0.01, hs[bi + 1] - hs[bi])));
+    for (let q = 0; q <= SEG; q++) { const a = (q / SEG) * Math.PI * 2; pos.push(M.pel.x + Math.sin(a) * rx, y, M.pel.z + fz + Math.cos(a) * rz); uv.push((q / SEG) * 2, (y - y0) / (neckY - y0) * 0.8); si.push(bi, Math.min(4, bi + 1), 0, 0); sw.push(1 - wf, wf, 0, 0); }
+    rows++;
+  }
+  for (let r = 0; r < rows - 1; r++) for (let q = 0; q < SEG; q++) { const i = r * (SEG + 1) + q, j = i + SEG + 1; idx.push(i, i + 1, j, i + 1, j + 1, j); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals();
+  let m2 = null; if (map) { m2 = map.clone(); m2.repeat.set(1, 1); m2.needsUpdate = true; }
+  return skinned(ch, g, toon(map ? 0xffffff : color, { map: m2, side: THREE.DoubleSide }), ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01']);
+}
+// the crossed collar, right over left (右衽): the outer lapel from the left of the neck down to the right underarm, a
+// white inner collar showing above it, the band round the back of the neck
+function crossCollar(ch, trim, inner = 0xeee6d6) {
+  const b = Math.pow(ch.shape.build || 1, 0.75), fem = ch.sex === 'female' ? 0.88 : 1, g = new THREE.Group();
+  const band = (a, c, w, col, dz) => { const d = new THREE.Vector3().subVectors(c, a), o = new THREE.Mesh(new THREE.BoxGeometry(w, d.length(), 0.012), toon(col)); o.position.copy(a).addScaledVector(d, 0.5); o.position.z += dz; o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); o.castShadow = true; g.add(o); };
+  const f = 0.16 * b, top = 0.235;
+  band(new THREE.Vector3(0.035, top, f - 0.07), new THREE.Vector3(-0.05, top - 0.11, f + 0.005), 0.04, inner, 0);               // (the white inner collar, inside at the neck)
+  band(new THREE.Vector3(-0.045, top, f - 0.07), new THREE.Vector3(0.0, top - 0.07, f - 0.005), 0.045, trim, 0.004);            // (the under-lapel's short edge, the left of the y)
+  band(new THREE.Vector3(0.06, top + 0.005, f - 0.065), new THREE.Vector3(-0.16 * fem, top - 0.25, f + 0.012), 0.055, trim, 0.01);   // (the outer lapel, from the neck down to the right underarm)
+  const back = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.022, 5, 16, Math.PI), toon(trim)); back.position.set(0, top + 0.01, 0.0); back.rotation.set(-Math.PI / 2 + 0.25, 0, Math.PI); g.add(back);
+  ch.attach('spine_03', g, { u: 0, f: 0 });
+}
+export function costume(ch, { len = 0.8, color = 0x3a4a6a, trim = 0x1a1a22, map = null, cuff = 'arrow', belt = null, flare = 1.25, inner = 0xeee6d6 } = {}) {
+  ch.wear('body', []); ch.wear('arms', []);   // (the shirt and its sleeves off: the costume is the whole of it)
+  costumeTop(ch, { color, map }); armTube(ch, 'l', { color, map, cuff }); armTube(ch, 'r', { color, map, cuff });
+  robe(ch, { len: Math.max(0.3, len), color, trim, map, flare: len < 0.45 ? 1.1 : flare });
+  crossCollar(ch, trim, inner);
+  waistband(ch, { color: belt == null ? trim : belt });
+  if (cuff === 'arrow') bracers(ch, 0x2a2420, { rings: 1, ring: trim, long: 0.1 });
 }

@@ -2,7 +2,7 @@
 // CC0 packs), air whooshes, cloth, chainmail, coins, blades drawn, punches and falls (Kenney's CC0 packs) - and the war
 // drum, the cymbal and the koto chime played from a sound font's recorded instruments; several takes of each, a little
 // higher or lower each time, so no two blows sound alike. The music: wuxia pieces composed for the game and played by
-// sampled koto, shamisen, shakuhachi, flute, fiddle, harp, strings, choir, taiko and timpani (tools/audio/music3.py):
+// sampled koto, flute, pan flute, fiddle, harp, strings, choir, brass and timpani (no Japanese instruments) (tools/audio/music3.py):
 // 江湖行 on the map, 市井 in towns, 刀光劍影 in battle, 決戰 against the great ones, crossfading, with stings for a win or
 // a loss. M turns all sound off and on, N the music alone (both remembered).
 const SOUNDS = { blade: ['blade1', 'blade2', 'blade3', 'blade4', 'blade5', 'blade6', 'blade7'], air: ['air1', 'air2', 'air3'], clash: ['clash1', 'clash2', 'clash3', 'clash4', 'clash5', 'clash6'],

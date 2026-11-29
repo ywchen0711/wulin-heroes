@@ -1,16 +1,16 @@
 // The living things: the player, the enemies (with their AI), the player's summoned allies and the townsfolk, each a
 // rig Character with a body and a mind. Also the skills (what each type of skill does when cast) and taking damage.
 import * as THREE from 'three';
-import { Character } from './rig/rig.js?v=42';
-import { weaponDef, weaponStyle, WEAPONS } from './rig/weapons.js?v=43';
-import { becomeMonster, MONSTERS } from './rig/monsters.js?v=43';
-import { makeBeast } from './rig/beasts.js?v=21';
-import { dressAny, applyLook } from './rig/looks.js?v=44';
-import { dressGear, gearCovers, VIS } from './rig/gearlook.js?v=11';
-import { CLASSES, xpFor, skillDef, passiveMods } from './data/classes.js?v=41';
-import { ENEMIES, AFFIXES } from './data/enemies.js?v=42';
-import { profKind, profBonus } from './data/jianghu.js?v=42';
-import { totals, rollDrops } from './items.js?v=42';
+import { Character } from './rig/rig.js?v=48';
+import { weaponDef, weaponStyle, WEAPONS } from './rig/weapons.js?v=49';
+import { becomeMonster, MONSTERS } from './rig/monsters.js?v=49';
+import { makeBeast } from './rig/beasts.js?v=27';
+import { dressAny, applyLook, wear, HAIR_RGB } from './rig/looks.js?v=50';
+import { dressGear, gearCovers, VIS } from './rig/gearlook.js?v=17';
+import { CLASSES, xpFor, skillDef, passiveMods } from './data/classes.js?v=47';
+import { ENEMIES, AFFIXES } from './data/enemies.js?v=48';
+import { profKind, profBonus } from './data/jianghu.js?v=48';
+import { totals, rollDrops } from './items.js?v=48';
 
 export const RANGED = new Set(['anqi', 'shan']);
 const dur = (g, clip) => (g.lib.clips[clip] || g.lib.clips.Idle_Loop).duration;
@@ -82,7 +82,8 @@ export class Player extends Actor {
     await ch.setHair(hidden ? null : this.hair); ch.hairDye.value.set(...(this.hairDye || [2, 0, 1]));
     ch.setSkin(this.skin || null);
     // the 紙娃娃 (build, face, beard, things worn), then what the equipment shows over it
-    await applyLook(ch, this.look, { hooded: !!(hd || L.head), covers: gearCovers(this.equip) }); dressGear(ch, this.equip);
+    await applyLook(ch, this.look, { hooded: !!(hd || L.head), covers: gearCovers(this.equip) }); dressGear(ch, this.equip, { look: this.look });
+    if (!hidden && this.hair && /Long|Parted/.test(this.hair)) wear(ch, 'hairtail', HAIR_RGB[(this.look && this.look.hc) || 'black']);   // (long hair down the back)
     ch.setWeapon(weaponDef(this.kind === 'none' ? 'none' : this.kind, weaponStyle(this.equip.weapon)));   // (this very weapon's look)
     this.stance = (WEAPONS[this.kind] || WEAPONS.none).stance; this.animName = null;
   }

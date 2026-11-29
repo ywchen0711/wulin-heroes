@@ -8,8 +8,8 @@
 // A set's pieces share one style; the trim tells the rarity (plain, blue, gold, and shining for uniques, sets and
 // runewords). Enemies show the armour they carry (what a thief could take).
 import * as THREE from 'three';
-import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine, scaleTex } from './hanfu.js?v=16';
-import { wear } from './looks.js?v=44';
+import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine, scaleTex, costume } from './hanfu.js?v=22';
+import { wear } from './looks.js?v=50';
 
 // by base: what it puts on, and what it is made of (cloth, silk, leather, steel, iron, black lacquer)
 export const VIS = {
@@ -71,20 +71,31 @@ export function pattern(st) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return (PAT_CACHE[key] = t);
 }
 // put on what the equipment shows; returns what it covers (so the 紙娃娃's own choices give way)
-export function dressGear(ch, equip, { enemy = false } = {}) {
+export function dressGear(ch, equip, { enemy = false, look = null } = {}) {
   const covers = new Set(); let skirt = false;
+  // the costume under everything (the party's; enemies were dressed already): the body piece's gown, or a padded jacket
+  // under armour, or with nothing on the body the 紙娃娃's own choice (a short martial jacket by default); the arms piece
+  // decides the cuffs
+  if (!enemy) {
+    const body = equip.body, Vb = body && VIS[body.base], arms = equip.arms, Va = arms && VIS[arms.base], cuff = Va && Va.sleeves ? 'wide' : Va && Va.bracer ? 'arrow' : null;
+    const lg = (look && look.gear) || {}, hue = look && look.hue != null ? look.hue : 0.6, lookCol = new THREE.Color().setHSL(hue, 0.4, 0.3).getHex(), lookTrim = new THREE.Color().setHSL(hue, 0.35, 0.14).getHex();
+    if (Vb && (Vb.mat === 'cloth' || Vb.mat === 'silk')) { const st = style(body, Vb.mat); costume(ch, { len: Vb.robe + st.len, color: st.main, trim: st.trim, map: pattern(st), cuff: cuff || (Vb.sleeves ? 'wide' : 'mid'), belt: Vb.belt ? st.trim : 0x1a1a22, flare: st.flare }); if (Vb.belt === 'jade') wear(ch, 'pendant', st.jade); if (body.rarity >= 3) shine(ch.props, st.trim, 0.4); skirt = true; }
+    else costume(ch, { len: Vb ? 0.32 : { short: 0.5, long: 0.8, floor: 0.95 }[lg.robe] || 0.36, color: Vb ? 0x2a2622 : lookCol, trim: Vb ? 0x1a1612 : lookTrim, cuff: cuff || (lg.sleeve === 'wide' ? 'wide' : 'arrow') });
+    ['robe', 'sleeve', 'collar', 'belt', 'wrist'].forEach((k) => covers.add(k));
+  }
   for (const slot of ['body', 'legs', 'head', 'acc', 'arms', 'amulet']) {
     const it = equip[slot], V = it && VIS[it.base]; if (!V) continue;
     const st = style(it, V.mat), cloth = V.mat === 'cloth' || V.mat === 'silk', n0 = ch.props.length;
     if (V.vest) { vest(ch, { color: st.main, edge: 0x1a1612, mirror: V.vest.mirror || st.mirror, rim: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim }); covers.add('collar'); }
+    if (!enemy && slot === 'body' && (V.mat === 'cloth' || V.mat === 'silk')) continue;   // (its gown is the costume, put on above)
     if (V.robe && !skirt && !(enemy && !V.vest && slot === 'body')) {
       robe(ch, { len: V.robe + st.len, flare: st.flare, color: V.vest || !cloth ? new THREE.Color(V.vest && V.mat === 'leather' ? st.main : st.main).multiplyScalar(V.vest ? 0.85 : 1).getHex() : st.main, trim: st.trim, map: cloth ? pattern(st) : V.vest || V.mat === 'steel' ? scaleTex(st.main, 0x1a1612) : null, top: cloth && slot === 'body' }); skirt = true; covers.add('robe'); }
-    if (!enemy) { if (V.collar) { collar(ch, st.trim); covers.add('collar'); } if (V.sleeves) { sleeves(ch, { color: st.main, trim: st.trim, wide: Math.min(st.wide, 0.17), map: pattern(st) }); covers.add('sleeve'); } if (V.belt) { waistband(ch, { color: st.trim, jade: V.belt === 'jade' }); covers.add('belt'); } }
+
     if (V.hat === 'helmet') { helmet(ch, { color: st.main, trim: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, crest: st.crest, plume: st.plume }); covers.add('hat'); }
     else if (V.hat && !enemy) { wear(ch, V.hat, V.hat === 'headband' ? st.second : V.hat === 'futou' ? 0x14141a : st.main); covers.add('hat'); }
     if (V.pibo) pibo(ch, { color: st.main, edge: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, layers: st.layers });
     if (V.cape && !enemy) { wear(ch, 'cape', st.main); covers.add('back'); }
-    if (V.bracer) { bracers(ch, st.main, { rings: st.rings, ring: st.trim === 0x2a2c30 ? 0x8a7040 : st.trim }); covers.add('wrist'); }
+    if (V.bracer) { bracers(ch, st.main, { rings: st.rings, ring: st.trim === 0x2a2c30 ? 0x8a7040 : st.trim, long: 0.13 }); covers.add('wrist'); }
     if (V.pendant && !enemy) wear(ch, 'pendant', it.rarity >= 3 ? 0xe8c060 : st.jade);
     if (it.rarity >= 3) shine(ch.props.slice(n0), st.trim, 0.55);
   }
@@ -92,7 +103,7 @@ export function dressGear(ch, equip, { enemy = false } = {}) {
 }
 // what the equipment will cover, without putting it on (the 紙娃娃's choices give way to these)
 export function gearCovers(equip) {
-  const c = new Set();
+  const c = new Set(['robe', 'sleeve', 'collar', 'belt']);   // (the costume always: gearlook puts it on)
   for (const it of Object.values(equip || {})) { const V = it && VIS[it.base]; if (!V) continue;
     if (V.vest || V.collar) c.add('collar'); if (V.robe) c.add('robe'); if (V.sleeves) c.add('sleeve'); if (V.belt) c.add('belt'); if (V.hat) c.add('hat'); if (V.cape) c.add('back'); if (V.bracer) c.add('wrist'); }
   return c;

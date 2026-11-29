@@ -6,8 +6,9 @@
 import subprocess, os, sys, wave, numpy as np
 from sf2 import SF2, SR
 HERE = os.path.dirname(os.path.abspath(__file__)); SF = SF2(HERE + '/sf/GeneralUser.sf2'); rnd = np.random.default_rng(11)
-P = {'koto': 107, 'shamisen': 106, 'shaku': 77, 'flute': 73, 'pan': 75, 'fiddle': 110, 'violin': 40, 'strings': 48, 'slow': 49, 'trem': 44, 'pizz': 45, 'choir': 52,
-     'harp': 46, 'bass': 43, 'cello': 42, 'taiko': 116, 'timp': 47, 'tom': 117, 'brass': 61, 'horn': 60, 'trombone': 57}
+# (no Japanese instruments: the xiao is a pan flute, the pipa's tremolo a zither's, the drums timpani - the sound font's shakuhachi, shamisen and taiko made it sound Japanese)
+P = {'koto': 107, 'shamisen': 107, 'shaku': 75, 'flute': 73, 'pan': 75, 'fiddle': 110, 'violin': 40, 'strings': 48, 'slow': 49, 'trem': 44, 'pizz': 45, 'choir': 52,
+     'harp': 46, 'bass': 43, 'cello': 42, 'taiko': 47, 'timp': 47, 'tom': 117, 'brass': 61, 'horn': 60, 'trombone': 57}
 DR = {'kick': 35, 'kick2': 36, 'snare': 38, 'rim': 37, 'crash': 49, 'china': 52, 'splash': 55, 'hiwood': 76, 'lowood': 77, 'tomL': 41, 'tomM': 45, 'tomH': 48, 'ride': 51}
 
 class Song:
