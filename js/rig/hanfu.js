@@ -4,7 +4,7 @@
 // with a jade pendant; a monk's kasaya (袈裟); bracers (護腕). Each is measured from the body's bind pose, so it fits
 // any build; all are props (cleared and remade when the look changes).
 import * as THREE from 'three';
-import { GRAD } from './rig.js?v=70';
+import { GRAD } from './rig.js?v=78';
 
 const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -135,14 +135,14 @@ export function vest(ch, { color = 0x6a4a2c, edge = 0x2a1c10, mirror = false, ri
   ch.attach('spine_02', g, { u: 0.02, f: 0.0 }); return g;
 }
 // shoulder plates (披膊): three overlapping curved plates hanging over each upper arm
-export function pibo(ch, { color = 0x5a5e66, edge = 0xc8a050, layers = 3 } = {}) {
+export function pibo(ch, { color = 0x5a5e66, edge = 0xc8a050, layers = 3, beast = true } = {}) {
   const out = [];
   for (const s of ['l', 'r']) { const g = new THREE.Group();
     for (let i = 0; i < layers; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.078 + i * 0.006, 0.086 + i * 0.006, 0.06, 14, 1, true, -Math.PI * 0.75, Math.PI * 1.5), toon(i === layers - 1 ? edge : color, { side: THREE.DoubleSide })); p.position.y = 0.02 + i * 0.055; p.castShadow = true; g.add(p); }
     const head = new THREE.Group(), hm = toon(edge); const skull = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), hm); skull.scale.set(1.1, 0.8, 1.2); head.add(skull);   // (吞肩: a beast's head over the shoulder)
     for (const e of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 4), toon(0xb02020)); eye.position.set(0.025 * e, 0.025, 0.05); head.add(eye); }
     const jaw = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 4, 10, Math.PI), hm); jaw.position.set(0, -0.03, 0.03); jaw.rotation.x = Math.PI / 2; head.add(jaw);
-    head.position.y = 0.02 + layers * 0.06; g.add(head);
+    head.position.y = 0.02 + layers * 0.06; if (beast) g.add(head);
     alongBone(ch, 'upperarm_' + s, g, 0.0); out.push(g); }
   return out;
 }
@@ -152,10 +152,65 @@ export function helmet(ch, { color = 0x8a8e96, trim = 0xc8a050, crest = 'spike',
   const dome = mk(new THREE.SphereGeometry(0.125, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), m); dome.scale.y = 1.25;   // (taller, as Chinese helmets are)
   const brim = mk(new THREE.TorusGeometry(0.125, 0.012, 4, 22), toon(trim)); brim.rotation.x = Math.PI / 2;
   const guard = mk(new THREE.CylinderGeometry(0.13, 0.15, 0.1, 18, 1, true, Math.PI * 0.35, Math.PI * 1.3), toon(color, { side: THREE.DoubleSide })); guard.position.y = -0.05;
-  for (const sd of [-1, 1]) { const ear = mk(new THREE.BoxGeometry(0.02, 0.12, 0.09), toon(color)); ear.position.set(0.13 * sd, -0.08, 0.0); ear.rotation.z = 0.12 * sd; }   // (ear guards)
+  for (const sd of [-1, 1]) { const ear = mk(new THREE.BoxGeometry(0.02, 0.12, 0.09), toon(color)); ear.position.set(0.128 * sd, -0.085, 0.0); }   // (ear guards)
   if (crest === 'spike') { mk(new THREE.ConeGeometry(0.012, 0.1, 6), toon(trim)).position.y = 0.17; const p = mk(new THREE.ConeGeometry(0.035, 0.12, 8), toon(plume)); p.position.y = 0.13; p.rotation.x = Math.PI; }
   else { const st = mk(new THREE.CylinderGeometry(0.006, 0.006, 0.08, 4), toon(trim)); st.position.y = 0.16; const p = mk(new THREE.ConeGeometry(0.05, 0.26, 8), toon(plume)); p.position.set(0, 0.16, -0.1); p.rotation.x = Math.PI * 0.72; }
   ch.attach('Head', g, { u: 0.14, f: -0.01 }); return g;
+}
+// 比甲: a long sleeveless coat over the costume, its edges bound - a wanderer's leather vest
+export function overcoat(ch, { color = 0x5a3a24, trim = 0x2a1a10, len = 0.62 } = {}) {
+  torsoShell(ch, { color, grow: 0.012, from: 0.0, to: 0.86, rows: 10 });
+  torsoShell(ch, { color: trim, grow: 0.016, from: 0.84, to: 0.88, rows: 1 });
+  torsoShell(ch, { color: trim, grow: 0.018, from: 0.1, to: 0.15, rows: 1 });   // (a belt over it)
+  robe(ch, { len, color, trim, flare: 1.08 });
+}
+// 披風: a long cape from the shoulders, cloth that hangs, streams behind as he runs, sways in the air and lies over the
+// back - points joined in a grid (each held to its neighbours), the top row on the shoulders, kept outside the body,
+// carried by the body's own motion in the world; outside in its colour, lined in another
+export function cape(ch, { color = 0x2a2a36, lining = 0x8a2020, len = 1.05, collar = null } = {}) {
+  const C = 7, R = 12, b = Math.pow(ch.shape.build || 1, 0.75), V3 = THREE.Vector3, N = C * R;
+  const pos = Array.from({ length: N }, () => new V3()), prev = Array.from({ length: N }, () => new V3()), up = new V3(0, 1, 0);
+  const geo = new THREE.BufferGeometry(), arr = new Float32Array(N * 3), uv = [], idx = [];
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) uv.push(c / (C - 1), 1 - r / (R - 1));
+  for (let r = 0; r < R - 1; r++) for (let c = 0; c < C - 1; c++) { const i = r * C + c; idx.push(i, i + C, i + 1, i + 1, i + C, i + C + 1); }
+  geo.setAttribute('position', new THREE.BufferAttribute(arr, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+  const outer = new THREE.Mesh(geo, toon(color, { side: THREE.FrontSide })), inner = new THREE.Mesh(geo, toon(lining, { side: THREE.BackSide }));
+  for (const m of [outer, inner]) { m.frustumCulled = false; m.castShadow = true; ch.root.add(m); ch.props.push(m); }
+  if (collar != null) { const k = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 6, 16), toon(collar)); k.rotation.x = Math.PI / 2; k.scale.set(1.15, 1, 0.9); ch.attach('neck_01', k, { u: -0.02, f: -0.01 }); }
+  const wTop = (r) => 0.44 * b * (1 + (r / (R - 1)) * 0.75), seg = len / (R - 1);   // (wider toward the hem)
+  const loc = (bn) => ch.root.worldToLocal(ch.bones[bn].getWorldPosition(new V3()));
+  let M0 = null, init = false, t = Math.random() * 10;
+  function link(a, b2, rest) { const pa = pos[a], pb = pos[b2], d = pa.clone().sub(pb), l = d.length() || 1e-6, k = (l - rest) / l;
+    if (b2 < C) pa.addScaledVector(d, -k); else { pa.addScaledVector(d, -k * 0.5); pb.addScaledVector(d, k * 0.5); } }
+  const step = (dt) => {
+    dt = Math.min(1 / 30, Math.max(1 / 240, dt || 1 / 60)); t += dt; ch.root.updateMatrixWorld(true);
+    const L = loc('upperarm_l'), Rr = loc('upperarm_r'), lat = L.clone().sub(Rr).setY(0).normalize(), fwd = new V3().crossVectors(lat, up), back = fwd.clone().negate();
+    const mid = L.clone().lerp(Rr, 0.5), pel = loc('pelvis'), sp = loc('spine_03');
+    const anchor = (c) => Rr.clone().lerp(L, -0.05 + 1.1 * (c / (C - 1))).addScaledVector(back, 0.13 * b).add(new V3(0, 0.02, 0)).lerp(mid.clone().addScaledVector(back, 0.15 * b), 0.1);
+    if (!init) { for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const p = anchor(c).addScaledVector(back, r * 0.02).add(new V3(0, -r * seg, 0)); pos[r * C + c].copy(p); prev[r * C + c].copy(p); } M0 = ch.root.matrixWorld.clone(); init = true; }
+    // the body's own motion in the world: last frame's points carried into this frame's frame (a jump of more than a stride starts it over)
+    const T = ch.root.matrixWorld.clone().invert().multiply(M0), jump = new V3().setFromMatrixPosition(T).length();
+    if (jump > 1.5) { init = false; return step(dt); }
+    for (let i = 0; i < N; i++) { pos[i].applyMatrix4(T); prev[i].applyMatrix4(T); }
+    M0 = ch.root.matrixWorld.clone();
+    // gravity, a breath of wind, a little drag
+    const wind = back.clone().multiplyScalar(0.6 + Math.sin(t * 1.3) * 0.5).addScaledVector(lat, Math.sin(t * 0.9) * 0.4), g = new V3(0, -9.8 * dt * dt, 0);
+    for (let i = C; i < N; i++) { const p = pos[i], q = prev[i], v = p.clone().sub(q).multiplyScalar(0.96); q.copy(p); p.add(v).add(g).addScaledVector(wind, dt * dt * (i / N) * 2.2); }
+    for (let it = 0; it < 4; it++) {
+      for (let c = 0; c < C; c++) pos[c].copy(anchor(c));
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const i = r * C + c;
+        if (r > 0) link(i, i - C, seg); if (c > 0) link(i, i - 1, wTop(r) / (C - 1)); if (r > 1) link(i, i - 2 * C, seg * 2); }
+      // the body: a column from the hips to the shoulders, the legs below a little wider
+      for (let i = C; i < N; i++) { const p = pos[i], cy = Math.max(0.2, Math.min(sp.y, p.y)), axis = (p.y > pel.y ? pel.clone().lerp(sp, (p.y - pel.y) / Math.max(0.01, sp.y - pel.y)) : pel.clone()).setY(cy);
+        const rad = (p.y > pel.y ? 0.19 : 0.24) * b, d = p.clone().sub(axis).setY(0), dl = d.length();
+        if (dl < rad) { if (dl < 1e-4) d.copy(back); d.setLength(rad); p.x = axis.x + d.x; p.z = axis.z + d.z; }
+        if (p.y < 0.03) p.y = 0.03; }
+    }
+    for (let i = 0; i < N; i++) { arr[i * 3] = pos[i].x; arr[i * 3 + 1] = pos[i].y; arr[i * 3 + 2] = pos[i].z; }
+    geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+  };
+  (ch.sims = ch.sims || []).push(step); step(1 / 60);
+  return outer;
 }
 // make a piece's trim (its parts in that colour) shine: for the unique, set and runeword pieces
 export function shine(objs, trim, k = 0.5) {

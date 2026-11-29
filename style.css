@@ -232,3 +232,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #cinema .namecard .ttl { font-size: 26px; letter-spacing: 0.5em; color: #b8c8ff; text-shadow: 0 0 3px #000, 0 0 16px rgba(120,150,255,0.6); }
 #cinema .namecard .nm { font-size: 104px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.1; text-shadow: 0 0 4px #000, 5px 6px 0 rgba(0,0,0,0.8), 0 0 36px rgba(140,170,255,0.65); display: flex; align-items: center; gap: 20px; }
 #cinema .namecard .seal { font-size: 22px; writing-mode: vertical-rl; background: #b3221a; color: #fff4e8; border: 3px double #f6d8c0; padding: 6px 3px; letter-spacing: 0.15em; text-shadow: none; transform: rotate(-5deg); }
+#cinema .namecard { transition: opacity 1s, filter 1s; } #cinema .namecard.out { opacity: 0; filter: blur(4px); }
+/* the narrator's subtitles in the bar at the foot: the speaker's name in gold, then the words */
+#cinema .sub { position: absolute; left: 0; right: 0; bottom: 2.6vh; text-align: center; font-family: 'LXGW WenKai TC', 'DFKai-SB', 'BiauKai', 'KaiTi', serif; font-size: 26px; color: #f4efe4; letter-spacing: 0.04em; opacity: 0; padding: 0 4%; transition: opacity 0.2s; text-shadow: 0 0 3px #000; }
+#cinema .sub.on { opacity: 1; } #cinema .sub b { color: #e8c060; margin-right: 18px; font-weight: 700; }
+/* an episode's title card, and its closing line */
+#cinema .epcard { position: absolute; left: 0; right: 0; top: 36%; text-align: center; font-family: 'LXGW WenKai TC', 'DFKai-SB', 'BiauKai', 'KaiTi', serif; color: #fff; animation: brushIn 0.9s ease-out both; transition: opacity 1s, filter 1s; text-shadow: 0 0 4px #000, 4px 5px 0 rgba(0,0,0,0.75), 0 0 30px rgba(0,0,0,0.6); }
+#cinema .epcard .t1 { font-size: 92px; font-weight: 700; letter-spacing: 0.2em; } #cinema .epcard .t2 { font-size: 40px; letter-spacing: 0.3em; color: #f0d890; margin-top: 10px; }
+#cinema .epcard.out { opacity: 0; filter: blur(4px); }

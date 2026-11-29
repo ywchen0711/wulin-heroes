@@ -8,16 +8,16 @@
 // A set's pieces share one style; the trim tells the rarity (plain, blue, gold, and shining for uniques, sets and
 // runewords). Enemies show the armour they carry (what a thief could take).
 import * as THREE from 'three';
-import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine, scaleTex, costume, cuirass } from './hanfu.js?v=44';
-import { wear } from './looks.js?v=72';
+import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine, scaleTex, costume, cuirass, overcoat, cape } from './hanfu.js?v=52';
+import { wear } from './looks.js?v=80';
 
 // by base: what it puts on, and what it is made of (cloth, silk, leather, steel, iron, black lacquer)
 export const VIS = {
-  body1: { mat: 'cloth', robe: 0.5, collar: true }, body2: { mat: 'leather', vest: { rows: 5 }, robe: 0.45 }, body3: { mat: 'steel', vest: { rows: 7 }, robe: 0.55 },
-  body4: { mat: 'black', vest: { rows: 7, mirror: true }, robe: 0.72 }, body5: { mat: 'cloth', robe: 0.85, collar: true }, body6: { mat: 'cloth', robe: 0.95, sleeves: true, collar: true, belt: true },
+  body1: { mat: 'cloth', robe: 0.5, collar: true }, body2: { mat: 'leather', overcoat: true, robe: 0.6 }, body3: { mat: 'steel', vest: { rows: 7 }, robe: 0.55, short: true },
+  body4: { mat: 'black', vest: { rows: 7, mirror: true }, robe: 0.72, pibo: true }, body5: { mat: 'cloth', robe: 0.85, collar: true }, body6: { mat: 'cloth', robe: 0.95, sleeves: true, collar: true, belt: true },
   body7: { mat: 'silk', robe: 0.9, collar: true, belt: 'jade' },
   head2: { mat: 'iron', hat: 'douli' }, head3: { mat: 'cloth', hat: 'headband' }, head4: { mat: 'black', hat: 'futou' }, head5: { mat: 'steel', hat: 'helmet', hides: true }, head6: { mat: 'gold', hat: 'crown' },
-  acc2: { mat: 'steel', pibo: true }, acc3: { mat: 'cloth', cape: true },
+  acc1: { mat: 'leather', pibo: 'plain' }, acc2: { mat: 'steel', pibo: true }, acc3: { mat: 'cloth', cape: true },
   arms2: { mat: 'leather', bracer: true }, arms3: { mat: 'iron', bracer: true }, arms4: { mat: 'cloth', sleeves: true },
   legs1: { mat: 'cloth', pants: true }, legs2: { mat: 'leather', pants: true }, legs3: { mat: 'steel', robe: 0.55 }, feet1: { mat: 'cloth', boot: 'shoe' }, feet2: { mat: 'leather', boot: 'boot' }, feet3: { mat: 'iron', boot: 'iron' }, amulet: { pendant: true },
 };
@@ -48,7 +48,7 @@ export function style(it, mat) {
   const main = metalMat ? METALS[metalKey] : mat === 'gold' ? (it.rarity >= 3 ? 0xe0b848 : R() < 0.5 ? 0xc8a040 : 0x6ac8a0) : R() < 0.1 && !N && !d ? 0x22202a : hsl(h, s, l);
   const second = it.rarity >= 3 ? hsl(0.11, 0.45, Math.min(0.62, l + 0.18)) : hsl(h, s * 0.85, l < 0.3 ? l + 0.07 : l - 0.06);   // (tone on tone; a faint gold for the great pieces)
   const trim = TRIM[it.rarity] || (metalMat ? 0x2a2c30 : hsl(h, s * 0.8, l * 0.45));
-  return { main, second, trim, metal: metalKey, pat: N && N.pat && N.pat !== 'tiger' && N.pat !== 'stripes' && it.rarity >= 2 ? N.pat : (() => { const P = PATS[Math.min(5, it.rarity || 0)]; return P[Math.floor(R() * P.length)]; })(),
+  return { capeRoll: R(), main, second, trim, metal: metalKey, pat: N && N.pat && N.pat !== 'tiger' && N.pat !== 'stripes' && it.rarity >= 2 ? N.pat : (() => { const P = PATS[Math.min(5, it.rarity || 0)]; return P[Math.floor(R() * P.length)]; })(),
     len: (R() - 0.5) * 0.14, flare: 1.15 + R() * 0.35, rows: 4 + Math.floor(R() * 5), mirror: R() < 0.35, studs: it.rarity >= 2 || R() < 0.3, alt: R() < 0.45,
     crest: R() < 0.6 ? 'spike' : 'plume', plume: R() < 0.7 ? 0xb02020 : PLUMES[Math.floor(R() * PLUMES.length)], layers: 2 + Math.floor(R() * 2),
     rings: 1 + Math.floor(R() * 3), wide: 0.13 + R() * 0.08, jade: [0x6ac8a0, 0xe8e4d8, 0xc84030, 0x50a060][Math.floor(R() * 4)] };
@@ -84,21 +84,23 @@ export function dressGear(ch, equip, { enemy = false, look = null } = {}) {
     const lower = { pants: Vl && Vl.pants ? style(legs, Vl.mat).main : 0x22202a, boot: Vf ? Vf.boot : 'boot', bootColor: Vf && Vf.mat === 'leather' ? style(feet, 'leather').main : 0x1a1816, plate: Vf && Vf.mat === 'iron' ? style(feet, 'iron').main : 0x6e727a };   // (the legs piece's trousers, the feet piece's boots)
     const lg = (look && look.gear) || {}, hue = look && look.hue != null ? look.hue : 0.6, lookCol = new THREE.Color().setHSL(hue, 0.4, 0.3).getHex(), lookTrim = new THREE.Color().setHSL(hue, 0.35, 0.14).getHex();
     if (Vb && (Vb.mat === 'cloth' || Vb.mat === 'silk')) { const st = style(body, Vb.mat); costume(ch, { ...lower, len: Vb.robe + st.len, color: st.main, trim: st.trim, map: pattern(st), cuff: cuff || (Vb.sleeves ? 'wide' : 'mid'), belt: Vb.belt ? st.trim : 0x1a1a22, flare: st.flare }); if (Vb.belt === 'jade') wear(ch, 'pendant', st.jade); if (body.rarity >= 3) shine(ch.props, st.trim, 0.4); skirt = true; }
-    else costume(ch, { ...lower, under: !!(Vb && Vb.vest), len: Vb ? 0.32 : { short: 0.5, long: 0.8, floor: 0.95 }[lg.robe] || 0.86, color: Vb ? 0x2a2622 : lookCol, trim: Vb ? 0x1a1612 : lookTrim, cuff: cuff || (lg.sleeve === 'wide' ? 'wide' : Vb ? 'arrow' : 'mid') });   // (nothing on the body: a hero's long gown, as the other heroes wear)
+    else costume(ch, { ...lower, under: !!(Vb && Vb.vest), ...(Vb && Vb.overcoat ? { len: 0.7, color: 0x2e3440, trim: 0x16181e, cuff: cuff || 'arrow' } : {}), len: Vb ? 0.32 : { short: 0.5, long: 0.8, floor: 0.95 }[lg.robe] || 0.86, color: Vb ? 0x2a2622 : lookCol, trim: Vb ? 0x1a1612 : lookTrim, cuff: cuff || (lg.sleeve === 'wide' ? 'wide' : Vb ? 'arrow' : 'mid') });   // (nothing on the body: a hero's long gown, as the other heroes wear)
     ['robe', 'sleeve', 'collar', 'belt', 'wrist'].forEach((k) => covers.add(k));
   }
   for (const slot of ['body', 'legs', 'head', 'acc', 'arms', 'amulet']) {
     const it = equip[slot], V = it && VIS[it.base]; if (!V) continue;
     const st = style(it, V.mat), cloth = V.mat === 'cloth' || V.mat === 'silk', n0 = ch.props.length;
-    if (V.vest) { cuirass(ch, { color: st.main, edge: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, mirror: V.vest.mirror || st.mirror, grow: enemy ? 0.02 : 0.007, tassets: Math.min(0.5, (V.robe || 0.5) * 0.8 + st.len * 0.4) }); skirt = true; covers.add('collar'); }
+    if (V.vest) { cuirass(ch, { color: st.main, edge: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, mirror: V.vest.mirror || st.mirror, grow: enemy ? 0.02 : 0.007, tassets: V.short ? 0.22 : Math.min(0.5, (V.robe || 0.5) * 0.8 + st.len * 0.4) }); skirt = true; covers.add('collar'); }
     if (!enemy && slot === 'body' && (V.mat === 'cloth' || V.mat === 'silk')) continue;   // (its gown is the costume, put on above)
     if (V.robe && !skirt && !(enemy && !V.vest && slot === 'body')) {
       robe(ch, { len: V.robe + st.len, flare: st.flare, color: V.vest || !cloth ? new THREE.Color(V.vest && V.mat === 'leather' ? st.main : st.main).multiplyScalar(V.vest ? 0.85 : 1).getHex() : st.main, trim: st.trim, map: cloth ? pattern(st) : V.vest || V.mat === 'steel' ? scaleTex(st.main, 0x1a1612) : null, top: cloth && slot === 'body' }); skirt = true; covers.add('robe'); }
 
     if (V.hat === 'helmet') { helmet(ch, { color: st.main, trim: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, crest: st.crest, plume: st.plume }); covers.add('hat'); }
     else if (V.hat && !enemy) { wear(ch, V.hat, V.hat === 'headband' ? st.second : V.hat === 'futou' ? 0x14141a : st.main); covers.add('hat'); }
-    if (V.pibo) pibo(ch, { color: st.main, edge: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, layers: st.layers });
-    if (V.cape && !enemy) { wear(ch, 'cape', st.main); covers.add('back'); }
+    if (V.overcoat) { overcoat(ch, { color: st.main, trim: st.trim === 0x2a2c30 ? 0x1a120c : st.trim, len: 0.62 + st.len * 0.5 }); skirt = true; }
+    if (V.pibo) pibo(ch, { color: st.main, edge: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, layers: V.pibo === 'plain' ? 1 : Math.min(2, st.layers), beast: V.pibo !== 'plain' });
+    // a long cape: the 披風 itself, and the finer gowns of rank (a 道袍 or 錦袍 of the higher grades, one in two); one cape at most
+    if (!covers.has('back') && (V.cape || (slot === 'body' && (it.base === 'body6' || it.base === 'body7') && it.rarity >= 2 && st.capeRoll < 0.5 && !(equip.acc && VIS[equip.acc.base] && VIS[equip.acc.base].cape)))) { cape(ch, { color: V.cape ? st.main : st.second, lining: st.trim === 0x2a2c30 ? 0x6a1a18 : st.trim, len: 1.0 + st.len * 0.3, collar: V.cape && it.rarity >= 2 ? 0xd8d0c0 : null }); covers.add('back'); }
     if (V.bracer) { bracers(ch, st.main, { rings: st.rings, ring: st.trim === 0x2a2c30 ? 0x8a7040 : st.trim, long: 0.13 }); covers.add('wrist'); }
     if (V.pendant && !enemy) wear(ch, 'pendant', it.rarity >= 3 ? 0xe8c060 : st.jade);
     if (it.rarity >= 3) shine(ch.props.slice(n0), st.trim, 0.55);

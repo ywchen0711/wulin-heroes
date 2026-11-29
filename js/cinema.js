@@ -6,11 +6,11 @@
 // motion is story time running slow. It plays live (play()), or a frame at a time for recording (step(), capture).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Character } from './rig/rig.js?v=70';
-import { dressAny, wear } from './rig/looks.js?v=72';
-import { costume } from './rig/hanfu.js?v=44';
-import { weaponDef, weaponStyle, build } from './rig/weapons.js?v=71';
-import { PROC } from './tactics.js?v=72';
+import { Character } from './rig/rig.js?v=78';
+import { dressAny, wear } from './rig/looks.js?v=80';
+import { costume } from './rig/hanfu.js?v=52';
+import { weaponDef, weaponStyle, build } from './rig/weapons.js?v=79';
+import { PROC } from './tactics.js?v=80';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = (k) => k * k * (3 - 2 * k);
@@ -175,7 +175,8 @@ export class Cinema {
     for (const ch of this.cast || [this.A, this.B]) ch.update(dt, this.t); g.fx.update(dt); this.tick && this.tick(dt);
     for (const l of this.leaves || []) { l.position.x += dt * 1.6 * l.userData.s; l.position.y -= dt * 0.35 * l.userData.s; l.rotation.x += dt * 3 * l.userData.s; l.rotation.z += dt * 2; if (l.position.y < 0 || l.position.x > 15) { l.position.set(-15, 2 + Math.random() * 5, (Math.random() - 0.5) * 20); } }
     // the camera: the shot of the moment, eased from its start to its end
-    const S = this.shots.find((s) => this.t >= s.t0 && this.t < s.t1) || this.shots[this.shots.length - 1], k = ease(Math.min(1, (this.t - S.t0) / (S.t1 - S.t0)));
+    const S = this.shots.find((s) => this.t >= s.t0 && this.t < s.t1) || this.shots.reduce((b, s) => (s.t0 <= this.t && (!b || s.t0 >= b.t0) ? s : b), null) || this.shots[0],   // (between shots: the last one begun, held)
+      k = ease(Math.min(1, (this.t - S.t0) / (S.t1 - S.t0)));
     const val = (v) => (typeof v === 'function' ? v() : v);
     const from = val(S.from), to = S.to ? val(S.to) : from; const cp = lerpV(from, to, k), lp = lerpV(val(S.look0), val(S.look1 || S.look0), k);
     if (this.shake > 0) { cp.add(V((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake)); this.shake = Math.max(0, this.shake - dtReal * 1.6); }
@@ -191,7 +192,7 @@ export class Cinema {
 // start a film from the game: the map put away, its music, back to the map at the end ('duel', or 'entrance' - the
 // mysterious swordsman's arrival, in its own module)
 export async function playFilm(g, kind = 'duel', { capture = false } = {}) {
-  const K = kind === 'entrance' ? (await import('./entrance.js?v=3')).Entrance : Cinema;
+  const K = kind === 'entrance' ? (await import('./entrance.js?v=11')).Entrance : kind === 'story' ? (await import('./story.js?v=9')).Story : Cinema;
   const C = new K(g); C.capture = capture; g.cinema = C; const was = g.mode;
   g.map.show(false); g.ui.close(); document.getElementById('hud').hidden = true; await C.build(); C.script();
   if (!capture) { if (C.music) g.sfx.track(C.music); else g.sfx.music('boss'); }
@@ -202,6 +203,6 @@ export const playDuel = (g, o) => playFilm(g, 'duel', o);
 // 演武: which film
 export function chooseFilm(g) {
   if (document.getElementById('filmPick')) return; const d = document.createElement('div'); d.id = 'filmPick';
-  d.innerHTML = '<h3>演武</h3><button data-f="duel">華山論劍<small>白衣劍客對血影刀客</small></button><button data-f="entrance">劍客登場<small>月夜孤劍，從天而降</small></button><button data-f="">取消</button>';
+  d.innerHTML = '<h3>演武</h3><button data-f="duel">華山論劍<small>白衣劍客對血影刀客</small></button><button data-f="entrance">劍客登場<small>月夜孤劍，從天而降</small></button><button data-f="story">第一回　劍落無聲<small>布袋戲風短劇（約兩分鐘）</small></button><button data-f="">取消</button>';
   d.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; d.remove(); if (b.dataset.f) playFilm(g, b.dataset.f); }; document.body.append(d);
 }

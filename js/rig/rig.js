@@ -231,7 +231,9 @@ export class Character {
   }
   // anything else on a bone: horns, tails, claws
   addProp(sock, obj) { (this.sockets[sock] || this.bones[sock]).add(obj); this.props.push(obj); return obj; }
-  clearProps() { for (const o of this.props) o.parent && o.parent.remove(o); this.props = []; }
+  clearProps() { for (const o of this.props) o.parent && o.parent.remove(o); this.props = []; this.sims = []; }
+  // a blade held reversed (反手) for a move, or forward again: the weapon in the hand turned end for end
+  setGrip(rev) { for (const o of this.weaponObjs || []) if (o.parent && /^socket_hand/.test(o.parent.name)) o.rotation.x = rev ? Math.PI : 0; }
 
   play(name, { once = false, fade = 0.2, speed = 1 } = {}) {
     const c = this.lib.clips[name] || this.lib.clips.Idle_Loop; const a = this.mixer.clipAction(c);
@@ -275,5 +277,6 @@ export class Character {
     if (this.posture && /^(Idle_Loop|ST_TaiChi|Sword_Idle)$/.test(this.curName)) this.bearing(this.posture);
     if (this.weapon && this.weapon.pose) this.weapon.pose(B, this.curName, t);
     if (this.onPose) this.onPose(B, t);
+    if (this.sims) for (const f of this.sims) f(dt);   // (cloth that follows the body: a cape)
   }
 }

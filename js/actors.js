@@ -1,16 +1,16 @@
 // The living things: the player, the enemies (with their AI), the player's summoned allies and the townsfolk, each a
 // rig Character with a body and a mind. Also the skills (what each type of skill does when cast) and taking damage.
 import * as THREE from 'three';
-import { Character } from './rig/rig.js?v=70';
-import { weaponDef, weaponStyle, WEAPONS } from './rig/weapons.js?v=71';
-import { becomeMonster, MONSTERS } from './rig/monsters.js?v=71';
-import { makeBeast } from './rig/beasts.js?v=49';
-import { dressAny, applyLook, wear, HAIR_RGB } from './rig/looks.js?v=72';
-import { dressGear, gearCovers, VIS } from './rig/gearlook.js?v=39';
-import { CLASSES, xpFor, skillDef, passiveMods } from './data/classes.js?v=69';
-import { ENEMIES, AFFIXES } from './data/enemies.js?v=70';
-import { profKind, profBonus } from './data/jianghu.js?v=70';
-import { totals, rollDrops } from './items.js?v=70';
+import { Character } from './rig/rig.js?v=78';
+import { weaponDef, weaponStyle, WEAPONS } from './rig/weapons.js?v=79';
+import { becomeMonster, MONSTERS } from './rig/monsters.js?v=79';
+import { makeBeast } from './rig/beasts.js?v=57';
+import { dressAny, applyLook, wear, HAIR_RGB } from './rig/looks.js?v=80';
+import { dressGear, gearCovers, VIS } from './rig/gearlook.js?v=47';
+import { CLASSES, xpFor, skillDef, passiveMods } from './data/classes.js?v=77';
+import { ENEMIES, AFFIXES } from './data/enemies.js?v=78';
+import { profKind, profBonus } from './data/jianghu.js?v=78';
+import { totals, rollDrops } from './items.js?v=78';
 
 export const RANGED = new Set(['anqi', 'shan']);
 const dur = (g, clip) => (g.lib.clips[clip] || g.lib.clips.Idle_Loop).duration;
@@ -74,7 +74,7 @@ export class Player extends Actor {
     const L = this.C.look, ch = this.ch, pre = this.sex === 'female' ? 'Female_' : 'Male_';
     const fix = (f) => (f && this.sex === 'female' ? f.replace('Ranger_Feet_Boots', 'Ranger_Feet').replace('Acc_Pauldron', 'Acc_Pauldrons') : f);
     for (const slot of ['head', 'body', 'acc', 'arms', 'legs', 'feet']) {
-      const it = this.equip[slot], file = it ? it.look : L[slot];
+      const it = this.equip[slot], file = slot === 'acc' ? null : it ? it.look : L[slot];   // (no western pauldron: the shoulders are Chinese plates, or a cape)
       await ch.wear(slot, file ? [pre + fix(file)] : []);
       ch.dyes[slot].value.set(...((it && it.dye) || (L.dye && L.dye[slot]) || [0, 0, 1]));
     }

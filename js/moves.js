@@ -37,7 +37,7 @@ export const MOVES = {
   stab: [S('Sword_Regular_C', { hit: 0.5, fwd: 0.6, speed: 1.15, trail: 'thrust', dust: true })],
   chop: [S('Sword_Idle', { pose: 'overhead', time: 0.3 }), S('Sword_Regular_B', { hit: 0.45, fwd: 0.45, speed: 1.3, trail: 'arc', dust: true }), S('Sword_Regular_B_Rec', { speed: 1.6 })],   // (raised high, cut down: not the library's wood-chopping)
   heavyChop: [S('Sword_Heavy_Combo', { hit: [0.35, 0.6], fwd: 0.5, trail: 'arc', dust: true })],
-  hookSlash: [S('Melee_Hook', { hit: 0.6, fwd: 0.3, trail: 'arc' }), S('Melee_Hook_Rec', { speed: 1.4 })],
+  hookSlash: [S('Melee_Hook', { hit: 0.6, fwd: 0.3, trail: 'arc', grip: 'reverse' }), S('Melee_Hook_Rec', { speed: 1.4, grip: 'reverse' })],   // (反手: the blade turned back along the forearm)
   // spears
   spearThrust: [S('Sword_Dash', { hit: 0.45, fwd: 0.9, back: true, trail: 'thrust', dust: true })],
   spearDash: [S('Sword_Dash', { hit: 0.45, fwd: 1.3, back: true, speed: 1.2, trail: 'thrust', dust: true })],
@@ -57,7 +57,7 @@ export const MOVES = {
   // shield
   shieldBash: [S('Shield_OneShot', { hit: 0.5, fwd: 0.5 })],
   // skills: area, line, rain, buff, heal, summon, the big shots
-  whirlwind: [S('Sword_Heavy_Combo', { pose: 'armsOut', spin: 2, hit: [0.35, 0.7], time: 1.0, trail: 'ring', dust: true })],
+  whirlwind: [S('Sword_Heavy_Combo', { pose: 'armsOut', spin: 2, hit: [0.35, 0.7], time: 1.0, trail: 'ring', dust: true, grip: 'reverse' })],
   spinThrow: [S('OverhandThrow', { pose: 'armsOut', spin: 1, hit: 0.6, time: 0.8 })],
   legSweep: [S('Idle_Loop', { pose: 'crouch', time: 0.25 }), S('Idle_Loop', { pose: 'crouch', spin: 1, time: 0.55, hit: 0.5 })],
   slam: [S('NinjaJump_Start', { up: 1.4, time: 0.45, speed: 1.3 }), S('Melee_Hook', { hit: 0.45, time: 0.55 }), S('Melee_Hook_Rec', { speed: 1.5 })],
@@ -137,6 +137,7 @@ export async function perform(B, u, steps, onHit, { slow = 1 } = {}) {
     const s = steps[i], clip = B.g.lib.clips[s.clip], loop = /_Loop$/.test(s.clip), T = s.time || (clip ? clip.duration / (s.speed || 1) : 0.6);
     const rate = s.time && clip && !loop ? clip.duration / s.time : s.speed || 1;   // (a step given a time plays its clip to fit it)
     if (!s.hold || i === 0 || steps[i - 1].clip !== s.clip) ch.play(s.clip, { once: !loop, speed: rate * slow, fade: i === 0 ? 0.12 : 0.18 });
+    ch.setGrip && ch.setGrip(s.grip === 'reverse');   // (forward, but for the moves done with the blade reversed)
     const P = s.pose && POSES[s.pose], c0 = carried, h0 = height, sp0 = spun, mine = hits.filter(([k]) => k === i).map(([, h]) => h).sort();
     // a pose eases in from the clip (or from the pose before it) and out to the clip (unless another pose follows)
     const Pp = i > 0 && steps[i - 1].pose && POSES[steps[i - 1].pose], Pn = i + 1 < steps.length && steps[i + 1].pose;
@@ -157,5 +158,5 @@ export async function perform(B, u, steps, onHit, { slow = 1 } = {}) {
   while (done < n) { done++; onHit && onHit(done - 1, n, false); }
   // back to where it stood, facing its way
   const from = root.position.clone(), r0 = root.rotation.y; await B.tween(0.2, (k) => { root.position.lerpVectors(from, home, ease(k)); root.rotation.y = r0 + wrap(face - r0) * ease(k); });
-  root.rotation.y = face; u.spinning = false; ch.onPose = u.basePose || null;
+  root.rotation.y = face; u.spinning = false; ch.onPose = u.basePose || null; ch.setGrip && ch.setGrip(false);
 }
