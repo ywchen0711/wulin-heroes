@@ -2,7 +2,7 @@
 // Each region (jianghu.js) has a town, the gates of the sects that live there, wild places around it (each with a small
 // school of its own) and a cave or a tomb; roads run between neighbouring regions. A place's level is how many roads
 // it is from 龍門. Everything is seeded, so the map is the same every game.
-import { REGIONS, SECTS, rng, hash, smallSchools } from './jianghu.js?v=55';
+import { REGIONS, SECTS, rng, hash, smallSchools } from './jianghu.js?v=58';
 
 const WILD = ['坡', '林', '谷', '嶺', '原', '灘', '峽', '崗', '溝', '渡', '集', '關', '寨', '口', '峰', '澤'];
 const DUNGEON = { cave: ['洞', '窟', '岩洞', '地穴'], tomb: ['古墓', '地宮', '墓穴', '陵'] };

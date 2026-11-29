@@ -8,8 +8,8 @@
 // A set's pieces share one style; the trim tells the rarity (plain, blue, gold, and shining for uniques, sets and
 // runewords). Enemies show the armour they carry (what a thief could take).
 import * as THREE from 'three';
-import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine, scaleTex, costume, cuirass } from './hanfu.js?v=29';
-import { wear } from './looks.js?v=57';
+import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine, scaleTex, costume, cuirass } from './hanfu.js?v=32';
+import { wear } from './looks.js?v=60';
 
 // by base: what it puts on, and what it is made of (cloth, silk, leather, steel, iron, black lacquer)
 export const VIS = {
@@ -49,7 +49,7 @@ export function style(it, mat) {
   const trim = TRIM[it.rarity] || (metalMat ? 0x2a2c30 : hsl(h, s * 0.8, l * 0.45));
   return { main, second, trim, metal: metalKey, pat: (N && N.pat) || (it.set ? 'clouds' : PATS[Math.floor(R() * PATS.length)]),
     len: (R() - 0.5) * 0.14, flare: 1.15 + R() * 0.35, rows: 4 + Math.floor(R() * 5), mirror: R() < 0.35, studs: it.rarity >= 2 || R() < 0.3, alt: R() < 0.45,
-    crest: R() < 0.6 ? 'spike' : 'plume', plume: R() < 0.7 ? 0xb02020 : PLUMES[Math.floor(R() * PLUMES.length)], layers: 2 + Math.floor(R() * 3),
+    crest: R() < 0.6 ? 'spike' : 'plume', plume: R() < 0.7 ? 0xb02020 : PLUMES[Math.floor(R() * PLUMES.length)], layers: 2 + Math.floor(R() * 2),
     rings: 1 + Math.floor(R() * 3), wide: 0.13 + R() * 0.08, jade: [0x6ac8a0, 0xe8e4d8, 0xc84030, 0x50a060][Math.floor(R() * 4)] };
 }
 // a woven pattern for cloth, its hem band on top (a robe's v runs waist 0 to hem 1); made once per look
@@ -82,13 +82,13 @@ export function dressGear(ch, equip, { enemy = false, look = null } = {}) {
     const lower = { pants: Vl && Vl.pants ? style(legs, Vl.mat).main : 0x22202a, boot: Vf ? Vf.boot : 'boot', bootColor: Vf && Vf.mat === 'leather' ? style(feet, 'leather').main : 0x1a1816, plate: Vf && Vf.mat === 'iron' ? style(feet, 'iron').main : 0x6e727a };   // (the legs piece's trousers, the feet piece's boots)
     const lg = (look && look.gear) || {}, hue = look && look.hue != null ? look.hue : 0.6, lookCol = new THREE.Color().setHSL(hue, 0.4, 0.3).getHex(), lookTrim = new THREE.Color().setHSL(hue, 0.35, 0.14).getHex();
     if (Vb && (Vb.mat === 'cloth' || Vb.mat === 'silk')) { const st = style(body, Vb.mat); costume(ch, { ...lower, len: Vb.robe + st.len, color: st.main, trim: st.trim, map: pattern(st), cuff: cuff || (Vb.sleeves ? 'wide' : 'mid'), belt: Vb.belt ? st.trim : 0x1a1a22, flare: st.flare }); if (Vb.belt === 'jade') wear(ch, 'pendant', st.jade); if (body.rarity >= 3) shine(ch.props, st.trim, 0.4); skirt = true; }
-    else costume(ch, { ...lower, len: Vb ? 0.32 : { short: 0.5, long: 0.8, floor: 0.95 }[lg.robe] || 0.36, color: Vb ? 0x2a2622 : lookCol, trim: Vb ? 0x1a1612 : lookTrim, cuff: cuff || (lg.sleeve === 'wide' ? 'wide' : 'arrow') });
+    else costume(ch, { ...lower, under: !!(Vb && Vb.vest), len: Vb ? 0.32 : { short: 0.5, long: 0.8, floor: 0.95 }[lg.robe] || 0.36, color: Vb ? 0x2a2622 : lookCol, trim: Vb ? 0x1a1612 : lookTrim, cuff: cuff || (lg.sleeve === 'wide' ? 'wide' : 'arrow') });
     ['robe', 'sleeve', 'collar', 'belt', 'wrist'].forEach((k) => covers.add(k));
   }
   for (const slot of ['body', 'legs', 'head', 'acc', 'arms', 'amulet']) {
     const it = equip[slot], V = it && VIS[it.base]; if (!V) continue;
     const st = style(it, V.mat), cloth = V.mat === 'cloth' || V.mat === 'silk', n0 = ch.props.length;
-    if (V.vest) { cuirass(ch, { color: st.main, edge: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, mirror: V.vest.mirror || st.mirror, tassets: Math.min(0.62, (V.robe || 0.5) + st.len * 0.5) }); skirt = true; covers.add('collar'); }
+    if (V.vest) { cuirass(ch, { color: st.main, edge: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, mirror: V.vest.mirror || st.mirror, grow: enemy ? 0.02 : 0.007, tassets: Math.min(0.5, (V.robe || 0.5) * 0.8 + st.len * 0.4) }); skirt = true; covers.add('collar'); }
     if (!enemy && slot === 'body' && (V.mat === 'cloth' || V.mat === 'silk')) continue;   // (its gown is the costume, put on above)
     if (V.robe && !skirt && !(enemy && !V.vest && slot === 'body')) {
       robe(ch, { len: V.robe + st.len, flare: st.flare, color: V.vest || !cloth ? new THREE.Color(V.vest && V.mat === 'leather' ? st.main : st.main).multiplyScalar(V.vest ? 0.85 : 1).getHex() : st.main, trim: st.trim, map: cloth ? pattern(st) : V.vest || V.mat === 'steel' ? scaleTex(st.main, 0x1a1612) : null, top: cloth && slot === 'body' }); skirt = true; covers.add('robe'); }
