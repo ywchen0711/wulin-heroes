@@ -4,17 +4,17 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { noise2, rng } from './world.js?v=68';
+import { noise2, rng } from './world.js?v=70';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIOMES } from './data/gen.js?v=60';
-import { skillDef } from './data/classes.js?v=60';
-import { ENEMIES } from './data/enemies.js?v=61';
-import { POTIONS, BASES } from './data/items.js?v=61';
-import { makeItem, totals } from './items.js?v=61';
-import { makeEnemy, makeAlly } from './actors.js?v=69';
-import { dressGear } from './rig/gearlook.js?v=30';
-import { WEAPONS, weaponDef, weaponStyle } from './rig/weapons.js?v=62';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=64';
+import { BIOMES } from './data/gen.js?v=62';
+import { skillDef } from './data/classes.js?v=62';
+import { ENEMIES } from './data/enemies.js?v=63';
+import { POTIONS, BASES } from './data/items.js?v=63';
+import { makeItem, totals } from './items.js?v=63';
+import { makeEnemy, makeAlly } from './actors.js?v=71';
+import { dressGear } from './rig/gearlook.js?v=32';
+import { WEAPONS, weaponDef, weaponStyle } from './rig/weapons.js?v=64';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=66';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -602,9 +602,10 @@ export class Battle {
     const human = u.hero || (u.D && u.D.human); if (!human || u.ch.isBeast) return;
     const h = [...(u.name || '')].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7), r = (k) => ((h >>> (k * 3)) % 1000) / 1000, k = u.hero ? u.hero.kind : u.D.weapon || 'none', S = u.ch.shape || {};
     // (each their own stance, from those that suit the weapon)
-    const STANCES = { none: ['ST_Guard', 'ST_Karate', 'ST_TaiChi', 'Idle_Loop'], fist: ['ST_Guard', 'ST_Karate', 'ST_TaiChi'], anqi: ['ST_Guard', 'ST_Karate', 'Idle_Loop', 'ST_TaiChi'],
-      jian: ['Sword_Idle', 'Idle_Loop', 'ST_TaiChi', 'Sword_Idle'], dao: ['Sword_Idle', 'Idle_Loop', 'Sword_Idle', 'ST_Karate'], qiang: ['Sword_Idle', 'Idle_Loop'], shan: ['Idle_Loop', 'ST_TaiChi', 'Spell_Simple_Idle_Loop'], daopai: ['Idle_Shield_Loop'], gong: ['Pistol_Idle_Loop'] };
-    const pool = STANCES[k]; if (pool) u.stance = pool[Math.floor(r(0) * pool.length)];
+    // (each their own bearing, upright: hands behind the back, one behind and the weapon at the side, arms folded, tai chi calm)
+    const armed = !['none', 'fist', 'anqi'].includes(k), r0 = r(0);
+    if (k === 'daopai') u.stance = 'Idle_Shield_Loop'; else if (k === 'gong') u.stance = 'Pistol_Idle_Loop';
+    else { u.stance = r0 < 0.2 ? 'ST_TaiChi' : 'Idle_Loop'; u.ch.posture = u.stance === 'ST_TaiChi' ? 'upright' : armed ? (r0 < 0.75 ? 'oneBehind' : 'upright') : ['behind', 'folded', 'behind', 'upright'][Math.floor(r0 * 4)]; }
     u.walk = (S.build || 1) > 1.35 ? 'WK_Heavy' : (S.hunch || 0) > 0.25 ? 'WK_Hobble' : k === 'anqi' && r(1) < 0.6 ? 'WK_Stealth' : ['WK_Anger', 'WK_Jaunty', 'Jog_Fwd_Loop', 'Walk_Loop'][Math.floor(r(1) * 4)];
     u.tempo = 0.88 + r(2) * 0.24;
   }

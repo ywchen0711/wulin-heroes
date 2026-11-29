@@ -220,6 +220,15 @@ export class Character {
     const pq = new THREE.Quaternion(); b.parent.getWorldQuaternion(pq);
     b.quaternion.copy(pq.invert().multiply(tq.multiply(wq))); b.updateMatrixWorld(true);
   }
+  bearing(kind) {
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), w = this._bw = Math.min(1, (this._bw || 0) + 0.08);   // (eased in over a few frames)
+    this.aim('spine_01', V(0, 1, 0.02), 0.7 * w); this.aim('spine_02', V(0, 1, -0.03), 0.75 * w); this.aim('spine_03', V(0, 1, -0.07), 0.7 * w); this.aim('neck_01', V(0, 1, 0.06), 0.7 * w);
+    for (const s of ['l', 'r']) { const sx = s === 'l' ? 1 : -1; this.aim('thigh_' + s, V(0.1 * sx, -1, 0.02), 0.55 * w); this.aim('calf_' + s, V(0.04 * sx, -1, -0.03), 0.55 * w); }   // (the knees all but straight, the feet a little apart)
+    const behind = (s) => { const sx = s === 'l' ? 1 : -1; this.aim('upperarm_' + s, V(0.2 * sx, -0.93, -0.3), w); this.aim('lowerarm_' + s, V(-0.78 * sx, -0.32, -0.52), w); };   // (the hands at the small of the back)
+    if (kind === 'behind') { behind('l'); behind('r'); }
+    else if (kind === 'oneBehind') { behind('l'); this.aim('upperarm_r', V(-0.18, -1, 0.06), w); this.aim('lowerarm_r', V(-0.06, -0.85, 0.5), w); }
+    else if (kind === 'folded') { for (const s of ['l', 'r']) { const sx = s === 'l' ? 1 : -1; this.aim('upperarm_' + s, V(0.3 * sx, -0.75, 0.55), w); this.aim('lowerarm_' + s, V(-0.95 * sx, 0.12, 0.25), w); } }
+  }
   // anything else on a bone: horns, tails, claws
   addProp(sock, obj) { (this.sockets[sock] || this.bones[sock]).add(obj); this.props.push(obj); return obj; }
   clearProps() { for (const o of this.props) o.parent && o.parent.remove(o); this.props = []; }
@@ -256,6 +265,9 @@ export class Character {
     this.root.scale.setScalar(S.height);
     this.model.updateMatrixWorld(true);
     if (S.hunch) { const fw = new THREE.Vector3(0, 0, 1); this.aim('spine_03', new THREE.Vector3(0, 1, 0).lerp(fw, S.hunch * 0.55), 1); this.aim('neck_01', new THREE.Vector3(0, 1, 0).lerp(fw, S.hunch * 0.15), 1); }
+    // a bearing while standing (not while acting or walking): the back straight, the chest up, the head raised, and the
+    // arms as the person holds them - behind the back (負手), one behind and the weapon at the side, or folded
+    if (this.posture && /^(Idle_Loop|ST_TaiChi|Sword_Idle)$/.test(this.curName)) this.bearing(this.posture);
     if (this.weapon && this.weapon.pose) this.weapon.pose(B, this.curName, t);
     if (this.onPose) this.onPose(B, t);
   }
