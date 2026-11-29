@@ -4,7 +4,7 @@
 // with a jade pendant; a monk's kasaya (袈裟); bracers (護腕). Each is measured from the body's bind pose, so it fits
 // any build; all are props (cleared and remade when the look changes).
 import * as THREE from 'three';
-import { GRAD } from './rig.js?v=40';
+import { GRAD } from './rig.js?v=42';
 
 const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -13,7 +13,7 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 function measure(ch) {
   ch.body.skeleton.pose(); ch.root.updateMatrixWorld(true);
   const v = (bn) => ch.root.worldToLocal(ch.bones[bn].getWorldPosition(new THREE.Vector3()));
-  return { pel: v('pelvis'), tl: v('thigh_l'), tr: v('thigh_r'), kl: v('calf_l'), al: v('foot_l'), sp: v('spine_02') };
+  return { pel: v('pelvis'), tl: v('thigh_l'), tr: v('thigh_r'), kl: v('calf_l'), al: v('foot_l'), s1: v('spine_01'), sp: v('spine_02'), s3: v('spine_03') };
 }
 function skinned(ch, geo, mat, boneNames) {
   const bones = boneNames.map((n) => ch.bones[n]), m = new THREE.SkinnedMesh(geo, mat);
@@ -23,7 +23,9 @@ function skinned(ch, geo, mat, boneNames) {
 
 // the skirt: len, how far from the waist toward the ankle the hem falls (0.5 above the knee, 0.75 mid-calf, 0.95 the floor)
 // map: a pattern for the cloth (round the skirt left to right, waist to hem; it carries its own hem band)
-export function robe(ch, { len = 0.8, color = 0x3a4a6a, trim = 0x1a1a22, flare = 1.3, map = null } = {}) {
+// top: the gown's body too (長袍, one piece from the chest to the hem, not a skirt over a shirt)
+export function robe(ch, { len = 0.8, color = 0x3a4a6a, trim = 0x1a1a22, flare = 1.3, map = null, top = false } = {}) {
+  if (top) gownTop(ch, { color, map });
   const M = measure(ch), b = Math.sqrt(ch.shape.build || 1), waistY = M.pel.y + 0.1, ankleY = M.al.y, hemY = waistY - (waistY - ankleY) * len;
   const hipR = (Math.abs(M.tl.x - M.tr.x) * 0.5 + 0.1) * b, rz = 0.14 * b, cx = M.pel.x, cz = M.pel.z + 0.01;
   // four panels: ahead, the left side, behind, the right side; [centre angle, weight on the left thigh, on the right]
@@ -44,6 +46,22 @@ export function robe(ch, { len = 0.8, color = 0x3a4a6a, trim = 0x1a1a22, flare =
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals();
   return skinned(ch, g, toon(0xffffff, { vertexColors: true, side: THREE.DoubleSide, map }), ['pelvis', 'thigh_l', 'thigh_r']);
+}
+// the gown's body: a tube round the torso from the waist to under the arms, skinned up the spine so it bends as the body does
+export function gownTop(ch, { color = 0x3a4a6a, map = null } = {}) {
+  const M = measure(ch), b = Math.sqrt(ch.shape.build || 1), y0 = M.pel.y + 0.08, y1 = M.s3.y + 0.1, hipR = (Math.abs(M.tl.x - M.tr.x) * 0.5 + 0.1) * b, ROWS = 8, SEG = 24;
+  const hs = [M.pel.y, M.s1.y, M.sp.y, M.s3.y], pos = [], uv = [], si = [], sw = [], idx = [];
+  for (let r = 0; r <= ROWS; r++) {
+    const t = r / ROWS, y = y0 + (y1 - y0) * t, rx = (hipR * 1.0 + (0.215 * b - hipR * 1.0) * smooth(0, 0.6, t)) * (1 - 0.1 * smooth(0.75, 1, t)), rz = (0.16 + 0.025 * smooth(0.2, 0.7, t)) * b * (1 - 0.12 * smooth(0.8, 1, t));
+    let k = 0; while (k < 2 && y > hs[k + 1]) k++; const f = Math.max(0, Math.min(1, (y - hs[k]) / Math.max(0.01, hs[k + 1] - hs[k])));
+    for (let s = 0; s <= SEG; s++) { const a = (s / SEG) * Math.PI * 2; pos.push(M.pel.x + Math.sin(a) * rx, y, M.pel.z + 0.03 + 0.02 * t + Math.cos(a) * rz); uv.push((s / SEG) * 2, t);
+      si.push(k, k + 1, 0, 0); sw.push(1 - f, f, 0, 0); }
+  }
+  for (let r = 0; r < ROWS; r++) for (let s = 0; s < SEG; s++) { const i = r * (SEG + 1) + s, j = i + SEG + 1; idx.push(i, i + 1, j, i + 1, j + 1, j); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals();
+  let m2 = null; if (map) { m2 = map.clone(); m2.repeat.set(1, 0.8); m2.needsUpdate = true; }   // (the pattern without its hem band)
+  return skinned(ch, g, toon(map ? 0xffffff : color, { map: m2, side: THREE.DoubleSide }), ['pelvis', 'spine_01', 'spine_02', 'spine_03']);
 }
 // on a bone, along its length: obj's +y runs from the bone toward its child, starting `at` of the way down it
 function alongBone(ch, bn, obj, at = 0) {
@@ -78,7 +96,9 @@ export function collar(ch, trim = 0x1a1a22) {
 // the broad waist band, maybe with a jade pendant on a red cord
 export function waistband(ch, { color = 0x1a1a22, jade = false } = {}) {
   const M = measure(ch), b = Math.sqrt(ch.shape.build || 1), g = new THREE.Group();
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.09, 24, 1, true), toon(color, { side: THREE.DoubleSide })); band.scale.set((Math.abs(M.tl.x - M.tr.x) * 0.5 + 0.11) * b, 1, 0.155 * b); band.castShadow = true; g.add(band);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.05, 24, 1, true), toon(color, { side: THREE.DoubleSide })); band.scale.set((Math.abs(M.tl.x - M.tr.x) * 0.5 + 0.11) * b, 1, 0.155 * b); band.castShadow = true; g.add(band);
+  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.03), toon(color)); knot.position.set(0.02, 0, 0.158 * b); g.add(knot);   // (the knot, and its two ribbons hanging)
+  for (const [x, rz, len] of [[0.0, 0.08, 0.34], [0.045, -0.1, 0.28]]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.03, len, 0.006), toon(color, { side: THREE.DoubleSide })); r.position.set(x, -len / 2, 0.165 * b); r.rotation.z = rz; r.castShadow = true; g.add(r); }
   if (jade) { const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 4), toon(0xb02020)); cord.position.set(-0.06, -0.1, 0.16 * b); g.add(cord);
     const j = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.012, 6, 14), toon(0x6ac8a0)); j.position.set(-0.06, -0.19, 0.16 * b); g.add(j);
     const tas = new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.08, 6), toon(0xb02020)); tas.position.set(-0.06, -0.25, 0.16 * b); tas.rotation.x = Math.PI; g.add(tas); }
@@ -94,14 +114,24 @@ export function kasaya(ch, color = 0xc8741c) {
 
 // ---------------------------------------------------------------- armour
 // a lamellar or scale vest: rows of plates round the torso from the waist to the chest, maybe a round chest mirror (護心鏡)
-export function vest(ch, { color = 0x6a4a2c, edge = 0x2a1c10, rows = 6, mirror = false, rim = 0xc8a050, alt = null, studs = false } = {}) {
-  const b = Math.sqrt(ch.shape.build || 1), g = new THREE.Group(), c0 = new THREE.Color(color), c1 = alt != null ? new THREE.Color(alt) : c0.clone().multiplyScalar(0.8);
-  for (let r = 0; r < rows; r++) { const t = r / (rows - 1), rx = (0.165 + 0.02 * Math.sin(t * Math.PI)) * b, rz = (0.125 + 0.03 * t) * b;
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 1, 0.075, 22, 1, true), toon(r % 2 ? c1 : c0, { side: THREE.DoubleSide })); band.scale.set(rx, 1, rz); band.position.y = -0.16 + t * 0.34; band.castShadow = true; g.add(band);
-    const e = new THREE.Mesh(new THREE.TorusGeometry(1, 0.006, 3, 22), toon(edge)); e.rotation.x = Math.PI / 2; e.scale.set(rx + 0.004, rz + 0.004, 1); e.position.y = band.position.y - 0.037; g.add(e);
-    if (studs && r % 2 === 0) for (let k = -2; k <= 2; k++) { const a = k * 0.42, st = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 4), toon(rim)); st.position.set(Math.sin(a) * rx * 1.04, band.position.y, Math.cos(a) * rz * 1.04); g.add(st); } }
-  if (mirror) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.012, 20), toon(0xc8ccd4, { emissive: 0x30343a })); m.rotation.x = Math.PI / 2; m.position.set(0, 0.08, 0.16 * b + 0.01); g.add(m);
-    const rr = new THREE.Mesh(new THREE.TorusGeometry(0.077, 0.01, 5, 20), toon(rim)); rr.position.copy(m.position); g.add(rr); }
+const SCALE_CACHE = {};
+export function scaleTex(color, edge) {
+  const key = color + '|' + edge; if (SCALE_CACHE[key]) return SCALE_CACHE[key];
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'), hex = (n) => '#' + new THREE.Color(n).getHexString();
+  x.fillStyle = hex(new THREE.Color(color).multiplyScalar(0.55)); x.fillRect(0, 0, 128, 128);
+  for (let r = -1; r < 12; r++) for (let k = -1; k < 9; k++) { const cx = k * 16 + (r % 2 ? 8 : 0), cy = r * 11;
+    const gr = x.createLinearGradient(cx, cy, cx, cy + 14); gr.addColorStop(0, hex(new THREE.Color(color).multiplyScalar(1.15))); gr.addColorStop(1, hex(new THREE.Color(color).multiplyScalar(0.75)));
+    x.fillStyle = gr; x.beginPath(); x.moveTo(cx - 8, cy); x.lineTo(cx + 8, cy); x.lineTo(cx + 8, cy + 6); x.quadraticCurveTo(cx, cy + 16, cx - 8, cy + 6); x.closePath(); x.fill(); x.strokeStyle = hex(edge); x.lineWidth = 1.2; x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return (SCALE_CACHE[key] = t);
+}
+export function vest(ch, { color = 0x6a4a2c, edge = 0x2a1c10, mirror = false, rim = 0xc8a050 } = {}) {
+  const b = Math.sqrt(ch.shape.build || 1), g = new THREE.Group(), rx = 0.2 * b, rz = 0.155 * b, H = 0.38;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 0.96, H, 28, 1, true), toon(0xffffff, { map: scaleTex(color, edge), side: THREE.DoubleSide })); body.scale.set(rx, 1, rz); body.position.set(0, 0.02, 0.025); body.castShadow = true; g.add(body);
+  for (const y of [0.02 + H / 2, 0.02 - H / 2]) { const e = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 4, 28), toon(rim)); e.rotation.x = Math.PI / 2; e.scale.set(rx + 0.006, rz + 0.006, 1); e.position.set(0, y, 0.025); g.add(e); }
+  const discs = mirror ? [-0.075, 0.075] : [0];   // (two round mirrors on the chest for the finest, a small one for the rest)
+  for (const dx of discs) { const r = mirror ? 0.06 : 0.04, m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.012, 20), toon(0xd0d4dc, { emissive: 0x30343a })); m.rotation.x = Math.PI / 2; m.position.set(dx, 0.11, rz + 0.032); g.add(m);
+    const rr = new THREE.Mesh(new THREE.TorusGeometry(r + 0.003, 0.009, 5, 20), toon(rim)); rr.position.copy(m.position); g.add(rr); }
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(1, 0.016, 4, 28), toon(rim)); strap.rotation.x = Math.PI / 2; strap.scale.set(rx + 0.012, rz + 0.012, 1); strap.position.set(0, -0.1, 0.025); g.add(strap);   // (the belt round the armour)
   ch.attach('spine_02', g, { u: 0.02, f: 0.0 }); return g;
 }
 // shoulder plates (披膊): three overlapping curved plates hanging over each upper arm
@@ -115,12 +145,11 @@ export function pibo(ch, { color = 0x5a5e66, edge = 0xc8a050, layers = 3 } = {})
 // a helmet: a dome, a gilt brim, a neck guard, and on top a spike, two wings, two horns or a long plume, in its colour
 export function helmet(ch, { color = 0x8a8e96, trim = 0xc8a050, crest = 'spike', plume = 0xb02020 } = {}) {
   const g = new THREE.Group(), m = toon(color), mk = (geo, mat) => { const o = new THREE.Mesh(geo, mat); o.castShadow = true; g.add(o); return o; };
-  const dome = mk(new THREE.SphereGeometry(0.125, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), m); dome.scale.y = 1.05;
+  const dome = mk(new THREE.SphereGeometry(0.125, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), m); dome.scale.y = 1.25;   // (taller, as Chinese helmets are)
   const brim = mk(new THREE.TorusGeometry(0.125, 0.012, 4, 22), toon(trim)); brim.rotation.x = Math.PI / 2;
   const guard = mk(new THREE.CylinderGeometry(0.13, 0.15, 0.1, 18, 1, true, Math.PI * 0.35, Math.PI * 1.3), toon(color, { side: THREE.DoubleSide })); guard.position.y = -0.05;
+  for (const sd of [-1, 1]) { const ear = mk(new THREE.BoxGeometry(0.02, 0.12, 0.09), toon(color)); ear.position.set(0.13 * sd, -0.08, 0.0); ear.rotation.z = 0.12 * sd; }   // (ear guards)
   if (crest === 'spike') { mk(new THREE.ConeGeometry(0.012, 0.1, 6), toon(trim)).position.y = 0.17; const p = mk(new THREE.ConeGeometry(0.035, 0.12, 8), toon(plume)); p.position.y = 0.13; p.rotation.x = Math.PI; }
-  else if (crest === 'wings') for (const s of [-1, 1]) { const w = mk(new THREE.BoxGeometry(0.02, 0.14, 0.07), toon(trim)); w.position.set(0.12 * s, 0.1, -0.02); w.rotation.z = -0.5 * s; }
-  else if (crest === 'horns') for (const s of [-1, 1]) { const h = mk(new THREE.ConeGeometry(0.02, 0.16, 6), toon(trim)); h.position.set(0.09 * s, 0.13, 0.02); h.rotation.z = -0.6 * s; }
   else { const st = mk(new THREE.CylinderGeometry(0.006, 0.006, 0.08, 4), toon(trim)); st.position.y = 0.16; const p = mk(new THREE.ConeGeometry(0.05, 0.26, 8), toon(plume)); p.position.set(0, 0.16, -0.1); p.rotation.x = Math.PI * 0.72; }
   ch.attach('Head', g, { u: 0.14, f: -0.01 }); return g;
 }

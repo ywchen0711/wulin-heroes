@@ -4,8 +4,8 @@
 // topknot, a scholar's cap, a mask, an eye patch, a cape, a sash, a gourd, a bundle, prayer beads, a hairpin.
 // Every part is placed by where it goes on the body (rig.js attach), so it fits any build.
 import * as THREE from 'three';
-import { GRAD } from './rig.js?v=40';
-import { robe, sleeves, bracers, collar, waistband, kasaya } from './hanfu.js?v=14';
+import { GRAD } from './rig.js?v=42';
+import { robe, sleeves, bracers, collar, waistband, kasaya } from './hanfu.js?v=16';
 
 const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
 const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
@@ -79,10 +79,10 @@ function scheme(R, hues, dark) {
 // accessories by kind of person: which may come, how likely
 const ROLE_GEAR = {
   bandit: [['headband', 0.35], ['mask', 0.25], ['eyepatch', 0.06], ['scar', 0.15], ['sash', 0.4], ['gourd', 0.08]],
-  fighter: [['headband', 0.2], ['topknot', 0.3], ['douli', 0.15], ['sash', 0.5], ['cape', 0.12], ['scar', 0.08], ['bundle', 0.08]],
+  fighter: [['headband', 0.2], ['topknot', 0.45], ['douli', 0.15], ['sash', 0.5], ['cape', 0.12], ['scar', 0.08], ['bundle', 0.08]],
   monk: [['beads', 0.9], ['sash', 0.5]],
   scholar: [['scholar', 0.45], ['futou', 0.35], ['sash', 0.4]],
-  hero: [['topknot', 0.3], ['crown', 0.25], ['douli', 0.15], ['cape', 0.4], ['sash', 0.6], ['gourd', 0.12], ['scar', 0.06]],
+  hero: [['topknot', 0.4], ['crown', 0.35], ['douli', 0.15], ['cape', 0.4], ['sash', 0.6], ['gourd', 0.12], ['scar', 0.06]],
   townsfolk: [['douli', 0.2], ['headband', 0.15], ['sash', 0.3], ['bundle', 0.1], ['gourd', 0.1]],
 };
 
@@ -122,8 +122,8 @@ export async function dressAny(ch, o = {}, weaponDef) {
   const H = { hero: [0.75, 0.88, 0.45, 0.8, 0.7, 0.2], fighter: [0.5, 0.62, 0.1, 0.55, 0.5, 0.45], bandit: [0.25, 0.5, 0, 0.3, 0.3, 0.35], monk: [0.9, 0.92, 0.5, 0, 0.3, 0],
     scholar: [0.95, 0.95, 0.85, 0.9, 0.6, 0], townsfolk: [0.4, 0.72, 0.2, 0.5, 0.3, 0] }[o.role || 'fighter'] || [0.5, 0.7, 0.2, 0.5, 0.4, 0.2];
   const top = sc.body, cloth = top[0] === 2 ? 0x1c1a20 : top[0] === 3 ? 0xb8b4ac : hsl(top[1], top[2] * 0.6, 0.34).getHex(), trim = R() < 0.25 ? 0xc8a050 : top[0] === 2 ? 0x8a2020 : hsl((top[1] + (R() < 0.5 ? 0.5 : 0)) % 1, 0.35, 0.16).getHex();
-  if (R() < H[0]) robe(ch, { len: female ? Math.max(H[1], 0.85) : H[1] + (R() - 0.5) * 0.1, color: cloth, trim });
-  if (R() < (female ? Math.max(H[2], 0.5) : H[2])) sleeves(ch, { color: cloth, trim });
+  if (R() < H[0]) robe(ch, { len: female ? Math.max(H[1], 0.85) : H[1] + (R() - 0.5) * 0.1, color: cloth, trim, top: true });
+  if (R() < (female ? Math.max(H[2], 0.35) : H[2])) sleeves(ch, { color: cloth, trim, wide: 0.13 + R() * 0.03 });
   if (R() < H[3]) collar(ch, trim);
   if (o.role === 'monk' && R() < 0.8) kasaya(ch);
   else if (R() < H[4]) waistband(ch, { color: R() < 0.5 ? trim : 0x1a1a22, jade: o.role === 'hero' || o.role === 'scholar' ? R() < 0.6 : R() < 0.15 });
@@ -160,7 +160,7 @@ export async function applyLook(ch, look, { hooded = false, covers = new Set() }
   if (G.neck) wear(ch, G.neck); if (G.pin && !hooded) wear(ch, G.pin, hsl((L.hue + 0.5) % 1, 0.7, 0.55).getHex());
   // the Chinese clothes, in the look's colour with a dark trim
   const trim = hsl(L.hue, 0.35, 0.15).getHex();
-  if (G.robe && !covers.has('robe')) robe(ch, { len: { short: 0.5, long: 0.8, floor: 0.95 }[G.robe], color: cloth(0.34), trim });
+  if (G.robe && !covers.has('robe')) robe(ch, { len: { short: 0.5, long: 0.8, floor: 0.95 }[G.robe], color: cloth(0.34), trim, top: true });
   if (G.sleeve && !covers.has('sleeve')) sleeves(ch, { color: cloth(0.34), trim }); if (G.collar && !covers.has('collar')) collar(ch, trim);
   if (G.belt === 'kasaya') kasaya(ch); else if (G.belt && !covers.has('belt')) waistband(ch, { color: trim, jade: G.belt === 'jade' }); if (G.wrist && !covers.has('wrist')) bracers(ch);
 }

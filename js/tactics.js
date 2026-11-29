@@ -4,17 +4,17 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { noise2, rng } from './world.js?v=47';
+import { noise2, rng } from './world.js?v=49';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIOMES } from './data/gen.js?v=39';
-import { skillDef } from './data/classes.js?v=39';
-import { ENEMIES } from './data/enemies.js?v=40';
-import { POTIONS, BASES } from './data/items.js?v=40';
-import { makeItem, totals } from './items.js?v=40';
-import { makeEnemy, makeAlly } from './actors.js?v=48';
-import { dressGear } from './rig/gearlook.js?v=9';
-import { WEAPONS, weaponDef, weaponStyle } from './rig/weapons.js?v=41';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=43';
+import { BIOMES } from './data/gen.js?v=41';
+import { skillDef } from './data/classes.js?v=41';
+import { ENEMIES } from './data/enemies.js?v=42';
+import { POTIONS, BASES } from './data/items.js?v=42';
+import { makeItem, totals } from './items.js?v=42';
+import { makeEnemy, makeAlly } from './actors.js?v=50';
+import { dressGear } from './rig/gearlook.js?v=11';
+import { WEAPONS, weaponDef, weaponStyle } from './rig/weapons.js?v=43';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=45';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -25,14 +25,38 @@ const LANDS = {
   snow: { top: ['snow', 'snow_patchy'], side: 'snow_rock_side', block: ['pine_tall', 'pine_round', 'dead_tree_snow', 'rock_tall', 'rock_cluster'], decor: ['pebble'] },
   mountain: { top: ['rocky_ground', 'grass_dry'], side: 'rock_side', block: ['pine_crooked', 'pine_tall', 'boulder', 'rock_tall', 'rock_cluster', 'dead_tree'], decor: ['grass_tuft', 'pebble', 'stump', 'bush'] },
   forest: { top: ['forest_floor', 'grass'], side: 'mossy_rock_side', block: ['broadleaf', 'oak', 'pine_round', 'tree_autumn', 'bamboo', 'rock_grassy', 'log_stack'], decor: ['bush', 'mushrooms', 'grass_tuft', 'flower_red', 'stump'] },
-  plain: { top: ['grass_dry', 'loess'], side: 'earth_side', block: ['oak', 'tree_autumn', 'rock_survival', 'gravestone_round', 'tent_canvas', 'barrel', 'crate_large'], decor: ['grass_tuft', 'grass_small', 'flower_yellow', 'bush', 'stump'] },
-  south: { top: ['grass_lush', 'grass'], side: 'mossy_rock_side', block: ['bamboo', 'palm', 'broadleaf_flat', 'rock_grassy', 'stone_lantern'], decor: ['bamboo_small', 'bush_detailed', 'flower_red', 'grass_tuft'] },
-  water: { top: ['grass', 'sand'], side: 'mossy_rock_side', block: ['broadleaf', 'bamboo', 'rock_grassy', 'stone_lantern', 'oak'], decor: ['bush_large', 'flower_yellow', 'grass_tuft', 'bamboo_small'] },
+  plain: { top: ['grass_dry', 'loess'], side: 'earth_side', block: ['oak', 'tree_autumn', 'rock_survival', 'gravestone_round', 'tent_canvas', 'jar', 'stele'], decor: ['grass_tuft', 'grass_small', 'flower_yellow', 'bush', 'stump'] },
+  south: { top: ['grass_lush', 'grass'], side: 'mossy_rock_side', block: ['bamboo', 'palm', 'broadleaf_flat', 'rock_grassy', 'lantern'], decor: ['bamboo_small', 'bush_detailed', 'flower_red', 'grass_tuft'] },
+  water: { top: ['grass', 'sand'], side: 'mossy_rock_side', block: ['broadleaf', 'bamboo', 'rock_grassy', 'lantern', 'oak', 'jar'], decor: ['bush_large', 'flower_yellow', 'grass_tuft', 'bamboo_small'] },
   cave: { top: ['cave_floor', 'rocky_ground'], side: 'cave_rock_side', block: ['stalagmite', 'crystal_big', 'rock_tall', 'rock_cluster', 'boulder'], decor: ['crystal_cluster', 'mushrooms', 'pebble'] },
   tomb: { top: ['flagstone', 'cobblestone'], side: 'stone_brick_side', block: ['coffin', 'gravestone_roof', 'gravestone_round', 'pillar_square', 'altar', 'pillar_broken'], decor: ['urn', 'candle_lantern', 'debris', 'fire_basket'] },
-  sect: { block: ['stone_lantern', 'pillar', 'obelisk', 'rock_grassy'] },
+  sect: { block: ['paifang', 'lantern', 'stele', 'pillar', 'rock_grassy'] },
 };
 // how big things stand (metres): the tallest a kind may be, the widest it may spread
+// Chinese things made here (the kits have none): a memorial archway (牌坊) with upswept eaves, a red lantern on a pole,
+// a stone stele on its base, wine jars under red cloth; [height, width] like the models'
+const lam = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
+const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; };
+const PROC = {
+  paifang: () => { const g = new THREE.Group(), red = lam(0x8a2018), dark = lam(0x2a2420), gold = lam(0xc8a040), tile = lam(0x3a4048);
+    for (const s of [-1, 1]) { g.add(box(0.16, 2.3, 0.16, red, s * 0.9, 1.15, 0)); g.add(box(0.34, 0.25, 0.34, lam(0x8a8478), s * 0.9, 0.12, 0)); }
+    g.add(box(2.1, 0.14, 0.18, red, 0, 1.75, 0), box(2.0, 0.1, 0.16, red, 0, 2.05, 0), box(0.9, 0.3, 0.05, dark, 0, 1.9, 0.07), box(0.96, 0.36, 0.03, gold, 0, 1.9, 0.05));
+    const roof = box(2.6, 0.12, 0.6, tile, 0, 2.38, 0); g.add(roof, box(2.2, 0.1, 0.4, tile, 0, 2.48, 0), box(0.5, 0.14, 0.14, tile, 0, 2.58, 0));
+    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.4, 4), tile); e.position.set(s * 1.32, 2.48, 0); e.rotation.z = -s * 1.0; e.castShadow = true; g.add(e); }   // (the eaves sweeping up at the ends)
+    return { g, h: 2.7, w: 2.6 }; },
+  lantern: () => { const g = new THREE.Group(), wood = lam(0x4a3020); g.add(box(0.08, 1.9, 0.08, wood, 0, 0.95, 0), box(0.5, 0.06, 0.06, wood, 0.22, 1.85, 0), box(0.3, 0.12, 0.3, lam(0x7a7468), 0, 0.06, 0));
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), lam(0xc02818, { emissive: 0x601008 })); l.scale.y = 1.25; l.position.set(0.42, 1.55, 0); l.castShadow = true; g.add(l);
+    for (const y of [1.33, 1.77]) g.add(box(0.14, 0.04, 0.14, lam(0xc8a040), 0.42, y, 0));
+    g.add(box(0.012, 0.18, 0.012, lam(0xd8a030), 0.42, 1.22, 0)); return { g, h: 1.9, w: 0.7 }; },
+  stele: () => { const g = new THREE.Group(), st = lam(0x7a766c); g.add(box(0.7, 0.22, 0.45, lam(0x6a665c), 0, 0.11, 0), box(0.55, 1.2, 0.14, st, 0, 0.82, 0));
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.275, 0.14, 16, 1, false, 0, Math.PI), st); top.rotation.set(Math.PI / 2, Math.PI / 2, 0); top.position.y = 1.42; top.rotation.z = Math.PI / 2; g.add(top);
+    g.add(box(0.3, 0.8, 0.02, lam(0x5a564c), 0, 0.85, 0.075)); return { g, h: 1.55, w: 0.7 }; },
+  jar: () => { const g = new THREE.Group(), pts = [[0.0, 0], [0.16, 0.02], [0.24, 0.18], [0.25, 0.32], [0.18, 0.5], [0.11, 0.56], [0.12, 0.6]].map(([r, y]) => new THREE.Vector2(r, y));
+    for (const [x, z, s] of [[0, 0, 1], [0.42, 0.18, 0.85], [-0.3, 0.36, 0.75]]) { const j = new THREE.Mesh(new THREE.LatheGeometry(pts, 14), lam(0x6a3a1c)); j.position.set(x, 0, z); j.scale.setScalar(s * 1.4); j.castShadow = true; g.add(j);
+      const c = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), lam(0xb02018)); c.position.set(x, 0.82 * s, z); c.scale.setScalar(s); g.add(c);
+      g.add(box(0.14 * s, 0.16 * s, 0.01, lam(0xe8d8a0), x, 0.45 * s, z + 0.34 * s)); }
+    return { g, h: 1.0, w: 1.0 }; },
+};
 const SIZE = { tree: [2.8, 2.2], rock: [1.1, 1.35], grave: [0.95, 1.3], structure: [1.7, 1.3], cave: [1.5, 1.3], camp: [1.1, 1.3], bush: [0.55, 0.9], decor: [0.4, 0.7] };
 const ART = { manifest: null, tex: {}, models: {} }, gltf = new GLTFLoader(), texLoader = new THREE.TextureLoader();
 async function manifest() { return ART.manifest || (ART.manifest = await (await fetch('assets/battle/manifest.json')).json()); }
@@ -149,7 +173,8 @@ export class Battle {
       c.setScalar(inside ? 0.62 + t.h * 0.06 : 0.86 + t.h * 0.04 + R() * 0.05); if (t.water) c.setRGB(0.3, 0.55, 0.75); im.setColorAt(i, c); });
     im.receiveShadow = true; im.castShadow = true; this.group.add(im);
     // what stands in the way: the land's own models; small things strewn about the open tiles
-    const place = async (name, t, scaleK = 1, spread = 0) => { const got = await model(name); if (!got) return; const { scene, M } = got, [[x0, y0, z0], [x1, y1, z1]] = M.bbox, h = y1 - y0, w = Math.max(x1 - x0, z1 - z0);
+    const place = async (name, t, scaleK = 1, spread = 0) => { if (PROC[name]) { const { g: obj } = PROC[name](), [x, , z] = this.xz(t); obj.position.set(x, this.top(t), z); obj.rotation.y = Math.floor(R() * 4) * Math.PI / 2 + (R() - 0.5) * 0.3; obj.scale.setScalar(0.85 + R() * 0.2); this.group.add(obj); return; }
+      const got = await model(name); if (!got) return; const { scene, M } = got, [[x0, y0, z0], [x1, y1, z1]] = M.bbox, h = y1 - y0, w = Math.max(x1 - x0, z1 - z0);
       const [maxH, maxW] = SIZE[M.kind] || [1.2, 1.2], k = Math.min(maxH / h, maxW / w) * scaleK * (0.85 + R() * 0.3), obj = scene.clone(); obj.scale.setScalar(k);
       const [x, , z] = this.xz(t); obj.position.set(x + (R() - 0.5) * spread - (x0 + x1) / 2 * k, this.top(t) - y0 * k, z + (R() - 0.5) * spread - (z0 + z1) / 2 * k); obj.rotation.y = R() * 6.28; this.group.add(obj); };
     const blockers = o.kind === 'sect' ? [...LANDS.sect.block, ...L.block.slice(0, 2)] : L.block, jobs = [];
@@ -255,6 +280,8 @@ export class Battle {
     this.ready = true; this.ui(); await sleep(400);
     while (!this.over) {
       const u = this.next(); await this.turn(u); this.check();
+      // a stalemate (no one hurt for forty turns: a foe no one can reach): an auto battle withdraws rather than go on for ever
+      this.turns = (this.turns || 0) + 1; if (!this.over && this.auto && this.turns - (this.hurtAt || 0) > 40) { this.say('僵持不下，撤出戰場'); this.over = true; this.won = false; this.fled = true; }
     }
   }
   next() { const live = this.units.filter((u) => u.alive); for (;;) { const r = live.filter((u) => u.ct >= 100); if (r.length) { r.sort((a, b) => b.ct - a.ct); return r[0]; } for (const u of live) u.ct += u.spd * (u.status.slow ? 0.6 : 1); } }
@@ -431,6 +458,7 @@ export class Battle {
     const n = Math.round((5 + o.level * 4) * (deliberate ? 2 : 1) * (0.6 + Math.random() * 0.8)); this.loot.push({ gold: n, stolen: true }); this.num(o, `偷 ${n} 兩`, 'gold'); return true;
   }
   hurt(o, n, src, opts = {}) {
+    this.hurtAt = this.turns || 0;
     o.hp -= n; if (o.giant) { const G = this.g.giant; G.hp = Math.max(0, Math.round(o.hp)); this.giantDealt = (this.giantDealt || 0) + n; }   // (the giant's wounds stay)
     this.num(o, (opts.label ? opts.label + ' ' : '') + (opts.crit ? '會心 ' : '') + n + (opts.side === 'back' ? ' 背' : ''), opts.dot ? 'dot' : o.team === 'ally' ? 'hurt' : opts.crit ? 'crit' : 'hit');
     if (o.hp <= 0) this.kill(o, src); else if (!opts.dot && n > o.maxHp * 0.1) o.ch.play('Hit_Chest', { once: true, speed: 1.4 }).then(() => o.alive && o.ch.play(o.stance));

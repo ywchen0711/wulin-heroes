@@ -2,17 +2,17 @@
 // skills sheet, the shop and the smith, a person's words; tooltips, item labels on the ground, damage numbers, the
 // automap; and the screen where a new hero is made.
 import * as THREE from 'three';
-import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=39';
-import { SLOTS, POTIONS } from './data/items.js?v=40';
-import { describe, value, makeItem, potion } from './items.js?v=40';
-import { EFFECTS, EXPLAIN } from './data/effects.js?v=38';
-import { THEME_NAME } from './data/treasures.js?v=38';
-import { UNIQUES, BASES, STATS } from './data/items.js?v=40';
-import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=40';
-import { NODES, KIND_NAME, route } from './data/atlas.js?v=39';
-import { LEGENDS, legendsAt } from './data/legends.js?v=39';
-import { RUNEWORDS, SETS } from './data/loot.js?v=38';
-import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=42';
+import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=41';
+import { SLOTS, POTIONS } from './data/items.js?v=42';
+import { describe, value, makeItem, potion } from './items.js?v=42';
+import { EFFECTS, EXPLAIN } from './data/effects.js?v=40';
+import { THEME_NAME } from './data/treasures.js?v=40';
+import { UNIQUES, BASES, STATS } from './data/items.js?v=42';
+import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=42';
+import { NODES, KIND_NAME, route } from './data/atlas.js?v=41';
+import { LEGENDS, legendsAt } from './data/legends.js?v=41';
+import { RUNEWORDS, SETS } from './data/loot.js?v=40';
+import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=44';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -379,6 +379,8 @@ export class UI {
     flags('使用技能欄上的武學', P.bar.map((id, i) => [() => S.skills[i] !== false, (v) => (S.skills[i] = v), `${'QWER'[i]}　${id ? skillDef(P.cls, id).name : '（空）'}`]));
     flags('撿哪些東西', [['gold', '銀兩'], ['potion', '藥品'], ['r0', '白色'], ['r1', '藍色'], ['r2', '黃色'], ['r3', '金色']].map(([k, t]) => [() => S.loot[k], (v) => (S.loot[k] = v), t]));
     flags('裝備', [[() => S.equip, (v) => (S.equip = v), '撿到更好的就自動換上（全隊）']]);
+    S.junk = S.junk || { r0: true, r1: false, r2: false };
+    flags('撿到就賣（換裝後，不必回城）', [[() => S.junk.r0, (v) => (S.junk.r0 = v), '白色'], [() => S.junk.r1, (v) => (S.junk.r1 = v), '藍色'], [() => S.junk.r2, (v) => (S.junk.r2 = v), '黃色'], [() => S.keepSock, (v) => (S.keepSock = v), '有孔的留著']]);
     flags('回城補給', [[() => S.stash, (v) => (S.stash = v), '黃金裝備存倉庫'], [() => S.sellFull, (v) => (S.sellFull = v), '背包滿了就回城'], [() => S.refill, (v) => (S.refill = v), '紅藥用完就回城'], [() => S.sell.r0, (v) => (S.sell.r0 = v), '賣白色'], [() => S.sell.r1, (v) => (S.sell.r1 = v), '賣藍色'], [() => S.avoidBoss, (v) => (S.avoidBoss = v), '避開首領與高手'], [() => S.advance, (v) => (S.advance = v), '清完往前推進']]);
     box.append(el('p', 'row2', '<span>在大地圖上選一個地點按 Z：自動進去練功，清完就出來再進去；背包滿了或紅藥用完，會自己走到最近的城鎮賣裝、存寶、補藥，再走回來。倒下了也會自己回城再戰。稀有以上、符文和有孔的裝備不會賣。手動點地面就會停止自動。</span>'));
   }

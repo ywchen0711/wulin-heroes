@@ -8,8 +8,8 @@
 // A set's pieces share one style; the trim tells the rarity (plain, blue, gold, and shining for uniques, sets and
 // runewords). Enemies show the armour they carry (what a thief could take).
 import * as THREE from 'three';
-import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine } from './hanfu.js?v=14';
-import { wear } from './looks.js?v=42';
+import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine, scaleTex } from './hanfu.js?v=16';
+import { wear } from './looks.js?v=44';
 
 // by base: what it puts on, and what it is made of (cloth, silk, leather, steel, iron, black lacquer)
 export const VIS = {
@@ -49,7 +49,7 @@ export function style(it, mat) {
   const trim = TRIM[it.rarity] || (metalMat ? 0x2a2c30 : hsl(h, s * 0.8, l * 0.45));
   return { main, second, trim, metal: metalKey, pat: (N && N.pat) || (it.set ? 'clouds' : PATS[Math.floor(R() * PATS.length)]),
     len: (R() - 0.5) * 0.14, flare: 1.15 + R() * 0.35, rows: 4 + Math.floor(R() * 5), mirror: R() < 0.35, studs: it.rarity >= 2 || R() < 0.3, alt: R() < 0.45,
-    crest: ['spike', 'wings', 'horns', 'plume'][Math.floor(R() * 4)], plume: PLUMES[Math.floor(R() * PLUMES.length)], layers: 2 + Math.floor(R() * 3),
+    crest: R() < 0.6 ? 'spike' : 'plume', plume: R() < 0.7 ? 0xb02020 : PLUMES[Math.floor(R() * PLUMES.length)], layers: 2 + Math.floor(R() * 3),
     rings: 1 + Math.floor(R() * 3), wide: 0.13 + R() * 0.08, jade: [0x6ac8a0, 0xe8e4d8, 0xc84030, 0x50a060][Math.floor(R() * 4)] };
 }
 // a woven pattern for cloth, its hem band on top (a robe's v runs waist 0 to hem 1); made once per look
@@ -76,11 +76,10 @@ export function dressGear(ch, equip, { enemy = false } = {}) {
   for (const slot of ['body', 'legs', 'head', 'acc', 'arms', 'amulet']) {
     const it = equip[slot], V = it && VIS[it.base]; if (!V) continue;
     const st = style(it, V.mat), cloth = V.mat === 'cloth' || V.mat === 'silk', n0 = ch.props.length;
-    if (V.vest) { vest(ch, { color: st.main, edge: st.trim, rows: Math.max(V.vest.rows - 2, Math.min(V.vest.rows + 1, st.rows)), mirror: V.vest.mirror || st.mirror, rim: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim,
-      alt: st.alt ? (V.mat === 'leather' ? st.second : METALS[st.metal === 'bronze' ? 'steel' : 'bronze']) : null, studs: st.studs }); covers.add('collar'); }
+    if (V.vest) { vest(ch, { color: st.main, edge: 0x1a1612, mirror: V.vest.mirror || st.mirror, rim: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim }); covers.add('collar'); }
     if (V.robe && !skirt && !(enemy && !V.vest && slot === 'body')) {
-      robe(ch, { len: V.robe + st.len, flare: st.flare, color: V.vest || !cloth ? new THREE.Color(V.vest && V.mat === 'leather' ? st.main : st.main).multiplyScalar(V.vest ? 0.85 : 1).getHex() : st.main, trim: st.trim, map: cloth ? pattern(st) : null }); skirt = true; covers.add('robe'); }
-    if (!enemy) { if (V.collar) { collar(ch, st.trim); covers.add('collar'); } if (V.sleeves) { sleeves(ch, { color: st.main, trim: st.trim, wide: st.wide, map: pattern(st) }); covers.add('sleeve'); } if (V.belt) { waistband(ch, { color: st.trim, jade: V.belt === 'jade' }); covers.add('belt'); } }
+      robe(ch, { len: V.robe + st.len, flare: st.flare, color: V.vest || !cloth ? new THREE.Color(V.vest && V.mat === 'leather' ? st.main : st.main).multiplyScalar(V.vest ? 0.85 : 1).getHex() : st.main, trim: st.trim, map: cloth ? pattern(st) : V.vest || V.mat === 'steel' ? scaleTex(st.main, 0x1a1612) : null, top: cloth && slot === 'body' }); skirt = true; covers.add('robe'); }
+    if (!enemy) { if (V.collar) { collar(ch, st.trim); covers.add('collar'); } if (V.sleeves) { sleeves(ch, { color: st.main, trim: st.trim, wide: Math.min(st.wide, 0.17), map: pattern(st) }); covers.add('sleeve'); } if (V.belt) { waistband(ch, { color: st.trim, jade: V.belt === 'jade' }); covers.add('belt'); } }
     if (V.hat === 'helmet') { helmet(ch, { color: st.main, trim: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, crest: st.crest, plume: st.plume }); covers.add('hat'); }
     else if (V.hat && !enemy) { wear(ch, V.hat, V.hat === 'headband' ? st.second : V.hat === 'futou' ? 0x14141a : st.main); covers.add('hat'); }
     if (V.pibo) pibo(ch, { color: st.main, edge: st.trim === 0x2a2c30 ? 0xc8a050 : st.trim, layers: st.layers });

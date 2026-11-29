@@ -4,26 +4,26 @@
 // against what lives there, js/tactics.js). You lead a party of up to eight: beaten heroes may join, hirelings come
 // from taverns. This file is the game: scene, input, the party, both modes, the shop, saving.
 import * as THREE from 'three';
-import { Library } from './rig/rig.js?v=40';
-import { FX } from './fx.js?v=42';
-import { Sfx } from './sfx.js?v=26';
-import { UI } from './ui.js?v=53';
-import { Player } from './actors.js?v=48';
-import { Character } from './rig/rig.js?v=40';
-import { CLASSES, skillDef, prereq } from './data/classes.js?v=39';
-import { AFFIXES, ENEMIES } from './data/enemies.js?v=40';
-import { POTIONS, BASES, UNIQUES } from './data/items.js?v=40';
-import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=40';
-import { Auto } from './auto.js?v=51';
-import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=40';
-import { NODES, START, route } from './data/atlas.js?v=39';
-import { LEGENDS, legendsAt } from './data/legends.js?v=39';
-import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=39';
-import { sectFoes } from './data/fieldgen.js?v=39';
-import { randomLook } from './rig/looks.js?v=42';
-import { WorldMap } from './worldmap.js?v=40';
-import { Battle } from './tactics.js?v=42';
-import { newGiant, PANGU_BACK } from './data/pangu.js?v=38';
+import { Library } from './rig/rig.js?v=42';
+import { FX } from './fx.js?v=44';
+import { Sfx } from './sfx.js?v=28';
+import { UI } from './ui.js?v=55';
+import { Player } from './actors.js?v=50';
+import { Character } from './rig/rig.js?v=42';
+import { CLASSES, skillDef, prereq } from './data/classes.js?v=41';
+import { AFFIXES, ENEMIES } from './data/enemies.js?v=42';
+import { POTIONS, BASES, UNIQUES } from './data/items.js?v=42';
+import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=42';
+import { Auto } from './auto.js?v=53';
+import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=42';
+import { NODES, START, route } from './data/atlas.js?v=41';
+import { LEGENDS, legendsAt } from './data/legends.js?v=41';
+import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=41';
+import { sectFoes } from './data/fieldgen.js?v=41';
+import { randomLook } from './rig/looks.js?v=44';
+import { WorldMap } from './worldmap.js?v=42';
+import { Battle } from './tactics.js?v=44';
+import { newGiant, PANGU_BACK } from './data/pangu.js?v=40';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wlhero_save', SLOTS = 6, slotKey = (i) => 'wlhero_slot_' + i;   // (several heroes, each in a slot; SAVE: the old single save)
@@ -177,7 +177,8 @@ class Game {
     const luck = 1 + Math.max(0, ...this.party.map((m) => m.t.goldPct || 0)) / 100;
     // (what was stolen is kept, win or lose)
     for (const d of loot) { if (!won && !d.stolen) continue; if (d.gold) { gold += Math.round(d.gold * luck); continue; } const it = d.item;
-      if (it.potion && it.potion !== 'tp' && this.beltAdd(it.potion)) continue; const i = P.inv.indexOf(null); if (i < 0) { gold += value(it); sold.push(it.name); continue; } P.inv[i] = it; got.push(it); this.found(it); }
+      // (a potion with no room on the belt is sold, never carried: a pack full of potions stalled 自動練功)
+      if (it.potion && it.potion !== 'tp') { if (!this.beltAdd(it.potion)) { gold += value(it); sold.push(it.name); } continue; } const i = P.inv.indexOf(null); if (i < 0) { gold += value(it); sold.push(it.name); continue; } P.inv[i] = it; got.push(it); this.found(it); }
     // against the giant: whatever the end, the wounds dealt count; experience and silver for them, no loss for falling
     const gf = B.o.giant, dealt = B.giantDealt || 0, G = this.giant;
     if (gf && dealt) { gold += Math.round(dealt * 0.15); for (const m of this.party) m.gainXp(Math.round(dealt * 0.35 / this.party.length * (1 + G.gen * 0.3))); }
