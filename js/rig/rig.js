@@ -231,7 +231,7 @@ export class Character {
     // a stance or an idle barely sways: blended with a still copy of itself (held at one moment, weighted heavier), a third of its movement is left
     if (this.still) { this.still.fadeOut(fade); this.still = null; }
     if (!once && /Idle|^ST_/.test(name)) { const st = (this.lib.stills = this.lib.stills || {}); const sc = st[name] || (st[name] = c.clone());
-      const h = this.mixer.clipAction(sc); h.reset(); h.setLoop(THREE.LoopRepeat, Infinity); h.time = a.time; h.timeScale = 0; h.weight = /^ST_/.test(name) ? 3.6 : 2.2; h.fadeIn(fade).play(); this.still = h; }
+      const h = this.mixer.clipAction(sc); h.reset(); h.setLoop(THREE.LoopRepeat, Infinity); h.time = a.time; h.timeScale = 0; h.weight = /^ST_/.test(name) ? 6 : 2.4; h.fadeIn(fade).play(); this.still = h; }
     if (this.cur && this.cur !== a) this.cur.fadeOut(fade); this.cur = a; this.curName = name;
     return new Promise((res) => setTimeout(res, (c.duration / speed) * 1000 - fade * 500));
   }
