@@ -4,26 +4,26 @@
 // against what lives there, js/tactics.js). You lead a party of up to eight: beaten heroes may join, hirelings come
 // from taverns. This file is the game: scene, input, the party, both modes, the shop, saving.
 import * as THREE from 'three';
-import { Library } from './rig/rig.js?v=66';
-import { FX } from './fx.js?v=68';
-import { Sfx } from './sfx.js?v=52';
-import { UI } from './ui.js?v=79';
-import { Player } from './actors.js?v=74';
-import { Character } from './rig/rig.js?v=66';
-import { CLASSES, skillDef, prereq } from './data/classes.js?v=65';
-import { AFFIXES, ENEMIES } from './data/enemies.js?v=66';
-import { POTIONS, BASES, UNIQUES } from './data/items.js?v=66';
-import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=66';
-import { Auto } from './auto.js?v=77';
-import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=66';
-import { NODES, START, route } from './data/atlas.js?v=65';
-import { LEGENDS, legendsAt } from './data/legends.js?v=65';
-import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=65';
-import { sectFoes } from './data/fieldgen.js?v=65';
-import { randomLook } from './rig/looks.js?v=68';
-import { WorldMap } from './worldmap.js?v=66';
-import { Battle } from './tactics.js?v=68';
-import { newGiant, PANGU_BACK } from './data/pangu.js?v=64';
+import { Library } from './rig/rig.js?v=67';
+import { FX } from './fx.js?v=69';
+import { Sfx } from './sfx.js?v=53';
+import { UI } from './ui.js?v=80';
+import { Player } from './actors.js?v=75';
+import { Character } from './rig/rig.js?v=67';
+import { CLASSES, skillDef, prereq } from './data/classes.js?v=66';
+import { AFFIXES, ENEMIES } from './data/enemies.js?v=67';
+import { POTIONS, BASES, UNIQUES } from './data/items.js?v=67';
+import { makeItem, makeUnique, makeRune, potion, value, rollDrops, socketInto } from './items.js?v=67';
+import { Auto } from './auto.js?v=78';
+import { HEROES, SECTS, SURNAMES, MALE, FEMALE, heroName, title, gangFoes } from './data/jianghu.js?v=67';
+import { NODES, START, route } from './data/atlas.js?v=66';
+import { LEGENDS, legendsAt } from './data/legends.js?v=66';
+import { BIOMES, CAVE_FOES, CAVE_BOSS } from './data/gen.js?v=66';
+import { sectFoes } from './data/fieldgen.js?v=66';
+import { randomLook } from './rig/looks.js?v=69';
+import { WorldMap } from './worldmap.js?v=67';
+import { Battle } from './tactics.js?v=69';
+import { newGiant, PANGU_BACK } from './data/pangu.js?v=65';
 
 const $ = (id) => document.getElementById(id);
 const SAVE = 'wlhero_save', SLOTS = 6, slotKey = (i) => 'wlhero_slot_' + i;   // (several heroes, each in a slot; SAVE: the old single save)
@@ -259,7 +259,7 @@ class Game {
     if (!this.player) return; const B = this.mode === 'battle' && this.battle;
     if (B) { if (k === 'A') B.autoBtn.click(); else if (k === 'S') B.spdBtn.click(); else if (k === '[') B.yaw += Math.PI / 2; else if (k === ']') B.yaw -= Math.PI / 2; else if (k === 'Escape') B.back(); return; }
     if (this.mode === 'cinema') { if (k === 'Escape' || k === ' ') this.cinema && this.cinema.finish(); return; }
-    if (k === 'Y' && this.mode === 'world') { import('./cinema.js?v=2').then((m) => m.playDuel(this)); return; }   // (演武: the duel film)
+    if (k === 'Y' && this.mode === 'world') { import('./cinema.js?v=3').then((m) => m.playDuel(this)); return; }   // (演武: the duel film)
     if (k === 'K') this.ui.toggle('tree', 'R');
     else if (k === 'I') this.ui.toggle('inv', 'L');
     else if (k === 'C') this.ui.toggle('char', 'R');

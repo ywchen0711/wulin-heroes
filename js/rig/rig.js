@@ -246,9 +246,12 @@ export class Character {
   }
   update(dt, t = 0) {
     for (const [n, b] of Object.entries(this.bones)) { b.position.copy(this.bind[n].p); b.scale.copy(this.bind[n].s); }
+    // the pelvis from where the animation last put it: the mixer writes a value only when it changes, so a held last
+    // frame (a body lying where it fell) would otherwise spring back to the rest height
+    if (this._pel) this.bones.pelvis.position.copy(this._pel);
     this.mixer.update(dt);
     const S = this.shape, B = this.bones;
-    B.pelvis.position.multiplyScalar(this.pelvisRatio);
+    (this._pel = this._pel || new THREE.Vector3()).copy(B.pelvis.position); B.pelvis.position.multiplyScalar(this.pelvisRatio);
     if (S.build !== this._build) { this._build = S.build; const d = S.build - 1; for (const f of this.inflaters) f.names.forEach((n, i) => { f.u.value[i] = (BULK[n] || 0) * d * f.k; }); }
     // lengths: move each child bone out along its parent; thickness: scale the bone across its length
     for (const [k, list] of Object.entries(SHAPE_BONES)) {
@@ -264,6 +267,8 @@ export class Character {
       B.Head.scale.set(S.head * (Math.abs(a.x) > 0.5 ? l : w), S.head * (Math.abs(a.y) > 0.5 ? l : w), S.head * (Math.abs(a.z) > 0.5 ? l : w)); }
     this.root.scale.setScalar(S.height);
     this.model.updateMatrixWorld(true);
+    // held upright through a move (a master's back straight, not the clip's forward lean); never in a roll, a flip or a fall
+    if (this.straight && !/Death|Roll|Flip|Tornado|Cartwheel|Hit_/.test(this.curName)) { const up = new THREE.Vector3(0, 1, 0.02), k = this.straight; this.aim('spine_02', up, k * 0.6); this.aim('spine_03', up, k * 0.75); this.aim('neck_01', new THREE.Vector3(0, 1, 0.08), k * 0.8); }
     if (S.hunch) { const fw = new THREE.Vector3(0, 0, 1); this.aim('spine_03', new THREE.Vector3(0, 1, 0).lerp(fw, S.hunch * 0.55), 1); this.aim('neck_01', new THREE.Vector3(0, 1, 0).lerp(fw, S.hunch * 0.15), 1); }
     // a bearing while standing (not while acting or walking): the back straight, the chest up, the head raised, and the
     // arms as the person holds them - behind the back (負手), one behind and the weapon at the side, or folded

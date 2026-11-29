@@ -6,11 +6,11 @@
 // motion is story time running slow. It plays live (play()), or a frame at a time for recording (step(), capture).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Character } from './rig/rig.js?v=66';
-import { dressAny, wear } from './rig/looks.js?v=68';
-import { costume } from './rig/hanfu.js?v=40';
-import { weaponDef, weaponStyle, build } from './rig/weapons.js?v=67';
-import { PROC } from './tactics.js?v=68';
+import { Character } from './rig/rig.js?v=67';
+import { dressAny, wear } from './rig/looks.js?v=69';
+import { costume } from './rig/hanfu.js?v=41';
+import { weaponDef, weaponStyle, build } from './rig/weapons.js?v=68';
+import { PROC } from './tactics.js?v=69';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = (k) => k * k * (3 - 2 * k);
@@ -80,7 +80,7 @@ export class Cinema {
     const ch = new Character(this.g.lib, o.sex); await dressAny(ch, { role: 'hero', seed: o.seed, hair: 'Hair_Long', noBeard: o.weapon === 'jian', age: 'adult', shape: o.build ? { build: o.build, height: 1.06 } : { height: 1.04, build: 0.95 } });
     ch.clearProps(); costume(ch, { len: o.len, color: o.color, trim: o.trim, cuff: o.cuff, pants: o.pants, belt: o.trim, boot: 'boot' });
     wear(ch, 'hairtail', 0x141010); wear(ch, o.hat, o.hatColor); ch.setWeapon(weaponDef(o.weapon, weaponStyle(o.item)));
-    ch.root.position.set(o.x, 0, 0); ch.root.rotation.y = o.face; this.group.add(ch.root); ch.posture = o.weapon === 'jian' ? 'oneBehind' : 'upright'; ch.play('Idle_Loop'); ch.kind = o.weapon;
+    ch.root.position.set(o.x, 0, 0); ch.root.rotation.y = o.face; this.group.add(ch.root); ch.posture = o.weapon === 'jian' ? 'oneBehind' : 'upright'; ch.straight = 0.55; ch.play('Idle_Loop'); ch.kind = o.weapon;
     return ch;
   }
   overlay() {
@@ -138,8 +138,10 @@ export class Cinema {
     this.play(B, 'Sword_Heavy_Combo', 11.3, { speed: 1.4 }); this.at(11.2, () => (this.speed = 0.35)); this.at(11.62, () => { this.clash(B.root.position.clone().add(V(-0.6, 1.2, 0)), true); this.speed = 1; });
     this.shot(10.8, 12, V(-1.6, 1.3, 6.4), V(-1.2, 1.4, 6.0), V(-1.5, 1.15, 0), V(-1.2, 1.2, 0), 38);
     // 12-14.4: 血刀斬 - he leaps, slow, and cleaves the ground where the swordsman stood; the swordsman flips aside
-    this.at(12, () => { this.title('血刀斬', true, true, 1.3); this.sound('wardrum', { vol: 0.9 }); B.play('Sword_Regular_B', { once: true, speed: 0.55 }); });
-    this.move(B, 12.3, 13.2, V(-2.5, 0, 0), { up: 1.6 }); this.at(12.6, () => (this.speed = 0.35));
+    // (a real jump: crouch and spring, upright in the air, the sabre brought down as he lands)
+    this.at(12, () => { this.title('血刀斬', true, true, 1.3); this.sound('wardrum', { vol: 0.9 }); B.play('Jump_Start', { once: true, speed: 1.4 }); });
+    this.at(12.3, () => { B.play('Jump_Loop', { fade: 0.1 }); this.sound('air', { vol: 0.6 }); }); this.move(B, 12.3, 13.2, V(-2.5, 0, 0), { up: 1.1 }); this.at(12.6, () => (this.speed = 0.35));
+    this.at(12.95, () => B.play('Sword_Regular_B', { once: true, speed: 1.5, fade: 0.08 }));
     this.play(A, 'MC_SideFlip', 12.75, { speed: 1.2 }); this.move(A, 12.75, 13.4, V(-3.2, 0, 2.4));
     this.at(13.2, () => { this.speed = 1; fx.cleave(-3.2, 0, -Math.PI / 2, 0xff6a5a, 0.35); this.shake = 0.5; this.freeze = 0.1; this.sound('punchBig', { vol: 1 }); this.flash('#ff4030', 0.25); fx.dust(-3, 0, 0x9a8a70, 7, 0.36); });
     this.shot(12, 13.9, V(-0.6, 0.45, 7.2), V(-1.2, 0.5, 6.6), V(0, 2.0, 0), V(-2.2, 1.0, 0.6), 42);
