@@ -6,11 +6,11 @@
 // motion is story time running slow. It plays live (play()), or a frame at a time for recording (step(), capture).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Character } from './rig/rig.js?v=78';
-import { dressAny, wear } from './rig/looks.js?v=80';
-import { costume } from './rig/hanfu.js?v=52';
-import { weaponDef, weaponStyle, build } from './rig/weapons.js?v=79';
-import { PROC } from './tactics.js?v=80';
+import { Character } from './rig/rig.js?v=84';
+import { dressAny, wear } from './rig/looks.js?v=86';
+import { costume } from './rig/hanfu.js?v=58';
+import { weaponDef, weaponStyle, build } from './rig/weapons.js?v=85';
+import { PROC } from './tactics.js?v=86';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = (k) => k * k * (3 - 2 * k);
@@ -192,7 +192,7 @@ export class Cinema {
 // start a film from the game: the map put away, its music, back to the map at the end ('duel', or 'entrance' - the
 // mysterious swordsman's arrival, in its own module)
 export async function playFilm(g, kind = 'duel', { capture = false } = {}) {
-  const K = kind === 'entrance' ? (await import('./entrance.js?v=11')).Entrance : kind === 'story' ? (await import('./story.js?v=9')).Story : Cinema;
+  const K = kind === 'entrance' ? (await import('./entrance.js?v=17')).Entrance : kind === 'story' ? (await import('./story.js?v=15')).Story : Cinema;
   const C = new K(g); C.capture = capture; g.cinema = C; const was = g.mode;
   g.map.show(false); g.ui.close(); document.getElementById('hud').hidden = true; await C.build(); C.script();
   if (!capture) { if (C.music) g.sfx.track(C.music); else g.sfx.music('boss'); }

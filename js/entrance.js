@@ -6,11 +6,11 @@
 // (A film on the duel's machinery: the same timeline, shots and recording; its own stage and cast.)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Cinema } from './cinema.js?v=14';
-import { Character } from './rig/rig.js?v=78';
-import { dressAny, wear } from './rig/looks.js?v=80';
-import { costume } from './rig/hanfu.js?v=52';
-import { weaponDef, weaponStyle, build } from './rig/weapons.js?v=79';
+import { Cinema } from './cinema.js?v=20';
+import { Character } from './rig/rig.js?v=84';
+import { dressAny, wear } from './rig/looks.js?v=86';
+import { costume } from './rig/hanfu.js?v=58';
+import { weaponDef, weaponStyle, build } from './rig/weapons.js?v=85';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = (k) => k * k * (3 - 2 * k);

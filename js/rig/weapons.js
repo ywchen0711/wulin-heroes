@@ -3,7 +3,7 @@
 // finger bones). A new weapon is a builder and a line in WEAPONS: which socket, which stance and attacks, and what
 // it throws or shoots, if anything.
 import * as THREE from 'three';
-import { GRAD } from './rig.js?v=78';
+import { GRAD } from './rig.js?v=84';
 
 const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
 const M = { steel: toon(0xd8dde4), dark: toon(0x3a3438), gold: toon(0xd4a83a), red: toon(0xb02a1e), wood: toon(0x6a4024), lacq: toon(0x5a1a14), string: toon(0xeee8d8), white: toon(0xf2ece0), green: toon(0x3a6a3a) };

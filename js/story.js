@@ -6,12 +6,12 @@
 // young dragon is beaten down, and as the killing blow comes the mysterious swordsman 葉無聲 descends.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Entrance } from './entrance.js?v=9';
-import { Character } from './rig/rig.js?v=76';
-import { dressAny, wear } from './rig/looks.js?v=78';
-import { costume } from './rig/hanfu.js?v=50';
-import { weaponDef, weaponStyle } from './rig/weapons.js?v=77';
-import { PROC } from './tactics.js?v=78';
+import { Entrance } from './entrance.js?v=15';
+import { Character } from './rig/rig.js?v=82';
+import { dressAny, wear } from './rig/looks.js?v=84';
+import { costume } from './rig/hanfu.js?v=56';
+import { weaponDef, weaponStyle } from './rig/weapons.js?v=83';
+import { PROC } from './tactics.js?v=84';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const L = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
