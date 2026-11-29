@@ -4,7 +4,7 @@
 // with a jade pendant; a monk's kasaya (袈裟); bracers (護腕). Each is measured from the body's bind pose, so it fits
 // any build; all are props (cleared and remade when the look changes).
 import * as THREE from 'three';
-import { GRAD } from './rig.js?v=48';
+import { GRAD } from './rig.js?v=53';
 
 const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -175,7 +175,7 @@ function armTube(ch, s, { color, map, cuff = 'arrow' }) {
     const t = r / RINGS, upper = t <= 0.5, k = upper ? t * 2 : (t - 0.5) * 2;
     const a = upper ? sh.clone().addScaledVector(el.clone().sub(sh).normalize(), -0.07) : el, z = upper ? el : wr.clone().addScaledVector(wr.clone().sub(el).normalize(), 0.03);
     const c = a.clone().lerp(z, k), d = z.clone().sub(a).normalize(), u = new THREE.Vector3().crossVectors(d, up).normalize(), w = new THREE.Vector3().crossVectors(u, d).normalize();
-    let rad = (upper ? 0.1 - 0.036 * Math.min(1, k * 1.5) : 0.062 + (endR - 0.062) * Math.pow(k, cuff === 'arrow' ? 1 : 2.2)) * b * fem;
+    let rad = (upper ? 0.11 - 0.046 * Math.min(1, k * 1.5) : 0.062 + (endR - 0.062) * Math.pow(k, cuff === 'arrow' ? 1 : 2.2)) * b * fem;
     if (cuff === 'wide' && !upper) c.y -= (rad - 0.06) * 0.7 * k;   // (a loose sleeve hangs)
     const wu = upper ? (r === RINGS / 2 ? 0.5 : 1) : (r === RINGS / 2 ? 0.5 : 0);
     for (let q = 0; q <= SEG; q++) { const ang = (q / SEG) * Math.PI * 2, p = c.clone().addScaledVector(u, Math.cos(ang) * rad).addScaledVector(w, Math.sin(ang) * rad);
@@ -193,8 +193,8 @@ function costumeTop(ch, { color, map }) {
   const shY = v('upperarm_l').y, shX = Math.abs(v('upperarm_l').x - v('upperarm_r').x) / 2, neckY = v('neck_01').y, y0 = M.pel.y + 0.06, hipR = (Math.abs(M.tl.x - M.tr.x) * 0.5 + 0.1) * b;
   // the outline up the body: [height, half-width, half-depth, forward]
   // (deep enough front to back for the broad-backed bodies: centred near the spine, out past the shoulder blades)
-  const prof = [[y0, hipR, 0.17 * b, 0.015], [M.s1.y, 0.18 * b * fem, 0.17 * b, 0.015], [M.sp.y, 0.195 * b * fem, 0.185 * b, 0.015], [M.s3.y, 0.215 * b * fem, 0.19 * b, 0.01],
-    [shY - 0.03, (shX + 0.085) * fem, 0.17 * b, 0.0], [shY + 0.035, (shX + 0.05) * fem, 0.14 * b, -0.005], [shY + 0.075, (shX * 0.65) * fem, 0.11 * b, -0.005], [neckY + 0.025, 0.085, 0.08, 0.0]];
+  const prof = [[y0, hipR, 0.17 * b, 0.015], [M.s1.y, 0.18 * b * fem, 0.17 * b, 0.015], [M.sp.y, 0.195 * b * fem, 0.185 * b, 0.015], [M.s3.y, 0.22 * b * fem, 0.215 * b, 0.0],
+    [shY - 0.03, (shX + 0.09) * fem, 0.2 * b, -0.01], [shY + 0.035, (shX + 0.055) * fem, 0.16 * b, -0.01], [shY + 0.075, (shX * 0.65) * fem, 0.11 * b, -0.005], [neckY + 0.025, 0.085, 0.08, 0.0]];
   const hs = [M.pel.y, M.s1.y, M.sp.y, M.s3.y, v('neck_01').y], SEG = 28, pos = [], uv = [], si = [], sw = [], idx = []; let rows = 0;
   for (let pi = 0; pi < prof.length - 1; pi++) for (let k = 0; k < (pi === prof.length - 2 ? 3 : 2); k++) {
     const f = k / (pi === prof.length - 2 ? 2 : 2), A = prof[pi], B = prof[pi + 1], y = A[0] + (B[0] - A[0]) * f, rx = A[1] + (B[1] - A[1]) * f, rz = A[2] + (B[2] - A[2]) * f, fz = A[3] + (B[3] - A[3]) * f;
@@ -220,11 +220,64 @@ function crossCollar(ch, trim, inner = 0xeee6d6) {
   const back = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.022, 5, 16, Math.PI), toon(trim)); back.position.set(0, top + 0.01, 0.0); back.rotation.set(-Math.PI / 2 + 0.25, 0, Math.PI); g.add(back);
   ch.attach('spine_03', g, { u: 0, f: 0 });
 }
-export function costume(ch, { len = 0.8, color = 0x3a4a6a, trim = 0x1a1a22, map = null, cuff = 'arrow', belt = null, flare = 1.25, inner = 0xeee6d6 } = {}) {
-  ch.wear('body', []); ch.wear('arms', []);   // (the shirt and its sleeves off: the costume is the whole of it)
+export function costume(ch, { len = 0.8, color = 0x3a4a6a, trim = 0x1a1a22, map = null, cuff = 'arrow', belt = null, flare = 1.25, inner = 0xeee6d6, pants = 0x22202a, boot = 'boot', bootColor = 0x1a1816, plate = 0x6e727a } = {}) {
+  ch.wear('body', []); ch.wear('arms', []); ch.wear('legs', []); ch.wear('feet', []);   // (the outfit's shirt, sleeves, trousers and boots off: the costume is the whole of it)
+  trousers(ch, { color: pants }); boots(ch, { kind: boot, color: bootColor, plate });
   costumeTop(ch, { color, map }); armTube(ch, 'l', { color, map, cuff }); armTube(ch, 'r', { color, map, cuff });
   robe(ch, { len: Math.max(0.3, len), color, trim, map, flare: len < 0.45 ? 1.1 : flare });
   crossCollar(ch, trim, inner);
   waistband(ch, { color: belt == null ? trim : belt });
   if (cuff === 'arrow') bracers(ch, 0x2a2420, { rings: 1, ring: trim, long: 0.1 });
+}
+
+// ---------------------------------------------------------------- trousers and boots (the outfit's western ones taken off)
+// a loft along stations, each a cross-section: centre, a sideways axis, half-width, height above and depth below the
+// centre line; its own bone weights; returns the skinned mesh
+function loft(ch, st, bones, mat, SEG = 16) {
+  const pos = [], idx = [], si = [], sw = [], uv = [], up = new THREE.Vector3(0, 1, 0);
+  st.forEach((S, r) => { for (let q = 0; q <= SEG; q++) { const a = (q / SEG) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a);
+    const p = S.c.clone().addScaledVector(S.u, c * S.w).addScaledVector(S.v || up, s > 0 ? s * S.h : s * S.d); pos.push(p.x, p.y, p.z); uv.push(q / SEG, r / (st.length - 1)); si.push(...S.i, 0, 0); sw.push(...S.k, 0, 0); } });
+  for (let r = 0; r < st.length - 1; r++) for (let q = 0; q < SEG; q++) { const i = r * (SEG + 1) + q, j = i + SEG + 1; idx.push(i, j, i + 1, i + 1, j, j + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals();
+  return skinned(ch, g, mat, bones);
+}
+const at = (ch, bn) => ch.root.worldToLocal(ch.bones[bn].getWorldPosition(new THREE.Vector3()));
+// loose trousers, each leg from the hip to the ankle, gathered at the ankle into the boot
+export function trousers(ch, { color = 0x22202a } = {}) {
+  ch.body.skeleton.pose(); ch.root.updateMatrixWorld(true);
+  const b = Math.pow(ch.shape.build || 1, 0.75), fem = ch.sex === 'female' ? 0.9 : 1, mat = toon(color, { side: THREE.DoubleSide }), pel = at(ch, 'pelvis'), Z = new THREE.Vector3(0, 0, 1);
+  for (const s of ['l', 'r']) {
+    const hip = at(ch, 'thigh_' + s), knee = at(ch, 'calf_' + s), ank = at(ch, 'foot_' + s), st = [];
+    // [centre, the leg's direction there, half-width, front, back (the muscle is behind the bone), bones, weights]
+    const up = hip.clone().sub(knee).normalize(), lo = knee.clone().sub(ank).normalize();
+    const pts = [[hip.clone().addScaledVector(up, 0.08), up, 0.135, 0.125, 0.14, [0, 1], [0.6, 0.4]], [hip, up, 0.13, 0.12, 0.145, [0, 1], [0.2, 0.8]], [hip.clone().lerp(knee, 0.5), up, 0.115, 0.105, 0.13, [1, 2], [1, 0]],
+      [knee.clone().addScaledVector(up, 0.05), up, 0.098, 0.095, 0.11, [1, 2], [0.85, 0.15]], [knee, lo, 0.1, 0.095, 0.13, [1, 2], [0.5, 0.5]], [knee.clone().lerp(ank, 0.4), lo, 0.094, 0.085, 0.155, [2, 0], [1, 0]],
+      [knee.clone().lerp(ank, 0.7), lo, 0.08, 0.075, 0.12, [2, 0], [1, 0]], [ank.clone().addScaledVector(lo, 0.03), lo, 0.068, 0.068, 0.078, [2, 0], [1, 0]], [ank.clone().addScaledVector(lo, -0.015), lo, 0.064, 0.064, 0.072, [2, 0], [1, 0]]];
+    for (const [c, d, w, f, bk, i, k] of pts) { const u = new THREE.Vector3().crossVectors(d, Z).normalize(), v = new THREE.Vector3().crossVectors(u, d).normalize();
+      if (v.z < 0) v.negate(); st.push({ c, u, v, w: w * b * fem, h: f * b * fem, d: bk * b * fem, i, k }); }
+    loft(ch, st, ['pelvis', 'thigh_' + s, 'calf_' + s], mat);
+  }
+}
+// boots of black cloth on thick white soles, the toes turned up a little; tall to mid-calf, low (shoes), or with iron shin plates
+export function boots(ch, { color = 0x1a1816, sole = 0xe8e0d0, kind = 'boot', plate = 0x6e727a } = {}) {
+  ch.body.skeleton.pose(); ch.root.updateMatrixWorld(true);
+  const b = Math.pow(ch.shape.build || 1, 0.4), fem = ch.sex === 'female' ? 0.88 : 1, bm = toon(color, { side: THREE.DoubleSide }), sm = toon(sole, { side: THREE.DoubleSide });
+  for (const s of ['l', 'r']) {
+    const knee = at(ch, 'calf_' + s), ank = at(ch, 'foot_' + s), ball = at(ch, 'ball_' + s), fwd = ball.clone().sub(ank).setY(0).normalize(), side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), fwd).normalize(), gy = 0.0;
+    // the shaft round the lower leg, down to the ankle
+    if (kind !== 'shoe') { const top = knee.clone().lerp(ank, kind === 'iron' ? 0.25 : 0.4), st = [];
+      for (const [t, r] of [[0, 0.082], [0.5, 0.078], [1, 0.072]]) st.push({ c: top.clone().lerp(ank.clone().setY(ank.y + 0.02), t), u: new THREE.Vector3(1, 0, 0), v: new THREE.Vector3(0, 0, 1), w: r * b * fem, h: r * b * fem, d: r * b * fem, i: [0, 1], k: t < 0.9 ? [1, 0] : [0.6, 0.4] });
+      loft(ch, st, ['calf_' + s, 'foot_' + s], bm);
+      if (kind === 'iron') { const g = new THREE.Group(), p = new THREE.Mesh(new THREE.CylinderGeometry(0.075 * b, 0.07 * b, knee.distanceTo(ank) * 0.62, 12, 1, true, -Math.PI * 0.45, Math.PI * 0.9), toon(plate, { side: THREE.DoubleSide })); p.castShadow = true; g.add(p);
+        const kn = new THREE.Mesh(new THREE.SphereGeometry(0.05 * b, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), toon(plate)); kn.rotation.x = Math.PI / 2; kn.position.set(0, knee.distanceTo(ank) * 0.33, 0.04); g.add(kn);
+        ch.attach('calf_' + s, g, { u: -knee.distanceTo(ank) * 0.45, f: 0.035 }); } }
+    // the foot: heel to the turned-up toe over a white sole
+    const heel = ank.clone().addScaledVector(fwd, -0.095).setY(gy), toe = ball.clone().addScaledVector(fwd, 0.115).setY(gy), foot = [], soleSt = [];
+    const prof = [[0, 0.058, 0.12], [0.2, 0.066, 0.13], [0.5, 0.066, 0.085], [0.78, 0.06, 0.062], [0.93, 0.045, 0.045], [1, 0.03, 0.035]];
+    for (const [t, w, h] of prof) { const c = heel.clone().lerp(toe, t); const lift = t > 0.85 ? (t - 0.85) * 0.12 : 0, i = t < 0.6 ? [0, 1] : [1, 0], k = t < 0.45 ? [1, 0] : t < 0.75 ? [0.5, 0.5] : [1, 0];
+      foot.push({ c: c.clone().setY(gy + 0.022 + lift), u: side, w: w * fem, h: h * (kind === 'shoe' && t < 0.4 ? 0.75 : 1), d: 0.002, i, k });
+      soleSt.push({ c: c.clone().setY(gy + 0.011 + lift * 0.6), u: side, w: (w + 0.006) * fem, h: 0.012, d: 0.011, i, k }); }
+    loft(ch, foot, ['foot_' + s, 'ball_' + s], bm); loft(ch, soleSt, ['foot_' + s, 'ball_' + s], sm, 12);
+  }
 }

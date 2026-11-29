@@ -8,8 +8,8 @@
 // A set's pieces share one style; the trim tells the rarity (plain, blue, gold, and shining for uniques, sets and
 // runewords). Enemies show the armour they carry (what a thief could take).
 import * as THREE from 'three';
-import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine, scaleTex, costume } from './hanfu.js?v=22';
-import { wear } from './looks.js?v=50';
+import { robe, sleeves, bracers, collar, waistband, vest, pibo, helmet, shine, scaleTex, costume } from './hanfu.js?v=27';
+import { wear } from './looks.js?v=55';
 
 // by base: what it puts on, and what it is made of (cloth, silk, leather, steel, iron, black lacquer)
 export const VIS = {
@@ -19,7 +19,7 @@ export const VIS = {
   head2: { mat: 'iron', hat: 'douli' }, head3: { mat: 'cloth', hat: 'headband' }, head4: { mat: 'black', hat: 'futou' }, head5: { mat: 'steel', hat: 'helmet', hides: true }, head6: { mat: 'gold', hat: 'crown' },
   acc2: { mat: 'steel', pibo: true }, acc3: { mat: 'cloth', cape: true },
   arms2: { mat: 'leather', bracer: true }, arms3: { mat: 'iron', bracer: true }, arms4: { mat: 'cloth', sleeves: true },
-  legs3: { mat: 'steel', robe: 0.55 }, amulet: { pendant: true },
+  legs1: { mat: 'cloth', pants: true }, legs2: { mat: 'leather', pants: true }, legs3: { mat: 'steel', robe: 0.55 }, feet1: { mat: 'cloth', boot: 'shoe' }, feet2: { mat: 'leather', boot: 'boot' }, feet3: { mat: 'iron', boot: 'iron' }, amulet: { pendant: true },
 };
 const TRIM = [null, 0x3a5aa0, 0xc8a050, 0xe8c060, 0x60c080, 0xc84030];
 const hsl = (h, s, l) => new THREE.Color().setHSL(((h % 1) + 1) % 1, Math.min(1, s), Math.min(0.92, l)).getHex();
@@ -78,9 +78,11 @@ export function dressGear(ch, equip, { enemy = false, look = null } = {}) {
   // decides the cuffs
   if (!enemy) {
     const body = equip.body, Vb = body && VIS[body.base], arms = equip.arms, Va = arms && VIS[arms.base], cuff = Va && Va.sleeves ? 'wide' : Va && Va.bracer ? 'arrow' : null;
+    const legs = equip.legs, Vl = legs && VIS[legs.base], feet = equip.feet, Vf = feet && VIS[feet.base];
+    const lower = { pants: Vl && Vl.pants ? style(legs, Vl.mat).main : 0x22202a, boot: Vf ? Vf.boot : 'boot', bootColor: Vf && Vf.mat === 'leather' ? style(feet, 'leather').main : 0x1a1816, plate: Vf && Vf.mat === 'iron' ? style(feet, 'iron').main : 0x6e727a };   // (the legs piece's trousers, the feet piece's boots)
     const lg = (look && look.gear) || {}, hue = look && look.hue != null ? look.hue : 0.6, lookCol = new THREE.Color().setHSL(hue, 0.4, 0.3).getHex(), lookTrim = new THREE.Color().setHSL(hue, 0.35, 0.14).getHex();
-    if (Vb && (Vb.mat === 'cloth' || Vb.mat === 'silk')) { const st = style(body, Vb.mat); costume(ch, { len: Vb.robe + st.len, color: st.main, trim: st.trim, map: pattern(st), cuff: cuff || (Vb.sleeves ? 'wide' : 'mid'), belt: Vb.belt ? st.trim : 0x1a1a22, flare: st.flare }); if (Vb.belt === 'jade') wear(ch, 'pendant', st.jade); if (body.rarity >= 3) shine(ch.props, st.trim, 0.4); skirt = true; }
-    else costume(ch, { len: Vb ? 0.32 : { short: 0.5, long: 0.8, floor: 0.95 }[lg.robe] || 0.36, color: Vb ? 0x2a2622 : lookCol, trim: Vb ? 0x1a1612 : lookTrim, cuff: cuff || (lg.sleeve === 'wide' ? 'wide' : 'arrow') });
+    if (Vb && (Vb.mat === 'cloth' || Vb.mat === 'silk')) { const st = style(body, Vb.mat); costume(ch, { ...lower, len: Vb.robe + st.len, color: st.main, trim: st.trim, map: pattern(st), cuff: cuff || (Vb.sleeves ? 'wide' : 'mid'), belt: Vb.belt ? st.trim : 0x1a1a22, flare: st.flare }); if (Vb.belt === 'jade') wear(ch, 'pendant', st.jade); if (body.rarity >= 3) shine(ch.props, st.trim, 0.4); skirt = true; }
+    else costume(ch, { ...lower, len: Vb ? 0.32 : { short: 0.5, long: 0.8, floor: 0.95 }[lg.robe] || 0.36, color: Vb ? 0x2a2622 : lookCol, trim: Vb ? 0x1a1612 : lookTrim, cuff: cuff || (lg.sleeve === 'wide' ? 'wide' : 'arrow') });
     ['robe', 'sleeve', 'collar', 'belt', 'wrist'].forEach((k) => covers.add(k));
   }
   for (const slot of ['body', 'legs', 'head', 'acc', 'arms', 'amulet']) {

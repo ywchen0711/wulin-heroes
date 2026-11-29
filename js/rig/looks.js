@@ -4,8 +4,8 @@
 // topknot, a scholar's cap, a mask, an eye patch, a cape, a sash, a gourd, a bundle, prayer beads, a hairpin.
 // Every part is placed by where it goes on the body (rig.js attach), so it fits any build.
 import * as THREE from 'three';
-import { GRAD } from './rig.js?v=48';
-import { robe, sleeves, bracers, collar, waistband, kasaya, costume } from './hanfu.js?v=22';
+import { GRAD } from './rig.js?v=53';
+import { robe, sleeves, bracers, collar, waistband, kasaya, costume } from './hanfu.js?v=27';
 
 const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
 const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
@@ -126,7 +126,9 @@ export async function dressAny(ch, o = {}, weaponDef) {
   const H = { hero: [0.8, 0.86, 'mid'], fighter: [0.35, 0.68, 'arrow'], bandit: [0.15, 0.6, 'arrow'], monk: [1, 0.92, 'mid'], scholar: [1, 0.95, 'wide'], townsfolk: [0.6, 0.75, 'mid'] }[o.role || 'fighter'] || [0.5, 0.75, 'arrow'];
   const top = sc.body, cloth = top[0] === 2 ? 0x1c1a20 : top[0] === 3 ? 0xb8b4ac : hsl(top[1], top[2] * 0.6, 0.34).getHex(), trim = R() < 0.25 ? 0xc8a050 : top[0] === 2 ? 0x8a2020 : hsl((top[1] + (R() < 0.5 ? 0.5 : 0)) % 1, 0.35, 0.16).getHex();
   const long = female || R() < H[0];
-  costume(ch, { len: long ? (female ? Math.max(0.88, H[1]) : H[1] + (R() - 0.5) * 0.1) : 0.36, color: cloth, trim, cuff: female && H[2] === 'arrow' ? 'mid' : H[2], belt: R() < 0.5 ? trim : 0x1a1a22 });
+  const lg = sc.legs, pants = lg[0] === 2 ? 0x1c1a20 : lg[0] === 3 ? 0xb8b4ac : hsl(lg[1], lg[2] * 0.5, 0.22).getHex();
+  costume(ch, { len: long ? (female ? Math.max(0.88, H[1]) : H[1] + (R() - 0.5) * 0.1) : 0.36, color: cloth, trim, cuff: female && H[2] === 'arrow' ? 'mid' : H[2], belt: R() < 0.5 ? trim : 0x1a1a22,
+    pants, boot: o.role === 'scholar' || o.role === 'townsfolk' || female && R() < 0.5 ? 'shoe' : 'boot', bootColor: R() < 0.8 ? 0x1a1816 : 0x3a2a1c });
   if (o.role === 'monk' && R() < 0.8) kasaya(ch);
   // hair worn long down the back with the topknot or the crown (bald heads are left to the monks: a topknot on a shaved head reads as a samurai)
   if (style && o.role !== 'monk' && (female ? style === 'Hair_Long' : R() < 0.75)) wear(ch, 'hairtail', HAIR_RGB[hc]);
