@@ -220,3 +220,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #cinema .titles .mvTitle { position: absolute; }
 #cinema .skip { position: absolute; right: 18px; bottom: calc(11vh + 12px); pointer-events: auto; background: rgba(0,0,0,0.45); color: #e8dcc0; border: 1px solid #8a7a5a; padding: 6px 14px; font-size: 14px; cursor: pointer; }
 #cinema.rec .skip { display: none; }
+#filmPick { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 45; background: rgba(20,16,12,0.94); border: 1px solid #8a7a5a; padding: 18px 22px; display: flex; flex-direction: column; gap: 10px; min-width: 240px; }
+#filmPick h3 { margin: 0 0 4px; color: #e8d8b0; text-align: center; letter-spacing: 0.3em; }
+#filmPick button { background: #2a2218; color: #f0e4c8; border: 1px solid #6a5a40; padding: 10px; font-size: 18px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+#filmPick button small { font-size: 12px; color: #b8a888; } #filmPick button:hover { background: #4a3a24; }
+/* the swordsman's arrival: his verse down the right, line by line; his name and title brushed in */
+#cinema .poem { position: absolute; right: 7%; top: 16%; display: flex; flex-direction: row-reverse; gap: 22px; font-family: 'LXGW WenKai TC', 'DFKai-SB', 'BiauKai', 'KaiTi', serif; }
+#cinema .poem span { writing-mode: vertical-rl; font-size: 40px; color: #eef2ff; letter-spacing: 0.25em; text-shadow: 0 0 3px #000, 2px 3px 0 rgba(0,0,0,0.7), 0 0 22px rgba(120,150,255,0.55); animation: brushIn 0.9s ease-out both; transition: opacity 1.2s, filter 1.2s; }
+#cinema .poem { transition: opacity 1.2s, filter 1.2s; } #cinema .poem.out { opacity: 0; filter: blur(4px); }
+#cinema .namecard { position: absolute; left: 9%; bottom: 20%; font-family: 'LXGW WenKai TC', 'DFKai-SB', 'BiauKai', 'KaiTi', serif; color: #fff; animation: brushIn 0.8s ease-out both; }
+#cinema .namecard .ttl { font-size: 26px; letter-spacing: 0.5em; color: #b8c8ff; text-shadow: 0 0 3px #000, 0 0 16px rgba(120,150,255,0.6); }
+#cinema .namecard .nm { font-size: 104px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.1; text-shadow: 0 0 4px #000, 5px 6px 0 rgba(0,0,0,0.8), 0 0 36px rgba(140,170,255,0.65); display: flex; align-items: center; gap: 20px; }
+#cinema .namecard .seal { font-size: 22px; writing-mode: vertical-rl; background: #b3221a; color: #fff4e8; border: 3px double #f6d8c0; padding: 6px 3px; letter-spacing: 0.15em; text-shadow: none; transform: rotate(-5deg); }

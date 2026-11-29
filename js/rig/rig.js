@@ -122,11 +122,11 @@ export class Character {
   // a hand's grip, from its finger bones: the weapon's +y runs across the knuckles (out of the thumb side of the fist), +x along the fingers, and it sits where the fingers close round it
   fitHand(s) {
     const B = this.bones, idx = B['index_01_' + s].position, pin = B['pinky_01_' + s].position, mid = B['middle_01_' + s].position;
-    const y = pin.clone().sub(idx).normalize(), f = mid.clone().normalize();   // (in this rig the fingers run so: checked by eye)
+    const y = idx.clone().sub(pin).normalize(), f = mid.clone().normalize();   // (from the little finger to the index: the blade out of the thumb side, held forward, not reversed)
     const x = f.clone().sub(y.clone().multiplyScalar(f.dot(y))).normalize(), z = new THREE.Vector3().crossVectors(x, y);
     const sock = this.sockets['hand_' + s];
     sock.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-    sock.position.copy(mid).multiplyScalar(1.15).addScaledVector(z, s === 'r' ? 0.02 : -0.02);
+    sock.position.copy(mid).multiplyScalar(1.15).addScaledVector(z, s === 'r' ? -0.02 : 0.02);   // (z turned with y: the same place in the fist)
     this.palm = this.palm || {}; this.palm[s] = z;
   }
   // one bulk number per bone of a mesh's own skeleton, in the mesh's own units (filled each frame from the build)

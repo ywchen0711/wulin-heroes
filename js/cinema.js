@@ -6,11 +6,11 @@
 // motion is story time running slow. It plays live (play()), or a frame at a time for recording (step(), capture).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Character } from './rig/rig.js?v=67';
-import { dressAny, wear } from './rig/looks.js?v=69';
-import { costume } from './rig/hanfu.js?v=41';
-import { weaponDef, weaponStyle, build } from './rig/weapons.js?v=68';
-import { PROC } from './tactics.js?v=69';
+import { Character } from './rig/rig.js?v=70';
+import { dressAny, wear } from './rig/looks.js?v=72';
+import { costume } from './rig/hanfu.js?v=44';
+import { weaponDef, weaponStyle, build } from './rig/weapons.js?v=71';
+import { PROC } from './tactics.js?v=72';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = (k) => k * k * (3 - 2 * k);
@@ -172,8 +172,8 @@ export class Cinema {
     this.t += dt; const g = this.g;
     const due = this.events.filter((e) => e.t <= this.t); this.events = this.events.filter((e) => e.t > this.t); due.sort((a, b) => a.t - b.t).forEach((e) => e.fn());
     for (const tw of this.tweens) { if (this.t < tw.t0) continue; const k = Math.min(1, (this.t - tw.t0) / Math.max(1e-3, tw.t1 - tw.t0)); if (tw.k === 1) continue; tw.fn(k); tw.k = k; }
-    this.A.update(dt, this.t); this.B.update(dt, this.t); g.fx.update(dt);
-    for (const l of this.leaves) { l.position.x += dt * 1.6 * l.userData.s; l.position.y -= dt * 0.35 * l.userData.s; l.rotation.x += dt * 3 * l.userData.s; l.rotation.z += dt * 2; if (l.position.y < 0 || l.position.x > 15) { l.position.set(-15, 2 + Math.random() * 5, (Math.random() - 0.5) * 20); } }
+    for (const ch of this.cast || [this.A, this.B]) ch.update(dt, this.t); g.fx.update(dt); this.tick && this.tick(dt);
+    for (const l of this.leaves || []) { l.position.x += dt * 1.6 * l.userData.s; l.position.y -= dt * 0.35 * l.userData.s; l.rotation.x += dt * 3 * l.userData.s; l.rotation.z += dt * 2; if (l.position.y < 0 || l.position.x > 15) { l.position.set(-15, 2 + Math.random() * 5, (Math.random() - 0.5) * 20); } }
     // the camera: the shot of the moment, eased from its start to its end
     const S = this.shots.find((s) => this.t >= s.t0 && this.t < s.t1) || this.shots[this.shots.length - 1], k = ease(Math.min(1, (this.t - S.t0) / (S.t1 - S.t0)));
     const val = (v) => (typeof v === 'function' ? v() : v);
@@ -184,15 +184,24 @@ export class Cinema {
   step(dt = 1 / 30, draw = true) { this.update(dt); if (draw && !this.done) this.g.renderer.render(this.g.scene, this.g.camera); }
   finish() {
     if (this.done) return; this.done = true; const g = this.g;
-    g.scene.remove(this.group); this.dom && this.dom.remove(); g.scene.background = this.bg0; g.scene.fog = this.fog0; g.sun.position.copy(this.sun0.p); g.sun.intensity = this.sun0.i; g.camera.fov = 36; g.camera.updateProjectionMatrix();
+    g.scene.remove(this.group); this.dom && this.dom.remove(); g.scene.background = this.bg0; g.scene.fog = this.fog0; g.sun.position.copy(this.sun0.p); g.sun.intensity = this.sun0.i; g.camera.fov = 36; g.camera.updateProjectionMatrix(); this.restore && this.restore();
     this.onEnd && this.onEnd();
   }
 }
-// start the duel from the game: the map put away, the music of the great fights, back to the map at the end
-export async function playDuel(g, { capture = false } = {}) {
-  const C = new Cinema(g); C.capture = capture; g.cinema = C; const was = g.mode;
+// start a film from the game: the map put away, its music, back to the map at the end ('duel', or 'entrance' - the
+// mysterious swordsman's arrival, in its own module)
+export async function playFilm(g, kind = 'duel', { capture = false } = {}) {
+  const K = kind === 'entrance' ? (await import('./entrance.js?v=3')).Entrance : Cinema;
+  const C = new K(g); C.capture = capture; g.cinema = C; const was = g.mode;
   g.map.show(false); g.ui.close(); document.getElementById('hud').hidden = true; await C.build(); C.script();
-  if (!capture) g.sfx.music('boss');
+  if (!capture) { if (C.music) g.sfx.track(C.music); else g.sfx.music('boss'); }
   C.onEnd = () => { g.cinema = null; g.mode = was; document.getElementById('hud').hidden = false; if (was === 'world') { g.map.show(true); g.sfx.music(g.inTown ? 'town' : 'map'); } };
   g.mode = 'cinema'; return C;
+}
+export const playDuel = (g, o) => playFilm(g, 'duel', o);
+// 演武: which film
+export function chooseFilm(g) {
+  if (document.getElementById('filmPick')) return; const d = document.createElement('div'); d.id = 'filmPick';
+  d.innerHTML = '<h3>演武</h3><button data-f="duel">華山論劍<small>白衣劍客對血影刀客</small></button><button data-f="entrance">劍客登場<small>月夜孤劍，從天而降</small></button><button data-f="">取消</button>';
+  d.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; d.remove(); if (b.dataset.f) playFilm(g, b.dataset.f); }; document.body.append(d);
 }
