@@ -228,6 +228,10 @@ export class Character {
     const c = this.lib.clips[name] || this.lib.clips.Idle_Loop; const a = this.mixer.clipAction(c);
     a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once; a.timeScale = speed; a.fadeIn(fade).play();
     if (!once) { this.tempo = this.tempo || 0.88 + Math.random() * 0.24; a.time = Math.random() * c.duration; a.timeScale = speed * this.tempo; }   // (a loop starts anywhere in it, at the person's own pace: a crowd never sways together)
+    // a stance or an idle barely sways: blended with a still copy of itself (held at one moment, weighted heavier), a third of its movement is left
+    if (this.still) { this.still.fadeOut(fade); this.still = null; }
+    if (!once && /Idle|^ST_/.test(name)) { const st = (this.lib.stills = this.lib.stills || {}); const sc = st[name] || (st[name] = c.clone());
+      const h = this.mixer.clipAction(sc); h.reset(); h.setLoop(THREE.LoopRepeat, Infinity); h.time = a.time; h.timeScale = 0; h.weight = /^ST_/.test(name) ? 3.6 : 2.2; h.fadeIn(fade).play(); this.still = h; }
     if (this.cur && this.cur !== a) this.cur.fadeOut(fade); this.cur = a; this.curName = name;
     return new Promise((res) => setTimeout(res, (c.duration / speed) * 1000 - fade * 500));
   }

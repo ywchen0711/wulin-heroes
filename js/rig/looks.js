@@ -4,8 +4,8 @@
 // topknot, a scholar's cap, a mask, an eye patch, a cape, a sash, a gourd, a bundle, prayer beads, a hairpin.
 // Every part is placed by where it goes on the body (rig.js attach), so it fits any build.
 import * as THREE from 'three';
-import { GRAD } from './rig.js?v=58';
-import { robe, sleeves, bracers, collar, waistband, kasaya, costume } from './hanfu.js?v=32';
+import { GRAD } from './rig.js?v=60';
+import { robe, sleeves, bracers, collar, waistband, kasaya, costume } from './hanfu.js?v=34';
 
 const toon = (c, o = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: GRAD, ...o });
 const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; return o; };
