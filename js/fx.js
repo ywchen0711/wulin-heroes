@@ -1,7 +1,7 @@
 // Effects: projectiles' looks (a crescent of sword-qi, a dart, a gust from a fan), rings and arcs where a skill lands,
 // dust trails, smoke, sparks where a blow strikes, rings under champions' feet. Each lives a set time and fades.
 import * as THREE from 'three';
-import { build } from './rig/weapons.js?v=66';
+import { build } from './rig/weapons.js?v=67';
 
 const add = (scene, o) => { scene.add(o); return o; };
 export class FX {
@@ -154,10 +154,10 @@ export class FX {
       this.spawn(m, 1.6 + Math.random() * 0.6, (o, k) => { o.position.set(px + Math.cos(a) * k * 0.6, 0.35 + k * 0.25, pz + Math.sin(a) * k * 0.6); o.scale.set(1 + k, 0.55 + k * 0.4, 1 + k); o.material.opacity = 0.4 * Math.sin(Math.min(1, k * 1.4) * Math.PI); }); }
   }
   // one great blade of qi cleaving down, and the ground split along it
-  cleave(x, z, face, color = 0xeef4ff) {
+  cleave(x, z, face, color = 0xeef4ff, dust = 1) {
     const g = new THREE.Group(), m = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.3, 4, 24, Math.PI * 0.7), this.glow(color, 0.95)); g.add(m); g.position.set(x, 0.2, z); const inkB = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.42, 4, 24, Math.PI * 0.7), new THREE.MeshBasicMaterial({ color: 0x0e1018, transparent: true, opacity: 0.5, depthWrite: false })); m.add(inkB); g.rotation.y = face + Math.PI / 2;
     this.spawn(g, 0.32, (o, k) => { m.rotation.z = Math.PI * 0.35 - k * Math.PI * 0.9; m.material.opacity = 0.85 * (1 - k * 0.5); });
-    setTimeout(() => { this.ink(x - Math.sin(face) * 1.6, z - Math.cos(face) * 1.6, face, { r: 0, w: 0.5, angle: 0, len: 3.4, y: 0.06, life: 1.4, big: true }); this.dust(x, z, 0x8a7a60, 12, 0.8); this.spark(x, 0.3, z, 0xffffff); }, 230);
+    setTimeout(() => { this.ink(x - Math.sin(face) * 1.6, z - Math.cos(face) * 1.6, face, { r: 0, w: 0.5, angle: 0, len: 3.4, y: 0.06, life: 1.4, big: true }); this.dust(x, z, 0x8a7a60, Math.max(2, Math.round(12 * dust)), 0.8 * dust); this.spark(x, 0.3, z, 0xffffff); }, 230);
   }
   // swords gathering in a ring in the air over a spot, turning, then plunging one after another (a sword formation)
   swordRing(x, z, color = 0xd8e8ff, n = 8, spots = null) {

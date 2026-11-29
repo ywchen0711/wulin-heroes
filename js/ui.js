@@ -2,17 +2,17 @@
 // skills sheet, the shop and the smith, a person's words; tooltips, item labels on the ground, damage numbers, the
 // automap; and the screen where a new hero is made.
 import * as THREE from 'three';
-import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=64';
-import { SLOTS, POTIONS } from './data/items.js?v=65';
-import { describe, value, makeItem, potion } from './items.js?v=65';
-import { EFFECTS, EXPLAIN } from './data/effects.js?v=63';
-import { THEME_NAME } from './data/treasures.js?v=63';
-import { UNIQUES, BASES, STATS } from './data/items.js?v=65';
-import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=65';
-import { NODES, KIND_NAME, route } from './data/atlas.js?v=64';
-import { LEGENDS, legendsAt } from './data/legends.js?v=64';
-import { RUNEWORDS, SETS } from './data/loot.js?v=63';
-import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=67';
+import { CLASSES, STAT, xpFor, skillDef, prereq, MAX_SKILL } from './data/classes.js?v=65';
+import { SLOTS, POTIONS } from './data/items.js?v=66';
+import { describe, value, makeItem, potion } from './items.js?v=66';
+import { EFFECTS, EXPLAIN } from './data/effects.js?v=64';
+import { THEME_NAME } from './data/treasures.js?v=64';
+import { UNIQUES, BASES, STATS } from './data/items.js?v=66';
+import { SECTS, REGIONS, CHINA, HEROES, heroName, title, smallSchools, PROF_NAMES, profBonus, profTier } from './data/jianghu.js?v=66';
+import { NODES, KIND_NAME, route } from './data/atlas.js?v=65';
+import { LEGENDS, legendsAt } from './data/legends.js?v=65';
+import { RUNEWORDS, SETS } from './data/loot.js?v=64';
+import { LOOK_SHAPE, LOOK_HAIR, LOOK_HC, LOOK_BEARD, LOOK_SKINS, LOOK_GEAR, LOOK_DEFAULT, randomLook } from './rig/looks.js?v=68';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -220,7 +220,7 @@ export class UI {
     const tab = this.helpTab || 'basic'; box.append(el('h3', null, '說明'));
     const tabs = el('div', 'toggles'); for (const [k, t] of [['basic', '操作'], ['world', '大地圖'], ['battle', '戰鬥'], ['props', '詞綴特性'], ['loot', '寶物'], ['more', '其他']]) { const b = el('button', 'tg' + (k === tab ? ' on' : ''), t); b.onclick = () => { this.helpTab = k; this.render(); }; tabs.append(b); } box.append(tabs);
     const P = (h) => box.append(el('div', 'helptext', h));
-    if (tab === 'basic') P(`<b>按鍵</b><br>P 隊伍．I 行囊與裝備．C 屬性．K 武學樹．V 外觀（紙娃娃）．U 聲音與配樂<br>J 江湖榜．B 傳說魔物圖鑑．G 寶物譜．L 存檔．H 說明．O 自動練功設定．Z 自動練功．Esc 關閉面板
+    if (tab === 'basic') P(`<b>按鍵</b><br>P 隊伍．I 行囊與裝備．C 屬性．K 武學樹．V 外觀（紙娃娃）．U 聲音與配樂．Y 演武（打鬥動畫，Esc 略過）<br>J 江湖榜．B 傳說魔物圖鑑．G 寶物譜．L 存檔．H 說明．O 自動練功設定．Z 自動練功．Esc 關閉面板
       <br><br><b>隊伍</b><br>最多八人。點隊伍裡的一個人選中他，I、C、K、V 都是對選中的人。行囊、銀兩、腰帶是全隊共用的。
       <br><br><b>腰帶</b><br>腰帶上的藥在戰鬥中可以給自己或身旁的同伴喝。點腰帶的格子：取下放回行囊，或在城鎮賣掉。`);
     if (tab === 'world') P(`<b>移動</b><br>拖曳看地圖、滾輪縮放。雙擊地點：走過去（只能走到去過的地方旁邊）。

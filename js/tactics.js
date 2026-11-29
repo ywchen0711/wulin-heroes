@@ -4,17 +4,17 @@
 // above hits harder. Every school's skills are read as tactical ones (tac()). The enemies think for themselves, and so
 // does your side when auto battle is on.
 import * as THREE from 'three';
-import { noise2, rng } from './world.js?v=72';
+import { noise2, rng } from './world.js?v=73';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BIOMES } from './data/gen.js?v=64';
-import { skillDef } from './data/classes.js?v=64';
-import { ENEMIES } from './data/enemies.js?v=65';
-import { POTIONS, BASES } from './data/items.js?v=65';
-import { makeItem, totals } from './items.js?v=65';
-import { makeEnemy, makeAlly } from './actors.js?v=73';
-import { dressGear } from './rig/gearlook.js?v=34';
-import { WEAPONS, weaponDef, weaponStyle } from './rig/weapons.js?v=66';
-import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=68';
+import { BIOMES } from './data/gen.js?v=65';
+import { skillDef } from './data/classes.js?v=65';
+import { ENEMIES } from './data/enemies.js?v=66';
+import { POTIONS, BASES } from './data/items.js?v=66';
+import { makeItem, totals } from './items.js?v=66';
+import { makeEnemy, makeAlly } from './actors.js?v=74';
+import { dressGear } from './rig/gearlook.js?v=35';
+import { WEAPONS, weaponDef, weaponStyle } from './rig/weapons.js?v=67';
+import { MOVES, BASIC, skillMove, ultimate, perform } from './moves.js?v=69';
 
 const T = 1.5, HS = 0.5;                       // a tile's width, a height step (metres)
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -37,7 +37,7 @@ const LANDS = {
 // a stone stele on its base, wine jars under red cloth; [height, width] like the models'
 const lam = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, ...o });
 const box = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; };
-const PROC = {
+export const PROC = {
   paifang: () => { const g = new THREE.Group(), red = lam(0x8a2018), dark = lam(0x2a2420), gold = lam(0xc8a040), tile = lam(0x3a4048);
     for (const s of [-1, 1]) { g.add(box(0.16, 2.3, 0.16, red, s * 0.9, 1.15, 0)); g.add(box(0.34, 0.25, 0.34, lam(0x8a8478), s * 0.9, 0.12, 0)); }
     g.add(box(2.1, 0.14, 0.18, red, 0, 1.75, 0), box(2.0, 0.1, 0.16, red, 0, 2.05, 0), box(0.9, 0.3, 0.05, dark, 0, 1.9, 0.07), box(0.96, 0.36, 0.03, gold, 0, 1.9, 0.05));

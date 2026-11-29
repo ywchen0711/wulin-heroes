@@ -211,3 +211,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 .slider.vol { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
 .slider.vol input { flex: 1; }
 .slider.vol b { width: 2.2em; text-align: right; }
+
+/* 演武: the duel film - black bars, a flash, the skills' names, a skip button */
+#cinema { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+#cinema .bar { position: absolute; left: 0; right: 0; height: 11vh; background: #000; }
+#cinema .bar.top { top: 0; } #cinema .bar.bot { bottom: 0; }
+#cinema .flash { position: absolute; inset: 0; opacity: 0; }
+#cinema .titles .mvTitle { position: absolute; }
+#cinema .skip { position: absolute; right: 18px; bottom: calc(11vh + 12px); pointer-events: auto; background: rgba(0,0,0,0.45); color: #e8dcc0; border: 1px solid #8a7a5a; padding: 6px 14px; font-size: 14px; cursor: pointer; }
+#cinema.rec .skip { display: none; }
